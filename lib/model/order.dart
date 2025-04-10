@@ -1,0 +1,95 @@
+import 'package:custom_ware_clothes/model/orderItem.dart';
+
+class Order {
+  final int id;
+  final String userId;
+  final String email;
+  final String fullName;
+  final List<OrderItem> items;
+  final double totalPrice;
+  final String status;
+  final String paymentStatus;
+  final String chapaTxRef;
+  final DateTime? orderDate;
+  final String? shippingAddress;
+
+  Order({
+    required this.id,
+    required this.userId,
+    required this.email,
+    required this.fullName,
+    required this.items,
+    required this.totalPrice,
+    required this.status,
+    required this.paymentStatus,
+    required this.chapaTxRef,
+    this.orderDate,
+    this.shippingAddress,
+  });
+
+  factory Order.fromJson(Map<String, dynamic> json) {
+    return Order(
+      id: json['id'] as int,
+      userId: json['user_id'] as String,
+      email: json['email'] as String,
+      fullName: json['full_name'] as String,
+      items:
+          (json['items'] as List<dynamic>)
+              .map((item) => OrderItem.fromJson(item))
+              .toList(),
+      totalPrice: (json['total_price'] as num).toDouble(),
+      status: json['status'] as String,
+      paymentStatus: json['payment_status'] as String,
+      chapaTxRef: json['chapa_tx_ref'] as String,
+      orderDate:
+          json['order_date'] != null
+              ? DateTime.parse(json['order_date'] as String)
+              : null,
+      shippingAddress: json['shipping_address'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'email': email,
+      'full_name': fullName,
+      'items': items.map((item) => item.toJson()).toList(),
+      'total_price': totalPrice,
+      'status': status,
+      'payment_status': paymentStatus,
+      'chapa_tx_ref': chapaTxRef,
+      'order_date': orderDate?.toIso8601String(),
+      'shipping_address': shippingAddress,
+    };
+  }
+
+  Order copyWith({
+    int? id,
+    String? userId,
+    String? email,
+    String? fullName,
+    List<OrderItem>? items,
+    double? totalPrice,
+    String? status,
+    String? paymentStatus,
+    String? chapaTxRef,
+    DateTime? orderDate,
+    String? shippingAddress,
+  }) {
+    return Order(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      email: email ?? this.email,
+      fullName: fullName ?? this.fullName,
+      items: items ?? this.items,
+      totalPrice: totalPrice ?? this.totalPrice,
+      status: status ?? this.status,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      chapaTxRef: chapaTxRef ?? this.chapaTxRef,
+      orderDate: orderDate ?? this.orderDate,
+      shippingAddress: shippingAddress ?? this.shippingAddress,
+    );
+  }
+}

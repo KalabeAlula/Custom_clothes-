@@ -1,4 +1,4 @@
-import 'package:custom_ware_clothes/Web/LandingPageWeb.dart';
+import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
 import 'package:flutter/material.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';
 
@@ -9,23 +9,34 @@ class LoadingScreen extends StatefulWidget {
   _LoadingScreenState createState() => _LoadingScreenState();
 }
 
-class _LoadingScreenState extends State<LoadingScreen> {
+class _LoadingScreenState extends State<LoadingScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _progressController;
+  late AnimatedTextController _textController;
+  bool _isNavigating = false;
+
   @override
   void initState() {
     super.initState();
+    debugPrint("LoadingScreen initState");
+    _progressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat();
+    _textController = AnimatedTextController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint("LoadingScreen postFrameCallback triggered");
       _precacheAssetsAndNavigate();
     });
   }
 
   Future<void> _precacheAssetsAndNavigate() async {
+    debugPrint("Starting _precacheAssetsAndNavigate");
     final List<String> imageAssets = [];
 
     try {
       await Future.wait(
-        imageAssets.map((asset) {
-          return precacheImage(AssetImage(asset), context);
-        }),
+        imageAssets.map((asset) => precacheImage(AssetImage(asset), context)),
       );
       debugPrint("Assets loaded successfully!");
     } catch (e) {
@@ -33,23 +44,53 @@ class _LoadingScreenState extends State<LoadingScreen> {
     }
 
     if (!mounted) {
-      debugPrint("Context is no longer mounted!");
+      debugPrint("Context is no longer mounted - aborting navigation!");
       return;
     }
 
-    debugPrint("Navigating to initial route...");
+    debugPrint("Waiting for delay before navigation...");
+    await Future.delayed(const Duration(milliseconds: 1000));
+
+    if (!mounted) {
+      debugPrint(
+        "Context is no longer mounted after delay - aborting navigation!",
+      );
+      return;
+    }
+
+    setState(() {
+      _isNavigating = true; // Stop all animations
+    });
+    _progressController.stop();
+    _textController.pause(); // Pause the AnimatedTextKit animation
+    debugPrint("All animations paused/stopped before navigation");
+
+    debugPrint("Navigating to LandingPageWeb...");
     Navigator.of(context, rootNavigator: true).pushReplacement(
       MaterialPageRoute(
-        builder:
-            (_) => LayoutBuilder(
-              builder: (context, constraints) {
-                return constraints.maxWidth > 800
-                    ? LandingPageWeb()
-                    : LandingPageWeb();
-              },
-            ),
+        builder: (_) {
+          debugPrint("Building LayoutBuilder for LandingPageWeb");
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              debugPrint("LayoutBuilder constraints: $constraints");
+              return constraints.maxWidth > 800
+                  ? const LandingPageWeb()
+                  : const LandingPageWeb();
+            },
+          );
+        },
       ),
     );
+    debugPrint("Navigation pushReplacement called");
+  }
+
+  @override
+  void dispose() {
+    debugPrint("LoadingScreen disposing...");
+    _progressController.stop();
+    _progressController.dispose();
+    _textController.pause(); // Pause animation before disposal
+    super.dispose();
   }
 
   @override
@@ -60,20 +101,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Animated Brand Logo
-            RotationTransition(
-              turns: const AlwaysStoppedAnimation(0 / 360),
-              // child: Image.asset(
-              //   // 'assets/front.png',
-              //   width: 100,
-              //   height: 100,
-              //   errorBuilder: (context, error, stackTrace) =>
-              //       const Icon(Icons.rocket_launch, size: 60),
-              // ),
-            ),
             const SizedBox(height: 30),
-
-            // Gradient Progress Container
             Container(
               width: 80,
               height: 80,
@@ -94,31 +122,43 @@ class _LoadingScreenState extends State<LoadingScreen> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 3,
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                ),
+                child:
+                    _isNavigating
+                        ? const SizedBox.shrink()
+                        : CircularProgressIndicator(
+                          value: _progressController.value,
+                          color: Colors.white,
+                          strokeWidth: 3,
+                          backgroundColor: Colors.white.withOpacity(0.2),
+                        ),
               ),
             ),
             const SizedBox(height: 20),
-
-            // Animated Loading Text
-            AnimatedTextKit(
-              animatedTexts: [
-                TyperAnimatedText(
+            _isNavigating
+                ? Text(
                   'Initializing Portfolio...',
-                  textStyle: TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     color: Colors.grey[600],
                     fontWeight: FontWeight.w500,
                   ),
-                  speed: const Duration(milliseconds: 100),
+                )
+                : AnimatedTextKit(
+                  animatedTexts: [
+                    TyperAnimatedText(
+                      'Initializing Portfolio...',
+                      textStyle: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                      speed: const Duration(milliseconds: 100),
+                    ),
+                  ],
+                  repeatForever: true,
+                  pause: const Duration(milliseconds: 2000),
+                  controller: _textController,
                 ),
-              ],
-              repeatForever: true,
-              pause: const Duration(milliseconds: 2000),
-            ),
           ],
         ),
       ),

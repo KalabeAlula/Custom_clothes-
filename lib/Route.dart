@@ -1,12 +1,13 @@
 import 'package:custom_ware_clothes/Web/3DView.dart';
-import 'package:custom_ware_clothes/Web/LandingPageWeb.dart';
-import 'package:custom_ware_clothes/Web/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/ProductWeb.dart';
+import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
+import 'package:custom_ware_clothes/Web/features/admin/AdminPage.dart';
+import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/features/products/ProductWeb.dart';
 // import 'package:custom_ware_clothes/Web/LoginPage.dart';
 // import 'package:custom_ware_clothes/Web/RegistrationPage.dart';
 // import 'package:custom_ware_clothes/Web/ReviewPage.dart';
 // import 'package:custom_ware_clothes/Web/ContactPage.dart';
-import 'package:custom_ware_clothes/Web/registationPage.dart';
+import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
 import 'package:flutter/material.dart';
 
 class Routes {
@@ -82,19 +83,20 @@ class Routes {
               ),
           settings: settings,
         );
-      // case '/review':
-      //   return MaterialPageRoute(
-      //     builder: (_) => LayoutBuilder(
-      //       builder: (context, constraints) {
-      //         if (constraints.maxWidth > 800) {
-      //           return ReviewPage();
-      //         } else {
-      //           return ReviewPage(); // Or MobileReviewPage() if exists
-      //         }
-      //       },
-      //     ),
-      //     settings: settings,
-      //   );
+      case '/admin':
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth > 800) {
+                    return AdminPage();
+                  } else {
+                    return AdminPage(); // Or MobileReviewPage() if exists
+                  }
+                },
+              ),
+          settings: settings,
+        );
       // case '/contacts':
       //   return MaterialPageRoute(
       //     builder: (_) => LayoutBuilder(

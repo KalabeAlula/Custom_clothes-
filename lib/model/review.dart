@@ -1,0 +1,69 @@
+class Review {
+  final int id;
+  final String userId;
+  final int productId;
+  final int rating;
+  final String review;
+  final DateTime createdAt;
+  final bool? isVerifiedPurchase;
+  final int? helpfulVotes;
+
+  Review({
+    this.id = -1, // Default for new entries; will be overwritten by Supabase
+    required this.userId,
+    required this.productId,
+    required this.rating,
+    required this.review,
+    DateTime? createdAt, // Optional, defaults to now
+    this.isVerifiedPurchase,
+    this.helpfulVotes,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  factory Review.fromJson(Map<String, dynamic> json) {
+    return Review(
+      id: json['id'] as int,
+      userId: json['user_id'] as String,
+      productId: json['product_id'] as int,
+      rating: json['rating'] as int,
+      review: json['review'] as String,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      isVerifiedPurchase: json['is_verified_purchase'] as bool?,
+      helpfulVotes: json['helpful_votes'] as int?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user_id': userId,
+      'product_id': productId,
+      'rating': rating,
+      'review': review,
+      'created_at': createdAt.toIso8601String(),
+      'is_verified_purchase': isVerifiedPurchase,
+      'helpful_votes': helpfulVotes,
+    };
+  }
+
+  Review copyWith({
+    int? id,
+    String? userId,
+    int? productId,
+    int? rating,
+    String? review,
+    DateTime? createdAt,
+    bool? isVerifiedPurchase,
+    int? helpfulVotes,
+  }) {
+    return Review(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      productId: productId ?? this.productId,
+      rating: rating ?? this.rating,
+      review: review ?? this.review,
+      createdAt: createdAt ?? this.createdAt,
+      isVerifiedPurchase: isVerifiedPurchase ?? this.isVerifiedPurchase,
+      helpfulVotes: helpfulVotes ?? this.helpfulVotes,
+    );
+  }
+}

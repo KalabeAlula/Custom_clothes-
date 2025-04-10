@@ -1,7 +1,10 @@
+import 'package:custom_ware_clothes/Provider/Product_type_provider.dart';
+import 'package:custom_ware_clothes/Provider/cart_providers.dart';
+import 'package:custom_ware_clothes/model/product.dart';
+import 'package:custom_ware_clothes/model/productVarinat.dart';
+import 'package:custom_ware_clothes/utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:custom_ware_clothes/model/supabase_tables.dart';
-import 'package:custom_ware_clothes/provider.dart';
 
 class ProductVariantSelector extends ConsumerWidget {
   final Product product;

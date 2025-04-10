@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:custom_ware_clothes/Web/LandingPageWeb.dart';
+import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
 import 'package:custom_ware_clothes/presentation/shared/widgets/CustomWidget.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';

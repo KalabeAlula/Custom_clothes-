@@ -1,6 +1,8 @@
 import 'package:custom_ware_clothes/CustomizationStateModel.dart';
-import 'package:custom_ware_clothes/model/supabase_tables.dart';
-import 'package:custom_ware_clothes/provider.dart';
+import 'package:custom_ware_clothes/Provider/Product_type_provider.dart';
+import 'package:custom_ware_clothes/model/Category.dart';
+import 'package:custom_ware_clothes/model/product.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:math';
@@ -88,6 +90,7 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
   final Random _random = Random();
   final double gridSpacing = 100;
   final int _numberOfLines = 8;
+  bool _isAnimationStarted = false;
 
   @override
   void initState() {
@@ -95,8 +98,17 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
     _initializeLines();
+    // Delay animation start until first frame is rendered
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _isAnimationStarted = true;
+          _controller.repeat();
+        });
+      }
+    });
   }
 
   void _initializeLines() {
@@ -122,6 +134,8 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
 
   @override
   void dispose() {
+    print("AnimatedGridLines disposing...");
+    _controller.stop();
     _controller.dispose();
     super.dispose();
   }
@@ -131,6 +145,13 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
+        if (!mounted || !_isAnimationStarted) {
+          print(
+            "AnimatedBuilder skipped: mounted=$mounted, started=$_isAnimationStarted",
+          );
+          return const SizedBox.shrink();
+        }
+        print("AnimatedBuilder rendering...");
         return CustomPaint(
           painter: GridLinePainter(
             horizontalLines: _horizontalLines,
@@ -245,29 +266,34 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
   String _displayText = '';
   bool _isDeleting = false;
   Timer? _timer;
-
   late AnimationController _animationController;
 
   @override
   void initState() {
     super.initState();
-
-    // Animation controller for the gradient animation.
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
-    )..repeat();
-
+    );
+    // Start animation only if mounted
+    if (mounted) {
+      _animationController.repeat();
+    }
     _startTyping();
   }
 
   void _startTyping() {
+    if (!mounted) return;
     _isDeleting = false;
     final currentWord = widget.words[_wordIndex];
     _timer?.cancel();
     _timer = Timer.periodic(Duration(milliseconds: widget.typingSpeed), (
       timer,
     ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_displayText.length < currentWord.length) {
         setState(() {
           _displayText = currentWord.substring(0, _displayText.length + 1);
@@ -284,10 +310,15 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
   }
 
   void _startDeleting() {
+    if (!mounted) return;
     _timer?.cancel();
     _timer = Timer.periodic(Duration(milliseconds: widget.deletingSpeed), (
       timer,
     ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_displayText.isNotEmpty) {
         setState(() {
           _displayText = _displayText.substring(0, _displayText.length - 1);
@@ -303,7 +334,9 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
 
   @override
   void dispose() {
+    print("AnimatedTextWidget disposing...");
     _timer?.cancel();
+    _animationController.stop(); // Stop the animation before disposal
     _animationController.dispose();
     super.dispose();
   }
@@ -316,6 +349,10 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
+        if (!mounted) {
+          print("AnimatedBuilder skipped: not mounted");
+          return const SizedBox.shrink();
+        }
         final animationValue = _animationController.value;
         final gradient = LinearGradient(
           colors: [
@@ -339,77 +376,6 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
           child: Text(_displayText, style: widget.textStyle),
         );
       },
-    );
-  }
-}
-
-class ExampleCard extends StatelessWidget {
-  final ExampleData item;
-  const ExampleCard({super.key, required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Card(
-        elevation: 5,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        color: Colors.white.withOpacity(0.05),
-        surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black.withOpacity(0.4),
-        child: InkWell(
-          onTap: () {
-            // Handle card tap
-          },
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontFamily: 'Mona Sans',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  item.description,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey[300],
-                    fontFamily: 'Mona Sans',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    item.imagePath, // or 'assets/images/${item.title.toLowerCase().replaceAll(' ', '_')}.png' for Approach 1
-                    height: 200,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 200,
-                        color: Colors.grey,
-                        child: const Center(child: Text('Image not found')),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -471,7 +437,79 @@ final List<ExampleData> _exampleData = [
   ),
 ];
 
-class HorizontalWheelScroll extends StatelessWidget {
+class ExampleCard extends StatelessWidget {
+  final ExampleData item;
+
+  const ExampleCard({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Card(
+        elevation: 5,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        color: Colors.white.withOpacity(0.05),
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.black.withOpacity(0.4),
+        child: InkWell(
+          onTap: () {
+            // Handle card tap
+          },
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color.fromARGB(255, 239, 154, 154),
+                    fontFamily: 'Mona Sans',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.description,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.red[200],
+                    fontFamily: 'Mona Sans',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    item.imagePath,
+                    height: 200,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        height: 200,
+                        color: Colors.grey,
+                        child: const Center(child: Text('Image not found')),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class HorizontalWheelScroll extends StatefulWidget {
   final List<ExampleData> items;
   final double itemExtent;
   final double containerHeight;
@@ -484,30 +522,62 @@ class HorizontalWheelScroll extends StatelessWidget {
   }) : super(key: key);
 
   @override
+  _HorizontalWheelScrollState createState() => _HorizontalWheelScrollState();
+}
+
+class _HorizontalWheelScrollState extends State<HorizontalWheelScroll> {
+  late FixedExtentScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = FixedExtentScrollController();
+    if (mounted) {
+      // Optional: Animate to initial position if desired
+      // _scrollController.animateToItem(0, duration: Duration(milliseconds: 300), curve: Curves.easeInOut);
+    }
+  }
+
+  @override
+  void dispose() {
+    print("HorizontalWheelScroll disposing...");
+    _scrollController.dispose(); // Dispose the controller to stop animations
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Rotating the ListWheelScrollView makes it horizontal.
+    if (!mounted) {
+      print("HorizontalWheelScroll build aborted - not mounted");
+      return const SizedBox.shrink();
+    }
     return SizedBox(
-      height: containerHeight,
+      height: widget.containerHeight,
       child: RotatedBox(
         quarterTurns: 1,
         child: ListWheelScrollView.useDelegate(
+          controller: _scrollController, // Use FixedExtentScrollController
           physics: const FixedExtentScrollPhysics(),
-          itemExtent: itemExtent,
+          itemExtent: widget.itemExtent,
           diameterRatio: 9,
           childDelegate: ListWheelChildBuilderDelegate(
             builder: (context, index) {
-              if (index < 0 || index >= items.length) return null;
-              final item = items[index];
+              if (!mounted) {
+                print("ListWheelChildBuilder skipped - not mounted");
+                return null;
+              }
+              if (index < 0 || index >= widget.items.length) return null;
+              final item = widget.items[index];
               return RotatedBox(
                 quarterTurns: -1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  width: itemExtent,
+                  width: widget.itemExtent,
                   child: ExampleCard(item: item),
                 ),
               );
             },
-            childCount: items.length,
+            childCount: widget.items.length,
           ),
         ),
       ),
@@ -538,12 +608,12 @@ class ProductCard extends StatelessWidget {
             Icon(
               Icons.checkroom,
               size: 50,
-              color: Colors.white,
+              color: Colors.red[200],
             ), // Placeholder icon
             const SizedBox(height: 10),
             Text(
               product.name,
-              style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+              style: GoogleFonts.oswald(color: Colors.red[200], fontSize: 18),
             ),
           ],
         ),
@@ -635,349 +705,5 @@ Widget buildProductDropdown(WidgetRef ref, List<Product> products) {
         underline: Container(),
       ),
     ],
-  );
-}
-
-// Widget buildColorDropdown(WidgetRef ref) {
-//   final colors = ['Red', 'Blue', 'Green', 'Yellow', 'Black'];
-//   final selectedColorName =
-//       ref.watch(selectedColorProvider) != null
-//           ? colorNameFromColor(ref.watch(selectedColorProvider)!)
-//           : 'Red';
-
-//   return Column(
-//     crossAxisAlignment: CrossAxisAlignment.start,
-//     children: [
-//       const Text(
-//         'Color:',
-//         style: TextStyle(
-//           fontFamily: 'Mona Sans',
-//           color: Colors.white,
-//           fontSize: 20,
-//         ),
-//       ),
-//       const SizedBox(height: 8),
-//       DropdownButton<String>(
-//         value: selectedColorName,
-//         isExpanded: true,
-//         dropdownColor: Colors.grey[800],
-//         style: const TextStyle(fontFamily: 'Mona Sans', color: Colors.white),
-//         items:
-//             colors
-//                 .map(
-//                   (color) => DropdownMenuItem(value: color, child: Text(color)),
-//                 )
-//                 .toList(),
-//         onChanged:
-//             (value) =>
-//                 ref
-//                     .read(selectedColorProvider.notifier)
-//                     .state = colorFromString(value!),
-//         underline: Container(),
-//       ),
-//     ],
-//   );
-// }
-
-// String colorNameFromColor(Color color) {
-//   if (color == Colors.red) return 'Red';
-//   if (color == Colors.blue) return 'Blue';
-//   if (color == Colors.green) return 'Green';
-//   if (color == Colors.yellow) return 'Yellow';
-//   if (color == Colors.black) return 'Black';
-//   return 'Red';
-// }
-
-// Widget buildSizeDropdown(WidgetRef ref) {
-//   final sizes = ['S', 'M', 'L', 'XL', 'XXL'];
-//   return Column(
-//     crossAxisAlignment: CrossAxisAlignment.start,
-//     children: [
-//       const Text(
-//         'Size:',
-//         style: TextStyle(
-//           fontFamily: 'Mona Sans',
-//           color: Colors.white,
-//           fontSize: 20,
-//         ),
-//       ),
-//       const SizedBox(height: 8),
-//       DropdownButton<String>(
-//         value: ref.watch(selectedSizeProvider),
-//         isExpanded: true,
-//         dropdownColor: Colors.grey[800],
-//         style: const TextStyle(fontFamily: 'Mona Sans', color: Colors.white),
-//         items:
-//             sizes
-//                 .map((size) => DropdownMenuItem(value: size, child: Text(size)))
-//                 .toList(),
-//         onChanged:
-//             (value) => ref.read(selectedSizeProvider.notifier).state = value,
-//         underline: Container(),
-//       ),
-//     ],
-//   );
-// }
-
-Widget buildQuantityField(WidgetRef ref, TextEditingController controller) {
-  return TextField(
-    controller: controller,
-    keyboardType: TextInputType.number,
-    decoration: InputDecoration(
-      labelText: 'Quantity',
-      labelStyle: TextStyle(color: Colors.grey[200]),
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.grey.shade600),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.white),
-        borderRadius: BorderRadius.circular(8),
-      ),
-    ),
-    style: const TextStyle(fontFamily: 'Mona Sans', color: Colors.white),
-    onChanged:
-        (value) =>
-            ref.read(quantityProvider.notifier).state =
-                int.tryParse(value) ?? 1,
-  );
-}
-
-Widget buildLogoUpload(WidgetRef ref) {
-  final customizationState = ref.watch(customizationProvider);
-  return Column(
-    children: [
-      ElevatedButton(
-        onPressed: () => pickImage(ref),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        child: const Text('Upload Logo'),
-      ),
-      const SizedBox(height: 8),
-      if (customizationState.imageBytes != null)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.memory(customizationState.imageBytes!, height: 100),
-        ),
-    ],
-  );
-}
-
-Widget buildProductPreviews(WidgetRef ref, Product? product, Color? color) {
-  final customizationState = ref.watch(customizationProvider);
-  return Column(
-    children: [
-      const Text(
-        'Product Preview',
-        style: TextStyle(
-          fontFamily: 'Mona Sans',
-          color: Colors.grey,
-          fontSize: 20,
-        ),
-      ),
-      const SizedBox(height: 8),
-      if (product != null && color != null)
-        Container(
-          width: 300,
-          height: 400,
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.white54),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.network(
-                  getProductImageUrl(product, color),
-                  fit: BoxFit.cover,
-                  color: Colors.white.withOpacity(0.1),
-                  colorBlendMode: BlendMode.modulate,
-                ),
-              ),
-              if (customizationState.imageBytes != null)
-                Positioned(
-                  top: customizationState.top,
-                  left: customizationState.left,
-                  child: Image.memory(
-                    customizationState.imageBytes!,
-                    width: customizationState.width,
-                    height: customizationState.height,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-// Widget buildAddToCartButton(
-//   BuildContext context,
-//   WidgetRef ref,
-//   Product? product,
-//   Color? color,
-//   String? size,
-//   int quantity,
-// ) {
-//   return Center(
-//     child: ElevatedButton(
-//       onPressed: () {
-//         if (product != null && color != null && size != null) {
-//           ref
-//               .read(cartProvider.notifier)
-//               .addToCart(product, size, quantity, color);
-//           showSuccessDialog(context);
-//         }
-//       },
-//       style: ElevatedButton.styleFrom(
-//         backgroundColor: Colors.white,
-//         foregroundColor: Colors.black,
-//         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-//       ),
-//       child: const Text(
-//         'Add to Cart',
-//         style: TextStyle(fontFamily: 'Mona Sans', fontSize: 18),
-//       ),
-//     ),
-//   );
-// }
-
-Color colorFromString(String colorName) {
-  switch (colorName.toLowerCase()) {
-    case 'red':
-      return Colors.red;
-    case 'blue':
-      return Colors.blue;
-    case 'green':
-      return Colors.green;
-    case 'yellow':
-      return Colors.yellow;
-    case 'black':
-      return Colors.black;
-    default:
-      return Colors.white;
-  }
-}
-
-String getProductImageUrl(Product product, Color color) {
-  return '${product.imageUrl}/${color.value.toRadixString(16)}.jpg';
-}
-
-Future<void> pickImage(WidgetRef ref) async {
-  final pickedFile = await ImagePicker().pickImage(source: ImageSource.gallery);
-  if (pickedFile != null) {
-    final bytes = await pickedFile.readAsBytes();
-    ref.read(customizationProvider.notifier).setImage(bytes);
-  }
-}
-
-void showSuccessDialog(BuildContext context) {
-  showDialog(
-    context: context,
-    builder:
-        (context) => AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: const Text(
-            'Added to Cart',
-            style: TextStyle(color: Colors.white),
-          ),
-          content: const Text(
-            'Item successfully added to your cart',
-            style: TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'OK',
-                style: TextStyle(color: Colors.blueAccent),
-              ),
-            ),
-          ],
-        ),
-  );
-}
-
-Widget buildControlPanel(WidgetRef ref) {
-  final customizationState = ref.watch(customizationProvider);
-  if (customizationState.imageBytes == null) return const SizedBox.shrink();
-
-  return Column(
-    children: [
-      buildDirectionControls(ref),
-      const SizedBox(height: 20),
-      buildSizeControls(ref),
-    ],
-  );
-}
-
-Widget buildDirectionControls(WidgetRef ref) {
-  return Column(
-    children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          buildControlButton(
-            Icons.arrow_upward,
-            () => ref.read(customizationProvider.notifier).moveImage(0, -10),
-          ),
-        ],
-      ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          buildControlButton(
-            Icons.arrow_back,
-            () => ref.read(customizationProvider.notifier).moveImage(-10, 0),
-          ),
-          const SizedBox(width: 60),
-          buildControlButton(
-            Icons.arrow_forward,
-            () => ref.read(customizationProvider.notifier).moveImage(10, 0),
-          ),
-        ],
-      ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          buildControlButton(
-            Icons.arrow_downward,
-            () => ref.read(customizationProvider.notifier).moveImage(0, 10),
-          ),
-        ],
-      ),
-    ],
-  );
-}
-
-Widget buildSizeControls(WidgetRef ref) {
-  return Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      buildControlButton(
-        Icons.zoom_out,
-        () => ref.read(customizationProvider.notifier).resizeImage(-10),
-      ),
-      const SizedBox(width: 30),
-      buildControlButton(
-        Icons.zoom_in,
-        () => ref.read(customizationProvider.notifier).resizeImage(10),
-      ),
-    ],
-  );
-}
-
-Widget buildControlButton(IconData icon, VoidCallback onPressed) {
-  return IconButton(
-    icon: Icon(icon, color: Colors.white),
-    iconSize: 32,
-    onPressed: onPressed,
-    hoverColor: Colors.red.withOpacity(0.2),
-    splashRadius: 20,
   );
 }
