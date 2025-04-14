@@ -1,9 +1,9 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:custom_ware_clothes/presentation/shared/widgets/CustomWidget.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});

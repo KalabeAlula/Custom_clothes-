@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Define all ViewModel providers with correct class names
 final userViewModelProvider = Provider<Userview>((ref) => Userview());
 final reviewViewModelProvider = Provider<Reviewview>((ref) => Reviewview());
-final productViewModelProvider = Provider<Productview>((ref) => Productview());
+final productViewModelProvider = Provider<ProductViewModel>(
+  (ref) => ProductViewModel(),
+);
 final productVariantViewModelProvider = Provider<Productvarinat>(
   (ref) => Productvarinat(),
 );

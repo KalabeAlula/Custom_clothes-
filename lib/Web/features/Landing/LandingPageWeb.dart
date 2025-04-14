@@ -1,5 +1,12 @@
 import 'package:custom_ware_clothes/Web/features/Landing/CustomUI.dart';
-import 'package:custom_ware_clothes/presentation/shared/widgets/CustomWidget.dart';
+import 'package:custom_ware_clothes/model/example_data.dart';
+import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
+import 'package:custom_ware_clothes/widgets/landing/hero_section.dart';
+import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
+import 'package:custom_ware_clothes/widgets/landing/promo_section.dart';
+import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart';
+import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 

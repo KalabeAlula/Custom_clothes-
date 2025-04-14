@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:custom_ware_clothes/model/productVarinat.dart' as custom;
-import 'package:custom_ware_clothes/utils/colors.dart';
+import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Productvarinat {

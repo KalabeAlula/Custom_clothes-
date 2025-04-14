@@ -1,6 +1,6 @@
 import 'dart:ui';
-
-import 'package:custom_ware_clothes/utils/colors.dart';
+import 'package:custom_ware_clothes/widgets/utils/colors.dart';
+import 'package:flutter/material.dart';
 
 class Product {
   final int id;
@@ -11,7 +11,7 @@ class Product {
   final List<String> sizes;
   final String imageUrl;
   final DateTime createdAt;
-  final String? category; // This will now be the category name (not ID)
+  final String? category;
   final int? stockQuantity;
 
   Product({
@@ -27,11 +27,35 @@ class Product {
     this.stockQuantity,
   });
 
+  // Add this factory constructor
+  factory Product.create({
+    required String name,
+    required List<Color> availableColors,
+    required String description,
+    required double price,
+    required List<String> sizes,
+    required String imageUrl,
+    String? category,
+    int? stockQuantity,
+  }) {
+    return Product(
+      id: 0, // Temporary; Supabase will assign
+      name: name,
+      availableColors: availableColors,
+      description: description,
+      price: price,
+      sizes: sizes,
+      imageUrl: imageUrl,
+      createdAt: DateTime.now(),
+      category: category,
+      stockQuantity: stockQuantity,
+    );
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) {
     try {
       final colorsList = _parseColors(json['available_colors']);
       final sizesList = _parseSizes(json['sizes']);
-
       return Product(
         id: json['id'] as int,
         name: json['name'] as String,
@@ -50,29 +74,45 @@ class Product {
   }
 
   static List<Color> _parseColors(dynamic colorsData) {
+    print('Raw colors data: $colorsData'); // Debug
     if (colorsData is List) {
       return colorsData.map((color) {
         if (color is String) {
-          return _parseColorFromHex(color);
+          try {
+            return _parseColorFromHex(color);
+          } catch (e) {
+            print('Skipping invalid color: $color - Error: $e');
+            return Colors.grey; // Fallback color
+          }
         }
-        throw FormatException('Invalid color format');
+        print('Invalid color format (not a string): $color');
+        return Colors.grey; // Fallback for non-string values
       }).toList();
     } else if (colorsData is Map) {
       return colorsData.values.map((color) {
         if (color is String) {
-          return _parseColorFromHex(color);
+          try {
+            return _parseColorFromHex(color);
+          } catch (e) {
+            print('Skipping invalid color: $color - Error: $e');
+            return Colors.grey; // Fallback color
+          }
         }
-        throw FormatException('Invalid color format');
+        print('Invalid color format (not a string): $color');
+        return Colors.grey; // Fallback for non-string values
       }).toList();
     }
+    print('No colors provided, returning empty list');
     return [];
   }
 
   static Color _parseColorFromHex(String hex) {
     try {
+      print('Parsing color hex: $hex'); // Debug
       final hexCode = hex.replaceFirst('#', '').padLeft(8, 'f');
       return Color(int.parse(hexCode, radix: 16));
     } catch (e) {
+      print('Failed to parse color hex: $hex - Error: $e');
       throw FormatException('Invalid color hex: $hex');
     }
   }

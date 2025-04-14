@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+
+class ServicesAboutSection extends StatelessWidget {
+  const ServicesAboutSection({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(32.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            "Our Services",
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: const Color.fromRGBO(239, 154, 154, 1),
+              fontFamily: 'Mona Sans',
+            ),
+          ),
+          const SizedBox(height: 24),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildServiceCard(
+                  icon: Icons.print,
+                  title: "Custom T-Shirt Printing",
+                  description:
+                      "High-quality digital and screen printing for your custom designs",
+                  onTap: () {
+                    print("Tapped Custom T-Shirt Printing");
+                  },
+                ),
+                const SizedBox(width: 16),
+                _buildServiceCard(
+                  icon: Icons.brush,
+                  title: "Logo Design",
+                  description:
+                      "Professional logo design services for your brand",
+                  onTap: () {
+                    print("Tapped Logo Design");
+                  },
+                ),
+                const SizedBox(width: 16),
+                _buildServiceCard(
+                  icon: Icons.inventory,
+                  title: "Bulk Orders",
+                  description:
+                      "Special rates for bulk orders and business merchandise",
+                  onTap: () {
+                    print("Tapped Bulk Orders");
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 48),
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxWidth: 800),
+            padding: const EdgeInsets.all(24.0),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Image.asset(
+                  'assets/logo-transparent.png',
+                  width: 150,
+                  height: 150,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  "About Us",
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red[200],
+                    fontFamily: 'Mona Sans',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  "With over a decade of experience in the printing industry, we specialize in delivering high-quality custom printed apparel. Our state-of-the-art printing facility ensures that your designs are reproduced with precision and vibrancy on every garment.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.red[100],
+                    fontFamily: 'Mona Sans',
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pushNamed(context, '/contacts');
+                      },
+                      icon: const Icon(Icons.phone, color: Colors.black),
+                      label: const Text(
+                        "Contact Us",
+                        style: TextStyle(color: Colors.black),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF28C82),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        print("Tapped Email Us");
+                      },
+                      icon: const Icon(Icons.email, color: Colors.red),
+                      label: Text(
+                        "Email Us",
+                        style: TextStyle(color: Colors.red[200]),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.red[200]!),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: 300,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Icon(icon, size: 48, color: Colors.red[800]),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.red[200],
+                fontFamily: 'Mona Sans',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.red[100],
+                fontFamily: 'Mona Sans',
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onTap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Learn More", style: TextStyle(color: Colors.red[200])),
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward, size: 16, color: Colors.red[200]),
+                ],
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Colors.red[200]!),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

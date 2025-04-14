@@ -1,14 +1,17 @@
-import 'package:custom_ware_clothes/Web/3DView.dart';
+import 'package:custom_ware_clothes/Web/features/admin/admin_page.dart';
+import 'package:custom_ware_clothes/Web/features/products/customizable_product_page.dart';
+import 'package:flutter/material.dart';
+import 'package:custom_ware_clothes/Web/3DView.dart'; // Assuming ClothingCustomizer is defined here
 import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
-import 'package:custom_ware_clothes/Web/features/admin/AdminPage.dart';
+
 import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/features/products/ProductWeb.dart';
+import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+
+// Uncomment and adjust these if you have corresponding mobile pages or fix imports
 // import 'package:custom_ware_clothes/Web/LoginPage.dart';
 // import 'package:custom_ware_clothes/Web/RegistrationPage.dart';
 // import 'package:custom_ware_clothes/Web/ReviewPage.dart';
 // import 'package:custom_ware_clothes/Web/ContactPage.dart';
-import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
-import 'package:flutter/material.dart';
 
 class Routes {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -19,9 +22,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return LandingPageWeb();
+                    return const LandingPageWeb();
                   } else {
-                    return LandingPageWeb(); // Or MobileLandingPage() if exists
+                    return const LandingPageWeb(); // Replace with MobileLandingPage() if exists
                   }
                 },
               ),
@@ -33,9 +36,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return CustomizableProductPage();
+                    return const CustomizableProductPage();
                   } else {
-                    return CustomizableProductPage(); // Or MobileProductPage() if exists
+                    return const CustomizableProductPage(); // Replace with MobileProductPage() if exists
                   }
                 },
               ),
@@ -47,9 +50,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return ClothingCustomizer();
+                    return const ClothingCustomizer();
                   } else {
-                    return ClothingCustomizer(); // Or MobileClothingCustomizer() if exists
+                    return const ClothingCustomizer(); // Replace with MobileClothingCustomizer() if exists
                   }
                 },
               ),
@@ -61,9 +64,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return LoginPage();
+                    return const LoginPage(); // Matches import LoginWeb.dart
                   } else {
-                    return LoginPage(); // Or MobileLoginPage() if exists
+                    return const LoginPage(); // Replace with MobileLoginPage() if exists
                   }
                 },
               ),
@@ -75,9 +78,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return RegistrationPage();
+                    return const RegistrationPage(); // Matches import Signup.dart
                   } else {
-                    return RegistrationPage(); // Or MobileRegistrationPage() if exists
+                    return const RegistrationPage(); // Replace with MobileRegistrationPage() if exists
                   }
                 },
               ),
@@ -89,22 +92,23 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return AdminPage();
+                    return const AdminPage();
                   } else {
-                    return AdminPage(); // Or MobileReviewPage() if exists
+                    return const AdminPage(); // Replace with MobileAdminPage() if exists
                   }
                 },
               ),
           settings: settings,
         );
+      // Uncomment and adjust if you have a ContactPage implementation
       // case '/contacts':
       //   return MaterialPageRoute(
       //     builder: (_) => LayoutBuilder(
       //       builder: (context, constraints) {
       //         if (constraints.maxWidth > 800) {
-      //           return ContactPage();
+      //           return const ContactPage();
       //         } else {
-      //           return ContactPage(); // Or MobileContactPage() if exists
+      //           return const ContactPage(); // Replace with MobileContactPage() if exists
       //         }
       //       },
       //     ),
@@ -116,9 +120,9 @@ class Routes {
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
                   if (constraints.maxWidth > 800) {
-                    return LandingPageWeb();
+                    return const LandingPageWeb();
                   } else {
-                    return LandingPageWeb();
+                    return const LandingPageWeb(); // Replace with MobileLandingPage() if exists
                   }
                 },
               ),

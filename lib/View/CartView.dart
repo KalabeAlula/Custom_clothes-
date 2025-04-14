@@ -8,7 +8,7 @@ import 'package:custom_ware_clothes/View/ProductView.dart';
 
 class CartView {
   final SupabaseClient _supabase = Supabase.instance.client;
-  final Productview _productService = Productview();
+  final ProductViewModel _productService = ProductViewModel();
   final Productvarinat _productVariantService = Productvarinat();
 
   Future<List<custom.CartItem>> getUserCartItems(String userId) async {

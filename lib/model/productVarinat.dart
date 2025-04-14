@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:custom_ware_clothes/utils/colors.dart';
+import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 
 class ProductVariant {
   final int id;

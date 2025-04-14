@@ -1,5 +1,6 @@
 import 'package:custom_ware_clothes/LoadingScreen.dart';
 import 'package:custom_ware_clothes/Route.dart';
+import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
 import 'package:custom_ware_clothes/config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +23,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: const LoadingScreen(),
+      home: LandingPageWeb(),
       onGenerateRoute: (settings) => Routes.generateRoute(settings),
     );
   }
