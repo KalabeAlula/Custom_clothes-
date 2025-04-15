@@ -92,7 +92,7 @@ class CartView {
                 'product_id': productId,
                 'product_variant_id': productVariantId,
                 'quantity': quantity,
-                'custom_price': customPrice,
+                'price': customPrice,
               })
               .select('''
           *,
@@ -136,7 +136,7 @@ class CartView {
                     'product_id': item['productId'],
                     'product_variant_id': item['productVariantId'],
                     'quantity': item['quantity'],
-                    'custom_price': item['customPrice'],
+                    'price': item['customPrice'],
                   },
                 )
                 .toList(),

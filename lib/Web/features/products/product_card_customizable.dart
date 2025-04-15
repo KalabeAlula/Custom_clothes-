@@ -44,12 +44,42 @@ class ProductCardCustomizable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    print('Sizes: ${product.sizes}'); // Should print: [S, M, L, XL]
+    print('Sizes type: ${product.sizes.runtimeType}');
     final supabase = Supabase.instance.client;
     final cleanedImageUrl = _cleanImageUrl(product.imageUrl);
     final String fullImageUrl = supabase.storage
         .from('product-images')
         .getPublicUrl(cleanedImageUrl);
     print('Loading image: $fullImageUrl');
+
+    // Ensure sizes is properly handled
+    List<String> productSizes = [];
+    if (product.sizes is List) {
+      productSizes = product.sizes;
+    } else if (product.sizes is String) {
+      // This should be handled by the model class now, but keeping as a safeguard
+      try {
+        if (product.sizes.toString().startsWith('[') &&
+            product.sizes.toString().endsWith(']')) {
+          final String cleaned = product.sizes.toString().substring(
+            1,
+            product.sizes.toString().length - 1,
+          );
+          productSizes =
+              cleaned
+                  .split(',')
+                  .map((s) => s.trim().replaceAll('"', '').replaceAll("'", ''))
+                  .where((s) => s.isNotEmpty)
+                  .toList();
+        } else {
+          productSizes = [product.sizes.toString()];
+        }
+      } catch (e) {
+        print('Error parsing sizes in product card: $e');
+        productSizes = [product.sizes.toString()];
+      }
+    }
 
     return Card(
       color: Colors.grey[900],
@@ -163,7 +193,7 @@ class ProductCardCustomizable extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     children:
-                        product.sizes.map((size) {
+                        productSizes.map((size) {
                           return FilterChip(
                             label: Text(size),
                             selected: selectedSizes.contains(size),

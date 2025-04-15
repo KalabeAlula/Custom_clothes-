@@ -1,4 +1,6 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+import 'package:custom_ware_clothes/Provider/cart_providers.dart';
+import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +15,8 @@ class LandingNavBar extends ConsumerWidget {
     if (!context.mounted) return const SizedBox.shrink();
     final authState = ref.watch(authStateProvider);
     final userProfileAsync = ref.watch(currentUserProvider);
+    final cartItems = ref.watch(cartProvider);
+    final cartItemCount = cartItems.fold(0, (sum, item) => sum + item.quantity);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -82,6 +86,48 @@ class LandingNavBar extends ConsumerWidget {
                               TabsWeb("Admin", route: '/admin'),
                               const SizedBox(width: 32),
                             ],
+                            // Cart icon with badge
+                            Stack(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.shopping_cart,
+                                    color: Colors.white,
+                                  ),
+                                  onPressed: () {
+                                    _showCartDrawer(context, ref);
+                                  },
+                                  tooltip: 'Cart',
+                                ),
+                                if (cartItemCount > 0)
+                                  Positioned(
+                                    right: 0,
+                                    top: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 16,
+                                        minHeight: 16,
+                                      ),
+                                      child: Text(
+                                        '$cartItemCount',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(width: 16),
+                            // Profile icon
                             IconButton(
                               icon: const Icon(
                                 Icons.person,
@@ -141,5 +187,49 @@ class LandingNavBar extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _showCartDrawer(BuildContext context, WidgetRef ref) {
+    // Verify the context is still valid and mounted
+    if (!context.mounted) {
+      print("Context not mounted in _showCartDrawer");
+      return;
+    }
+
+    // Use addPostFrameCallback to avoid modifying provider during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Make sure cart is fetched for the current user
+      if (context.mounted) {
+        ref.read(cartProvider.notifier).fetchCart();
+      }
+    });
+
+    // Show the drawer only if the scaffold is still accessible
+    try {
+      Scaffold.of(context).openEndDrawer();
+    } catch (e) {
+      print("Error opening drawer: $e");
+      // Try alternate approach if Scaffold.of fails
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
+      scaffoldMessenger.clearSnackBars();
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text('Opening cart...'),
+          duration: Duration(milliseconds: 500),
+        ),
+      );
+
+      // Use Navigator.of to find the nearest scaffold and open drawer
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          Navigator.of(context).push(
+            PageRouteBuilder(
+              opaque: false,
+              pageBuilder: (_, __, ___) => const CartDrawer(),
+            ),
+          );
+        }
+      });
+    }
   }
 }

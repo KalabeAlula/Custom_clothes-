@@ -26,6 +26,7 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
   final double gridSpacing = 100;
   final int _numberOfLines = 15;
   bool _isAnimationStarted = false;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -36,7 +37,7 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
     );
     _initializeLines();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (!_isDisposed && mounted) {
         setState(() {
           _isAnimationStarted = true;
           _controller.repeat();
@@ -69,33 +70,50 @@ class _AnimatedGridLinesState extends State<AnimatedGridLines>
   @override
   void dispose() {
     print("AnimatedGridLines disposing...");
+    _isDisposed = true;
     _controller.stop();
     _controller.dispose();
     super.dispose();
   }
 
   @override
+  void deactivate() {
+    _controller.stop();
+    super.deactivate();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isDisposed) {
+      return const SizedBox.shrink();
+    }
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        if (!mounted || !_isAnimationStarted) {
+        if (_isDisposed || !mounted || !_isAnimationStarted) {
           print(
-            "AnimatedBuilder skipped: mounted=$mounted, started=$_isAnimationStarted",
+            "AnimatedBuilder skipped: mounted=$mounted, started=$_isAnimationStarted, disposed=$_isDisposed",
           );
           return const SizedBox.shrink();
         }
-        print("AnimatedBuilder rendering...");
-        return CustomPaint(
-          painter: GridLinePainter(
-            horizontalLines: _horizontalLines,
-            verticalLines: _verticalLines,
-            animationValue: _controller.value,
-            gridSpacing: gridSpacing,
-            maxWidth: widget.maxWidth,
-            maxHeight: widget.maxHeight,
-          ),
-        );
+
+        try {
+          print("AnimatedBuilder rendering...");
+          return CustomPaint(
+            painter: GridLinePainter(
+              horizontalLines: _horizontalLines,
+              verticalLines: _verticalLines,
+              animationValue: _controller.value,
+              gridSpacing: gridSpacing,
+              maxWidth: widget.maxWidth,
+              maxHeight: widget.maxHeight,
+            ),
+          );
+        } catch (e) {
+          print("Error in AnimatedBuilder: $e");
+          return const SizedBox.shrink();
+        }
       },
     );
   }

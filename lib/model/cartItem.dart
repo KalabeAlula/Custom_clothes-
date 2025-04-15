@@ -31,7 +31,7 @@ class CartItem {
         product: Product.fromJson(json['product'] as Map<String, dynamic>),
         productVariantId: json['product_variant_id'] as int,
         quantity: json['quantity'] as int,
-        customPrice: json['custom_price']?.toDouble(),
+        customPrice: json['price']?.toDouble(),
         userId: json['user_id'] as String,
         color: Color(
           int.parse(
@@ -54,7 +54,7 @@ class CartItem {
       'product': product.toJson(),
       'product_variant_id': productVariantId,
       'quantity': quantity,
-      'custom_price': customPrice,
+      'price': customPrice,
       'user_id': userId,
       'color': colorToHex(color), // Include color in JSON
       'size': size, // Include size in JSON

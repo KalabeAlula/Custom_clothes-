@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 import 'package:custom_ware_clothes/Provider/Product_provider.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
     as viewModel;
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 import 'package:custom_ware_clothes/model/productVarinat.dart';
+import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:flutter/material.dart';
@@ -37,42 +39,63 @@ class _CustomizableProductPageState
   final Map<String, List<Color>> _selectedColors = {};
   final Map<String, List<String>> _selectedSizes = {};
 
+  @override
+  void initState() {
+    super.initState();
+    // Schedule a microtask to invalidate the product provider after the first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.invalidate(productListProvider);
+    });
+  }
+
   Future<void> _pickImage() async {
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
     if (pickedFile != null) {
-      if (Supabase.instance.client.auth.currentUser == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error: User is not logged in! Cannot upload.'),
-          ),
-        );
-        return;
-      }
+      // Watch the auth state to get current user
+      final authState = ref.watch(authStateProvider);
 
-      final bytes = await pickedFile.readAsBytes();
-      final fileName =
-          'logos/${DateTime.now().millisecondsSinceEpoch}_${pickedFile.name}';
+      return authState.when(
+        data: (user) async {
+          if (user == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Error: User is not logged in! Cannot upload.'),
+              ),
+            );
+            return;
+          }
 
-      try {
-        await Supabase.instance.client.storage
-            .from('custom-uploads')
-            .uploadBinary(fileName, bytes);
+          final bytes = await pickedFile.readAsBytes();
+          final fileName =
+              'logos/${DateTime.now().millisecondsSinceEpoch}_${pickedFile.name}';
 
-        setState(() {
-          _imageBytes = bytes;
-          _imageTop = 100;
-          _imageLeft = 100;
-          _imageWidth = 100;
-          _imageHeight = 100;
-        });
-      } catch (e) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
-        return;
-      }
+          try {
+            await Supabase.instance.client.storage
+                .from('custom-uploads')
+                .uploadBinary(fileName, bytes);
+
+            setState(() {
+              _imageBytes = bytes;
+              _imageTop = 100;
+              _imageLeft = 100;
+              _imageWidth = 100;
+              _imageHeight = 100;
+            });
+          } catch (e) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+            return;
+          }
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error:
+            (error, stack) => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Authentication error: $error')),
+            ),
+      );
     } else {
       ScaffoldMessenger.of(
         context,
@@ -95,68 +118,105 @@ class _CustomizableProductPageState
   }
 
   Future<void> _addToCart(List<custom.Product> products) async {
-    final cartViewModel = ref.read(viewModel.cartViewModelProvider);
-    final productVariantViewModel = ref.read(
-      viewModel.productVariantViewModelProvider,
-    );
-    final currentUserAsync = ref.read(currentUserProvider);
-
-    final currentUser = currentUserAsync.value;
-    if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in to add items to cart')),
-      );
-      return;
-    }
-
-    for (final productId in _quantities.keys) {
-      final product = products.firstWhere((p) => p.id.toString() == productId);
-      final variants = _quantities[productId]!;
-      for (final variantKey in variants.keys) {
-        final quantity = variants[variantKey]!;
-        if (quantity > 0) {
-          final [colorHex, size] = variantKey.split('-');
-          final color = Color(int.parse(colorHex.replaceFirst('#', '0xFF')));
-
-          final variantId =
-              await productVariantViewModel.getProductVariantId(
-                product.id,
-                color,
-                size,
-              ) ??
-              await (await productVariantViewModel.createProductVariant(
-                ProductVariant(
-                  id: 0,
-                  productId: product.id,
-                  color: color,
-                  size: size,
-                  stockQuantity: 100,
-                  createdAt: DateTime.now(),
-                  updatedAt: DateTime.now(),
-                ),
-              ))?.id;
-
-          if (variantId != null) {
-            await cartViewModel.addToCart(
-              currentUser.id,
-              product.id,
-              variantId,
-              quantity,
-              product.price,
-            );
-          }
+    // Watch the auth state provider to get real-time updates
+    final authState = ref.watch(authStateProvider);
+    return authState.when(
+      data: (user) async {
+        if (user == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please log in to add items to cart')),
+          );
+          return;
         }
-      }
-    }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Added to cart successfully')));
-    setState(() {
-      _quantities.clear();
-      _selectedColors.clear();
-      _selectedSizes.clear();
-    });
+        final cartViewModel = ref.read(viewModel.cartViewModelProvider);
+        final productVariantViewModel = ref.read(
+          viewModel.productVariantViewModelProvider,
+        );
+
+        // Use the currentUserProvider to get the full user profile
+        final currentUserAsync = ref.watch(currentUserProvider);
+
+        return currentUserAsync.when(
+          data: (currentUser) async {
+            if (currentUser == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Please log in to add items to cart'),
+                ),
+              );
+              return;
+            }
+
+            for (final productId in _quantities.keys) {
+              final product = products.firstWhere(
+                (p) => p.id.toString() == productId,
+              );
+              final variants = _quantities[productId]!;
+              for (final variantKey in variants.keys) {
+                final quantity = variants[variantKey]!;
+                if (quantity > 0) {
+                  final [colorHex, size] = variantKey.split('-');
+                  final color = Color(
+                    int.parse(colorHex.replaceFirst('#', '0xFF')),
+                  );
+
+                  final variantId =
+                      await productVariantViewModel.getProductVariantId(
+                        product.id,
+                        color,
+                        size,
+                      ) ??
+                      await (await productVariantViewModel.createProductVariant(
+                        ProductVariant(
+                          id: 0,
+                          productId: product.id,
+                          color: color,
+                          size: size,
+                          stockQuantity: 100,
+                          createdAt: DateTime.now(),
+                          updatedAt: DateTime.now(),
+                        ),
+                      ))?.id;
+
+                  if (variantId != null) {
+                    await cartViewModel.addToCart(
+                      currentUser.id,
+                      product.id,
+                      variantId,
+                      quantity,
+                      product.price,
+                    );
+                  }
+                }
+              }
+            }
+
+            // Update the cart provider to refresh the UI
+            ref.read(cartProvider.notifier).fetchCart();
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Added to cart successfully')),
+            );
+            setState(() {
+              _quantities.clear();
+              _selectedColors.clear();
+              _selectedSizes.clear();
+            });
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error:
+              (error, stack) => ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Error: $error'))),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error:
+          (error, stack) => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Authentication error: $error')),
+          ),
+    );
   }
 
   @override
@@ -164,9 +224,13 @@ class _CustomizableProductPageState
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
+    // Watch the auth state to rebuild UI when user logs in/out
+    ref.watch(authStateProvider);
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.black,
+      endDrawer: const CartDrawer(),
       body: Stack(
         children: [
           // CustomAnimatedGrid(

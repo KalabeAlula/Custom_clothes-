@@ -118,8 +118,28 @@ class Product {
   }
 
   static List<String> _parseSizes(dynamic sizesData) {
+    print('Raw sizes data: $sizesData'); // Debug log
     if (sizesData is List) {
       return sizesData.map((size) => size.toString()).toList();
+    } else if (sizesData is String) {
+      // Handle the case where sizes comes as a JSON string like ["S","M","L","XL"]
+      try {
+        if (sizesData.startsWith('[') && sizesData.endsWith(']')) {
+          // Remove the brackets and split by commas
+          final cleaned = sizesData.substring(1, sizesData.length - 1);
+          // Split by commas and clean up the quotes
+          return cleaned
+              .split(',')
+              .map((s) => s.trim().replaceAll('"', '').replaceAll("'", ''))
+              .where((s) => s.isNotEmpty)
+              .toList();
+        }
+        // If it's not a JSON array string, return it as a single element
+        return [sizesData];
+      } catch (e) {
+        print('Error parsing sizes string: $e');
+        return [sizesData];
+      }
     } else if (sizesData != null) {
       return [sizesData.toString()];
     }

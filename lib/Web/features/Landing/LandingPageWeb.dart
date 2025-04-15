@@ -1,4 +1,3 @@
-import 'package:custom_ware_clothes/Web/features/Landing/CustomUI.dart';
 import 'package:custom_ware_clothes/model/example_data.dart';
 import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
 import 'package:custom_ware_clothes/widgets/landing/hero_section.dart';
@@ -107,6 +106,8 @@ class _LandingPageWebState extends State<LandingPageWeb>
     with TickerProviderStateMixin {
   late double maxWidth;
   late double maxHeight;
+  bool _isDisposed = false;
+  bool _isInitialized = false;
 
   @override
   void initState() {
@@ -117,20 +118,24 @@ class _LandingPageWebState extends State<LandingPageWeb>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    maxWidth = MediaQuery.of(context).size.width;
-    maxHeight = MediaQuery.of(context).size.height / 1.5;
+    if (!_isDisposed && mounted) {
+      maxWidth = MediaQuery.of(context).size.width;
+      maxHeight = MediaQuery.of(context).size.height / 1.5;
+      _isInitialized = true;
+    }
   }
 
   @override
   void dispose() {
     print("LandingPageWeb disposing...");
+    _isDisposed = true;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!mounted) {
-      print("LandingPageWeb build aborted - not mounted");
+    if (_isDisposed || !mounted || !_isInitialized) {
+      print("LandingPageWeb build aborted - not mounted or not initialized");
       return const SizedBox.shrink();
     }
     print("Building LandingPageWeb");
@@ -140,7 +145,8 @@ class _LandingPageWebState extends State<LandingPageWeb>
         backgroundColor: Colors.black,
         body: Stack(
           children: [
-            CustomAnimatedGrid(maxWidth: maxWidth, maxHeight: maxHeight),
+            if (!_isDisposed)
+              CustomAnimatedGrid(maxWidth: maxWidth, maxHeight: maxHeight),
             Column(
               children: [
                 const LandingNavBar(),
