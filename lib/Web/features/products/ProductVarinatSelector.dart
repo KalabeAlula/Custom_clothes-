@@ -2,6 +2,7 @@ import 'package:custom_ware_clothes/Provider/Product_provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/model/product.dart';
 import 'package:custom_ware_clothes/model/productVarinat.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,13 +179,7 @@ class ProductVariantSelector extends ConsumerWidget {
                   color: quantity < maxQuantity ? null : Colors.grey,
                 ),
                 const Spacer(),
-                ElevatedButton(
-                  onPressed: addToCart,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                  ),
-                  child: const Text('Add to Cart'),
-                ),
+                CustomButton(text: 'Add to Cart', onTap: addToCart),
               ],
             ),
           ],

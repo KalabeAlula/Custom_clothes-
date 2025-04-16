@@ -102,13 +102,13 @@ class ServicesAboutSection extends StatelessWidget {
                       onPressed: () {
                         Navigator.pushNamed(context, '/contacts');
                       },
-                      icon: const Icon(Icons.phone, color: Colors.black),
-                      label: const Text(
+                      icon: Icon(Icons.phone, color: Colors.red[200]),
+                      label: Text(
                         "Contact Us",
-                        style: TextStyle(color: Colors.black),
+                        style: TextStyle(color: Colors.red[200]),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF28C82),
+                        backgroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
                           vertical: 12,
@@ -122,7 +122,7 @@ class ServicesAboutSection extends StatelessWidget {
                       onPressed: () {
                         print("Tapped Email Us");
                       },
-                      icon: const Icon(Icons.email, color: Colors.red),
+                      icon: Icon(Icons.email, color: Colors.red[200]),
                       label: Text(
                         "Email Us",
                         style: TextStyle(color: Colors.red[200]),
@@ -160,7 +160,7 @@ class ServicesAboutSection extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            Icon(icon, size: 48, color: Colors.red[800]),
+            Icon(icon, size: 48, color: Colors.red[200]),
             const SizedBox(height: 16),
             Text(
               title,

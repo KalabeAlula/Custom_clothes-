@@ -1,6 +1,11 @@
 import 'package:custom_ware_clothes/Web/features/admin/admin_page.dart';
+import 'package:custom_ware_clothes/Web/features/about/about_page.dart';
+import 'package:custom_ware_clothes/Web/features/checkout/checkout_page.dart';
+import 'package:custom_ware_clothes/Web/features/checkout/checkout_success_page.dart';
+import 'package:custom_ware_clothes/Web/features/contact/contact_page.dart';
 import 'package:custom_ware_clothes/Web/features/products/customizable_product_page.dart';
 import 'package:custom_ware_clothes/Web/features/profile/profile_page.dart';
+import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/Web/3DView.dart'; // Assuming ClothingCustomizer is defined here
@@ -139,20 +144,56 @@ class Routes {
               ),
           settings: settings,
         );
-      // Uncomment and adjust if you have a ContactPage implementation
-      // case '/contacts':
-      //   return MaterialPageRoute(
-      //     builder: (_) => LayoutBuilder(
-      //       builder: (context, constraints) {
-      //         if (constraints.maxWidth > 800) {
-      //           return _wrapWithDrawer(const ContactPage());
-      //         } else {
-      //           return _wrapWithDrawer(const ContactPage()); // Replace with MobileContactPage() if exists
-      //         }
-      //       },
-      //     ),
-      //     settings: settings,
-      //   );
+      case '/checkout':
+        return MaterialPageRoute(
+          builder: (_) => _wrapWithDrawer(const CheckoutPage()),
+          settings: settings,
+        );
+      case '/checkout/success':
+        final args = settings.arguments as Map<String, dynamic>;
+        return MaterialPageRoute(
+          builder:
+              (_) => _wrapWithDrawer(
+                CheckoutSuccessPage(
+                  txRef: args['txRef'] as String,
+                  items: args['items'] as List<CartItem>,
+                  total: args['total'] as double,
+                ),
+              ),
+          settings: settings,
+        );
+      case '/contacts':
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth > 800) {
+                    return _wrapWithDrawer(const ContactPage());
+                  } else {
+                    return _wrapWithDrawer(
+                      const ContactPage(),
+                    ); // Replace with MobileContactPage() if exists
+                  }
+                },
+              ),
+          settings: settings,
+        );
+      case '/about':
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth > 800) {
+                    return _wrapWithDrawer(const AboutPage());
+                  } else {
+                    return _wrapWithDrawer(
+                      const AboutPage(),
+                    ); // Replace with MobileAboutPage() if exists
+                  }
+                },
+              ),
+          settings: settings,
+        );
       default:
         return MaterialPageRoute(
           builder:

@@ -3,6 +3,7 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 
 class CartDrawer extends StatelessWidget {
   const CartDrawer({Key? key}) : super(key: key);
@@ -236,29 +237,19 @@ class CartDrawer extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => cartNotifier.clearCart(),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white30),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: const Text('Clear Cart'),
+                        child: CustomButton(
+                          text: 'Clear Cart',
+                          onTap: () => cartNotifier.clearCart(),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 2,
-                        child: ElevatedButton(
-                          onPressed: () {
+                        child: CustomButton(
+                          text: 'Checkout',
+                          onTap: () {
                             Navigator.of(context).pushNamed('/checkout');
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: const Text('Checkout'),
                         ),
                       ),
                     ],

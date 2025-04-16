@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 
 class LogoUploader extends StatelessWidget {
   final VoidCallback onPickImage;
@@ -16,23 +17,11 @@ class LogoUploader extends StatelessWidget {
           style: GoogleFonts.oswald(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: Colors.red[200],
           ),
         ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: onPickImage,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Colors.white54),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          ),
-          icon: const Icon(Icons.upload, size: 20),
-          label: Text(
-            'Choose File',
-            style: GoogleFonts.roboto(color: Colors.white),
-          ),
-        ),
+        CustomButton(text: 'Choose File', onTap: onPickImage),
         const SizedBox(height: 4),
         const Text(
           'Recommended: PNG or JPG, max 5MB',

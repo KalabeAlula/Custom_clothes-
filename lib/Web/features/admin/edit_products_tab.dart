@@ -217,12 +217,14 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                                 title: Text(
                                   product.name,
                                   style: GoogleFonts.oswald(
-                                    color: Colors.white,
+                                    color: Colors.red[200],
                                   ),
                                 ),
                                 subtitle: Text(
                                   'Price: ${product.formattedPrice}',
-                                  style: GoogleFonts.oswald(color: Colors.grey),
+                                  style: GoogleFonts.oswald(
+                                    color: Colors.red[200],
+                                  ),
                                 ),
                                 onTap: () => _loadProductData(product),
                                 selected: _selectedProduct?.id == product.id,
@@ -237,7 +239,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                           (error, stack) => Center(
                             child: Text(
                               'Error: $error',
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(color: Colors.red[200]),
                             ),
                           ),
                     ),
@@ -256,14 +258,14 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                           'Edit Product',
                           style: GoogleFonts.oswald(
                             fontSize: 20,
-                            color: Colors.white,
+                            color: Colors.red[200],
                           ),
                         ),
                         const SizedBox(height: 16),
                         if (_selectedProduct == null)
-                          const Text(
+                          Text(
                             'Select a product to edit',
-                            style: TextStyle(color: Colors.grey),
+                            style: TextStyle(color: Colors.red[200]),
                           )
                         else ...[
                           _buildTextField(_nameController, 'Product Name'),
@@ -332,10 +334,10 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
         controller: controller,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: Colors.red[200]),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.oswald(color: Colors.grey),
+          labelStyle: GoogleFonts.oswald(color: Colors.red[200]),
           filled: true,
           fillColor: Colors.black,
           border: OutlineInputBorder(
@@ -363,7 +365,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                           value: category.name,
                           child: Text(
                             category.name,
-                            style: GoogleFonts.oswald(color: Colors.white),
+                            style: GoogleFonts.oswald(color: Colors.red[200]),
                           ),
                         ),
                       )
@@ -382,7 +384,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
               },
               decoration: InputDecoration(
                 labelText: 'Category',
-                labelStyle: GoogleFonts.oswald(color: Colors.grey),
+                labelStyle: GoogleFonts.oswald(color: Colors.red[200]),
                 filled: true,
                 fillColor: Colors.black,
                 border: OutlineInputBorder(
@@ -398,7 +400,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
           error:
               (error, stack) => Text(
                 'Error: $error',
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.red[200]),
               ),
         );
   }
@@ -409,7 +411,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
       children: [
         Text(
           'Product Image',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+          style: GoogleFonts.oswald(color: Colors.red[200], fontSize: 18),
         ),
         const SizedBox(height: 8),
         Row(
@@ -420,7 +422,10 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black,
               ),
-              child: Text('Upload New Image', style: GoogleFonts.oswald()),
+              child: Text(
+                'Upload New Image',
+                style: GoogleFonts.oswald(color: Colors.red[200]),
+              ),
             ),
             const SizedBox(width: 12),
             if (_imageUrl != null)
@@ -459,7 +464,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
       children: [
         Text(
           'Colors',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+          style: GoogleFonts.oswald(color: Colors.red[200], fontSize: 18),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -483,14 +488,14 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                           const SizedBox(width: 8),
                           Text(
                             color.toHex(),
-                            style: GoogleFonts.oswald(color: Colors.white),
+                            style: GoogleFonts.oswald(color: Colors.red[200]),
                           ),
                         ],
                       ),
-                      deleteIcon: const Icon(
+                      deleteIcon: Icon(
                         Icons.close,
                         size: 16,
-                        color: Colors.white,
+                        color: Colors.red[200],
                       ),
                       onDeleted: () => _removeColor(color),
                     ),
@@ -507,7 +512,10 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
             backgroundColor: Colors.white,
             foregroundColor: Colors.black,
           ),
-          child: Text('Add Color', style: GoogleFonts.oswald()),
+          child: Text(
+            'Add Color',
+            style: GoogleFonts.oswald(color: Colors.red[200]),
+          ),
         ),
       ],
     );
@@ -519,7 +527,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
       children: [
         Text(
           'Sizes',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+          style: GoogleFonts.oswald(color: Colors.red[200], fontSize: 18),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -530,15 +538,15 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                     (size) => Chip(
                       label: Text(
                         size,
-                        style: GoogleFonts.oswald(color: Colors.white),
+                        style: GoogleFonts.oswald(color: Colors.red[200]),
                       ),
                       backgroundColor: Colors.grey[800],
                       deleteIcon:
                           !_isHat
-                              ? const Icon(
+                              ? Icon(
                                 Icons.close,
                                 size: 16,
-                                color: Colors.white,
+                                color: Colors.red[200],
                               )
                               : null,
                       onDeleted: !_isHat ? () => _removeSize(size) : null,
@@ -557,7 +565,10 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
               backgroundColor: Colors.white,
               foregroundColor: Colors.black,
             ),
-            child: Text('Add Size', style: GoogleFonts.oswald()),
+            child: Text(
+              'Add Size',
+              style: GoogleFonts.oswald(color: Colors.red[200]),
+            ),
           ),
         ],
       ],
@@ -570,7 +581,10 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text('Pick a Color', style: GoogleFonts.oswald()),
+            title: Text(
+              'Pick a Color',
+              style: GoogleFonts.oswald(color: Colors.red[200]),
+            ),
             content: SingleChildScrollView(
               child: BlockPicker(
                 pickerColor: selectedColor,
@@ -580,11 +594,17 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: GoogleFonts.oswald()),
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.oswald(color: Colors.red[200]),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, selectedColor),
-                child: Text('Select', style: GoogleFonts.oswald()),
+                child: Text(
+                  'Select',
+                  style: GoogleFonts.oswald(color: Colors.red[200]),
+                ),
               ),
             ],
           ),
@@ -597,19 +617,28 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text('Add Size', style: GoogleFonts.oswald()),
+            title: Text(
+              'Add Size',
+              style: GoogleFonts.oswald(color: Colors.red[200]),
+            ),
             content: TextField(
               controller: controller,
-              decoration: const InputDecoration(hintText: 'Enter size'),
+              decoration: InputDecoration(hintText: 'Enter size'),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: GoogleFonts.oswald()),
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.oswald(color: Colors.red[200]),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, controller.text),
-                child: Text('Add', style: GoogleFonts.oswald()),
+                child: Text(
+                  'Add',
+                  style: GoogleFonts.oswald(color: Colors.red[200]),
+                ),
               ),
             ],
           ),

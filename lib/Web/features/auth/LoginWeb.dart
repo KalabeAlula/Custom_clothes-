@@ -188,7 +188,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               child: Text(
                                 loginFormState.error!,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.redAccent),
+                                style: TextStyle(color: Colors.red[200]),
                               ),
                             ),
                           const SizedBox(height: 24),
@@ -214,7 +214,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 child: Text(
                                   'Sign Up',
                                   style: GoogleFonts.roboto(
-                                    color: Colors.redAccent[100],
+                                    color: Colors.red[200],
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -236,9 +236,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Widget _buildLoadingScreen() {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(child: CircularProgressIndicator(color: Colors.white)),
+      body: Center(child: CircularProgressIndicator(color: Colors.red[200])),
     );
   }
 
@@ -251,7 +251,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           child: Text(
             'Error: $error\nPlease try again later.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: Colors.red[200]),
           ),
         ),
       ),
@@ -274,7 +274,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.redAccent[100]!, width: 1.5),
+        borderSide: BorderSide(color: Colors.red[200]!, width: 1.5),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -282,11 +282,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.redAccent[700]!, width: 1),
+        borderSide: BorderSide(color: Colors.red[200]!, width: 1),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.redAccent[700]!, width: 1.5),
+        borderSide: BorderSide(color: Colors.red[200]!, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
     );

@@ -7,6 +7,7 @@ import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 import 'package:custom_ware_clothes/model/productVarinat.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:flutter/material.dart';
@@ -403,26 +404,9 @@ class _CustomizableProductPageState
                                         totalPrice: totalPrice,
                                       ),
                                       const SizedBox(height: 16),
-                                      ElevatedButton(
-                                        onPressed: () => _addToCart(products),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.red,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 16,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'Add to Cart',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 16,
-                                          ),
-                                        ),
+                                      CustomButton(
+                                        text: 'Add to Cart',
+                                        onTap: () => _addToCart(products),
                                       ),
                                       const SizedBox(height: 40),
                                     ],

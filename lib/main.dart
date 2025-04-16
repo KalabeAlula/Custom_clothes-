@@ -48,11 +48,11 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: Colors.black,
-        primaryColor: Colors.red,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.red,
-          secondary: Colors.redAccent,
+        scaffoldBackgroundColor: Colors.white,
+        primaryColor: Colors.red[200],
+        colorScheme: ColorScheme.dark(
+          primary: Colors.red[200]!,
+          secondary: Colors.red[200]!,
         ),
       ),
       debugShowCheckedModeBanner: false,

@@ -1,0 +1,145 @@
+import 'package:custom_ware_clothes/Provider/cart_providers.dart';
+import 'package:custom_ware_clothes/model/cartItem.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
+
+class CheckoutSuccessPage extends ConsumerWidget {
+  final String txRef;
+  final List<CartItem> items;
+  final double total;
+
+  const CheckoutSuccessPage({
+    Key? key,
+    required this.txRef,
+    required this.items,
+    required this.total,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Clear the cart after successful payment
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(cartProvider.notifier).clearCart();
+    });
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Payment Success',
+          style: GoogleFonts.oswald(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: Colors.black,
+      ),
+      body: Container(
+        color: Colors.black,
+        width: double.infinity,
+        padding: const EdgeInsets.all(24.0),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: Colors.green,
+                  size: 100,
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Payment Successful!',
+                  style: GoogleFonts.oswald(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Thank you for your purchase',
+                  style: TextStyle(fontSize: 18, color: Colors.grey[300]),
+                ),
+                const SizedBox(height: 24),
+                Card(
+                  color: Colors.grey[900],
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Order Reference:',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              txRef,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Items:',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              '${items.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Total:',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              '\$${total.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: CustomButton(
+                    text: 'Continue Shopping',
+                    onTap: () {
+                      Navigator.of(context).pushReplacementNamed('/');
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

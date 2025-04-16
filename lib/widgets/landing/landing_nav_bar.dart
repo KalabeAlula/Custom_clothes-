@@ -62,7 +62,7 @@ class LandingNavBar extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12.0),
                   child: Text(
                     'Error',
-                    style: const TextStyle(color: Colors.red),
+                    style: TextStyle(color: Colors.red[200]),
                   ),
                 ),
             data: (user) {
@@ -90,9 +90,9 @@ class LandingNavBar extends ConsumerWidget {
                             Stack(
                               children: [
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.shopping_cart,
-                                    color: Colors.white,
+                                    color: Colors.red[200],
                                   ),
                                   onPressed: () {
                                     _showCartDrawer(context, ref);
@@ -106,7 +106,7 @@ class LandingNavBar extends ConsumerWidget {
                                     child: Container(
                                       padding: const EdgeInsets.all(4),
                                       decoration: BoxDecoration(
-                                        color: Colors.red,
+                                        color: Colors.red[200],
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       constraints: const BoxConstraints(
@@ -129,10 +129,7 @@ class LandingNavBar extends ConsumerWidget {
                             const SizedBox(width: 16),
                             // Profile icon
                             IconButton(
-                              icon: const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                              ),
+                              icon: Icon(Icons.person, color: Colors.red[200]),
                               onPressed: () {
                                 if (context.mounted) {
                                   Navigator.pushNamed(context, '/profile');
@@ -149,11 +146,11 @@ class LandingNavBar extends ConsumerWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                   error:
-                      (error, _) => const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12.0),
+                      (error, _) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12.0),
                         child: Text(
                           'Profile Error',
-                          style: TextStyle(color: Colors.red),
+                          style: TextStyle(color: Colors.red[200]),
                         ),
                       ),
                 );
@@ -172,7 +169,7 @@ class LandingNavBar extends ConsumerWidget {
                       icon: const Icon(Icons.login, size: 18),
                       label: const Text('Sign Up'),
                       style: ElevatedButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: Colors.red[200],
                         backgroundColor: Colors.red.withOpacity(0.1),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),

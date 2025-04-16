@@ -27,7 +27,7 @@ class ProductTypesSelector extends StatelessWidget {
           style: GoogleFonts.oswald(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: Colors.red[200],
           ),
         ),
         const SizedBox(height: 8),
@@ -39,14 +39,19 @@ class ProductTypesSelector extends StatelessWidget {
                 final isSelected = selectedCategories.contains(category);
                 return FilterChip(
                   label: Text(category),
+
                   selected: isSelected,
                   onSelected: (isSelected) {
                     onCategorySelected(category, isSelected);
                   },
-                  selectedColor: Colors.red.withOpacity(0.3),
-                  backgroundColor: Colors.grey[800],
+                  selectedColor: Colors.red[200],
+                  backgroundColor: Colors.black,
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.red : Colors.white,
+                    color: isSelected ? Colors.black : Colors.red[200],
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: Colors.red[200]!),
                   ),
                 );
               }).toList(),
