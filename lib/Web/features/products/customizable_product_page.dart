@@ -14,6 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
+import 'package:custom_ware_clothes/View/CustomLogoView.dart';
+import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'product_types_selector.dart';
 import 'logo_uploader.dart';
 import 'image_controls.dart';
@@ -39,6 +42,11 @@ class _CustomizableProductPageState
   Map<String, Map<String, int>> _quantities = {};
   final Map<String, List<Color>> _selectedColors = {};
   final Map<String, List<String>> _selectedSizes = {};
+  CustomLogo? _currentLogo;
+
+  // Services for logo handling
+  final LogoStorageService _logoStorageService = LogoStorageService();
+  final CustomLogoView _customLogoView = CustomLogoView();
 
   @override
   void initState() {
@@ -46,6 +54,24 @@ class _CustomizableProductPageState
     // Schedule a microtask to invalidate the product provider after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.invalidate(productListProvider);
+
+      // Load products and select the first category by default
+      ref.read(productListProvider.future).then((products) {
+        if (products.isNotEmpty) {
+          final uniqueCategories =
+              products
+                  .map((p) => p.category)
+                  .whereType<String>()
+                  .toSet()
+                  .toList();
+
+          if (uniqueCategories.isNotEmpty && _selectedCategories.isEmpty) {
+            setState(() {
+              _selectedCategories = [uniqueCategories.first];
+            });
+          }
+        }
+      });
     });
   }
 
@@ -60,30 +86,77 @@ class _CustomizableProductPageState
       return authState.when(
         data: (user) async {
           if (user == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Error: User is not logged in! Cannot upload.'),
-              ),
+            // Show login dialog instead of just a snackbar
+            showDialog(
+              context: context,
+              builder:
+                  (context) => AlertDialog(
+                    title: Text(
+                      'Login Required',
+                      style: TextStyle(color: Colors.red[200]),
+                    ),
+                    content: const Text(
+                      'You need to login to upload a custom logo.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          Navigator.pushNamed(context, '/login');
+                        },
+                        child: const Text('Login'),
+                      ),
+                    ],
+                    backgroundColor: Colors.black,
+                    contentTextStyle: const TextStyle(color: Colors.white),
+                  ),
             );
             return;
           }
 
           final bytes = await pickedFile.readAsBytes();
-          final fileName =
-              'logos/${DateTime.now().millisecondsSinceEpoch}_${pickedFile.name}';
 
           try {
-            await Supabase.instance.client.storage
-                .from('custom-uploads')
-                .uploadBinary(fileName, bytes);
+            // Store the logo temporarily - it will only be finalized after payment
+            final tempFileName = await _logoStorageService.storeTemporaryLogo(
+              bytes,
+              user.id,
+            );
 
-            setState(() {
-              _imageBytes = bytes;
-              _imageTop = 100;
-              _imageLeft = 100;
-              _imageWidth = 100;
-              _imageHeight = 100;
-            });
+            // Create a temporary record in the custom_logos table
+            final customLogo = await _customLogoView.createTemporaryLogo(
+              userId: user.id,
+              fileName: tempFileName,
+              publicUrl: '', // Will be updated after payment
+              positionX: _imageLeft,
+              positionY: _imageTop,
+              width: _imageWidth,
+              height: _imageHeight,
+            );
+
+            if (customLogo != null) {
+              setState(() {
+                _imageBytes = bytes;
+                _currentLogo = customLogo;
+                _imageTop = 100;
+                _imageLeft = 100;
+                _imageWidth = 100;
+                _imageHeight = 100;
+              });
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Logo uploaded! It will be saved permanently after payment.',
+                  ),
+                  duration: Duration(seconds: 4),
+                ),
+              );
+            }
           } catch (e) {
             ScaffoldMessenger.of(
               context,
@@ -124,8 +197,34 @@ class _CustomizableProductPageState
     return authState.when(
       data: (user) async {
         if (user == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Please log in to add items to cart')),
+          // Show login dialog instead of just a snackbar
+          showDialog(
+            context: context,
+            builder:
+                (context) => AlertDialog(
+                  title: Text(
+                    'Login Required',
+                    style: TextStyle(color: Colors.red[200]),
+                  ),
+                  content: const Text(
+                    'You need to login to add items to your cart.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        Navigator.pushNamed(context, '/login');
+                      },
+                      child: const Text('Login'),
+                    ),
+                  ],
+                  backgroundColor: Colors.black,
+                  contentTextStyle: const TextStyle(color: Colors.white),
+                ),
           );
           return;
         }
@@ -230,7 +329,7 @@ class _CustomizableProductPageState
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.white,
       endDrawer: const CartDrawer(),
       body: Stack(
         children: [
@@ -307,8 +406,11 @@ class _CustomizableProductPageState
                                     children: [
                                       ...products
                                           .where(
-                                            (product) => _selectedCategories
-                                                .contains(product.category),
+                                            (product) =>
+                                                _selectedCategories.isEmpty ||
+                                                _selectedCategories.contains(
+                                                  product.category,
+                                                ),
                                           )
                                           .map(
                                             (

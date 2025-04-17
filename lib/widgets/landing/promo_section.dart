@@ -33,7 +33,7 @@ class PromoSection extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
-                      color: Colors.red[200],
+                      color: Colors.black,
                       fontFamily: 'Mona Sans',
                     ),
                   ),
@@ -43,7 +43,7 @@ class PromoSection extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24,
-                      color: Colors.red[100],
+                      color: Colors.black,
                       fontFamily: 'Mona Sans',
                     ),
                   ),
@@ -63,7 +63,7 @@ class PromoSection extends StatelessWidget {
                       'Contact Us',
                       style: TextStyle(
                         fontSize: 18,
-                        color: Colors.white,
+                        color: Colors.black,
                         fontFamily: 'Mona Sans',
                       ),
                     ),

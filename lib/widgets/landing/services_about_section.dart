@@ -15,7 +15,7 @@ class ServicesAboutSection extends StatelessWidget {
             style: TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.bold,
-              color: const Color.fromRGBO(239, 154, 154, 1),
+              color: const Color.fromARGB(255, 0, 0, 0),
               fontFamily: 'Mona Sans',
             ),
           ),
@@ -77,7 +77,7 @@ class ServicesAboutSection extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Colors.red[200],
+                    color: const Color.fromARGB(255, 0, 0, 0),
                     fontFamily: 'Mona Sans',
                   ),
                 ),
@@ -87,7 +87,7 @@ class ServicesAboutSection extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.red[100],
+                    color: const Color.fromARGB(255, 0, 0, 0),
                     fontFamily: 'Mona Sans',
                     height: 1.5,
                   ),
@@ -168,7 +168,7 @@ class ServicesAboutSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.red[200],
+                color: Colors.black,
                 fontFamily: 'Mona Sans',
               ),
             ),
@@ -178,7 +178,7 @@ class ServicesAboutSection extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.red[100],
+                color: Colors.black,
                 fontFamily: 'Mona Sans',
               ),
             ),

@@ -47,12 +47,14 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.white,
         primaryColor: Colors.red[200],
-        colorScheme: ColorScheme.dark(
+        colorScheme: ColorScheme.light(
           primary: Colors.red[200]!,
           secondary: Colors.red[200]!,
+          background: Colors.white,
+          surface: Colors.white,
         ),
       ),
       debugShowCheckedModeBanner: false,

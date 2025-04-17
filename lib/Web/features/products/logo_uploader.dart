@@ -17,7 +17,7 @@ class LogoUploader extends StatelessWidget {
           style: GoogleFonts.oswald(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.red[200],
+            color: Colors.black,
           ),
         ),
         const SizedBox(height: 8),

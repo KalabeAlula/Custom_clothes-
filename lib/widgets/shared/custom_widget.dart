@@ -15,7 +15,7 @@ class TabsWeb extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          color: Colors.red[200],
+          color: Colors.black,
           fontSize: 16,
           fontFamily: 'Mona Sans',
         ),

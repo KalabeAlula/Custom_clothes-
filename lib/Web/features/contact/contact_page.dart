@@ -71,8 +71,8 @@ class _ContactPageState extends State<ContactPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      endDrawer: Drawer(child: Container(color: Colors.black)),
+      backgroundColor: Colors.white,
+      endDrawer: Drawer(child: Container(color: Colors.white)),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -87,7 +87,7 @@ class _ContactPageState extends State<ContactPage> {
                     style: GoogleFonts.roboto(
                       fontSize: 36,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -142,7 +142,7 @@ class _ContactPageState extends State<ContactPage> {
             style: GoogleFonts.roboto(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: Colors.black,
             ),
           ),
           const SizedBox(height: 24),
@@ -182,7 +182,7 @@ class _ContactPageState extends State<ContactPage> {
             style: GoogleFonts.roboto(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: Colors.black,
             ),
           ),
           const SizedBox(height: 12),
@@ -225,7 +225,7 @@ class _ContactPageState extends State<ContactPage> {
                   style: GoogleFonts.roboto(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Colors.black,
                   ),
                 ),
                 const SizedBox(height: 2),

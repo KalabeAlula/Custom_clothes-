@@ -23,7 +23,7 @@ class HeroSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 48,
                   fontWeight: FontWeight.bold,
-                  color: Color.fromARGB(255, 239, 154, 154),
+                  color: Color.fromARGB(255, 0, 0, 0),
                   fontFamily: 'Mona Sans',
                 ),
               ),
@@ -33,7 +33,7 @@ class HeroSection extends StatelessWidget {
                   fontSize: 48,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Mona Sans',
-                  color: Color.fromARGB(255, 239, 154, 154),
+                  color: Color.fromARGB(255, 0, 0, 0),
                 ),
               ),
             ],
@@ -44,7 +44,7 @@ class HeroSection extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 28,
-              color: Colors.red[200],
+              color: Colors.black,
               fontFamily: 'Mona Sans',
               height: 1.4,
             ),
@@ -55,7 +55,7 @@ class HeroSection extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 20,
-              color: Colors.red[200],
+              color: Colors.black,
               fontFamily: 'Mona Sans',
               height: 1.4,
             ),

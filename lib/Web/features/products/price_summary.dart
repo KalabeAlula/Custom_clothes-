@@ -21,18 +21,18 @@ class PriceSummary extends StatelessWidget {
           children: [
             Text(
               'Total Items: $totalItems',
-              style: GoogleFonts.oswald(fontSize: 16, color: Colors.red[200]),
+              style: GoogleFonts.oswald(fontSize: 16, color: Colors.black),
             ),
             const SizedBox(height: 4),
             Text(
               'Total Price:',
-              style: GoogleFonts.oswald(fontSize: 18, color: Colors.red[200]),
+              style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
             ),
           ],
         ),
         Text(
           '\$${totalPrice.toStringAsFixed(2)}',
-          style: GoogleFonts.oswald(fontSize: 18, color: Colors.red[200]),
+          style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
         ),
       ],
     );

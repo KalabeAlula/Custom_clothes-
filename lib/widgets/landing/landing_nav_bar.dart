@@ -21,8 +21,8 @@ class LandingNavBar extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.black,
-        border: Border(top: BorderSide(color: Colors.grey.shade800)),
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Row(
         children: [
@@ -170,7 +170,7 @@ class LandingNavBar extends ConsumerWidget {
                       label: const Text('Sign Up'),
                       style: ElevatedButton.styleFrom(
                         foregroundColor: Colors.red[200],
-                        backgroundColor: Colors.red.withOpacity(0.1),
+                        backgroundColor: Colors.black,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),

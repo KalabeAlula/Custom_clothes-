@@ -1,12 +1,17 @@
 import 'package:custom_ware_clothes/Core/chapa_service.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
+import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/View/orderView.dart';
 import 'package:custom_ware_clothes/config.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
+import 'package:custom_ware_clothes/model/order.dart' as custom;
+import 'package:custom_ware_clothes/model/orderItem.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
 
 class CheckoutPage extends ConsumerStatefulWidget {
@@ -23,17 +28,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   // Form fields
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _firstNameController = TextEditingController();
-  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _cityController = TextEditingController();
 
+  final Orderview _orderView = Orderview();
+
   @override
   void dispose() {
     _emailController.dispose();
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _fullNameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
     _cityController.dispose();
@@ -45,10 +50,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     super.initState();
     // Prefill form with user data if available
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final user = ref.read(authStateProvider).value;
-      if (user != null) {
-        _emailController.text = user.email ?? '';
-      }
+      final userAsync = ref.read(currentUserProvider);
+      userAsync.when(
+        data: (user) {
+          if (user != null) {
+            setState(() {
+              _emailController.text = user.email ?? '';
+              _fullNameController.text = user.fullName ?? '';
+              _phoneController.text = user.phone ?? '';
+              _addressController.text = user.address ?? '';
+            });
+          }
+        },
+        loading: () {},
+        error: (_, __) {},
+      );
     });
   }
 
@@ -87,8 +103,59 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         return;
       }
 
+      // Get current user
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      if (currentUser == null) {
+        setState(() {
+          _isProcessing = false;
+          _errorMessage = 'You need to be logged in to checkout';
+        });
+        return;
+      }
+
+      // Convert cart items to order items
+      final orderItems =
+          cartItems.map((item) {
+            return OrderItem(
+              productId: item.product.id,
+              productVariantId: item.productVariantId,
+              name: item.product.name,
+              price: item.price,
+              quantity: item.quantity,
+              color: item.color,
+              size: item.size,
+            );
+          }).toList();
+
       // Prepare the checkout
       final txRef = _generateTxRef();
+
+      // Create an order entry in pending status
+      final shippingAddress =
+          '${_addressController.text}, ${_cityController.text}';
+      final order = custom.Order(
+        id: 0, // Will be assigned by the database
+        userId: currentUser.id,
+        email: _emailController.text,
+        fullName: _fullNameController.text,
+        items: orderItems,
+        totalPrice: totalAmount,
+        status: 'pending',
+        paymentStatus: 'pending',
+        chapaTxRef: txRef,
+        orderDate: DateTime.now(),
+        shippingAddress: shippingAddress,
+      );
+
+      // Create the order in the database
+      final createdOrder = await _orderView.createOrder(order);
+      if (createdOrder == null) {
+        setState(() {
+          _isProcessing = false;
+          _errorMessage = 'Failed to create order';
+        });
+        return;
+      }
 
       // Show debug info in the UI during development
       print('Starting payment process with txRef: $txRef');
@@ -96,13 +163,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       print('Currency: ${ChapaConfig.currency}');
       print('Callback URL: ${ChapaConfig.callbackUrl}');
       print('Using Chapa key: ${ChapaConfig.secretKey.substring(0, 10)}...');
+      print('Created order with ID: ${createdOrder.id}');
 
       final result = await ChapaService.initializePayment(
         amount: totalAmount.toString(),
         currency: ChapaConfig.currency,
         email: _emailController.text,
-        firstName: _firstNameController.text,
-        lastName: _lastNameController.text,
+        firstName: _fullNameController.text,
+        lastName: "", // Passing empty string as we're now using full name
         txRef: txRef,
         callbackUrl: ChapaConfig.callbackUrl,
         title: 'Custom Ware Clothes Purchase',
@@ -132,6 +200,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               'txRef': txRef,
               'items': cartItems,
               'total': totalAmount,
+              'orderId': createdOrder.id,
             },
           );
         }
@@ -156,6 +225,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   'txRef': txRef,
                   'items': cartItems,
                   'total': totalAmount,
+                  'orderId': createdOrder.id,
                 },
               );
             }
@@ -187,10 +257,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           'Checkout',
           style: GoogleFonts.oswald(fontSize: 24, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.black,
+        backgroundColor: Colors.white,
       ),
       body: Container(
-        color: Colors.black,
+        color: Colors.white,
         child:
             cartItems.isEmpty
                 ? const Center(
@@ -209,7 +279,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         children: [
                           // Order summary
                           Card(
-                            color: Colors.grey[900],
+                            color: Colors.white,
                             child: Padding(
                               padding: const EdgeInsets.all(16.0),
                               child: Column(
@@ -220,7 +290,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     style: GoogleFonts.oswald(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                      color: Colors.black,
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -237,7 +307,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         style: GoogleFonts.oswald(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.white,
+                                          color: Colors.black,
                                         ),
                                       ),
                                       Text(
@@ -245,7 +315,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         style: GoogleFonts.oswald(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.white,
+                                          color: Colors.black,
                                         ),
                                       ),
                                     ],
@@ -258,7 +328,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
                           // Shipping and contact form
                           Card(
-                            color: Colors.grey[900],
+                            color: Colors.white,
                             child: Padding(
                               padding: const EdgeInsets.all(16.0),
                               child: Form(
@@ -271,7 +341,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       style: GoogleFonts.oswald(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                     ),
                                     const SizedBox(height: 16),
@@ -283,10 +353,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         labelText: 'Email',
                                         border: OutlineInputBorder(),
                                         filled: true,
-                                        fillColor: Colors.black45,
+                                        fillColor: Colors.white24,
                                       ),
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
@@ -303,53 +373,24 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     ),
                                     const SizedBox(height: 16),
 
-                                    // First Name and Last Name
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: TextFormField(
-                                            controller: _firstNameController,
-                                            decoration: const InputDecoration(
-                                              labelText: 'First Name',
-                                              border: OutlineInputBorder(),
-                                              filled: true,
-                                              fillColor: Colors.black45,
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                            ),
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Required';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        Expanded(
-                                          child: TextFormField(
-                                            controller: _lastNameController,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Last Name',
-                                              border: OutlineInputBorder(),
-                                              filled: true,
-                                              fillColor: Colors.black45,
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                            ),
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Required';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ],
+                                    // Full Name
+                                    TextFormField(
+                                      controller: _fullNameController,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Full Name',
+                                        border: OutlineInputBorder(),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.black,
+                                      ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Please enter your full name';
+                                        }
+                                        return null;
+                                      },
                                     ),
                                     const SizedBox(height: 16),
 
@@ -360,10 +401,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         labelText: 'Phone Number',
                                         border: OutlineInputBorder(),
                                         filled: true,
-                                        fillColor: Colors.black45,
+                                        fillColor: Colors.white,
                                       ),
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
@@ -380,7 +421,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       style: GoogleFonts.oswald(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                     ),
                                     const SizedBox(height: 16),
@@ -392,10 +433,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         labelText: 'Address',
                                         border: OutlineInputBorder(),
                                         filled: true,
-                                        fillColor: Colors.black45,
+                                        fillColor: Colors.white,
                                       ),
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
@@ -413,10 +454,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         labelText: 'City',
                                         border: OutlineInputBorder(),
                                         filled: true,
-                                        fillColor: Colors.black45,
+                                        fillColor: Colors.white,
                                       ),
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Colors.black,
                                       ),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
@@ -495,7 +536,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   item.product.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Colors.black,
                   ),
                 ),
                 Text(

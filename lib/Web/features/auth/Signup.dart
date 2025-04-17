@@ -92,13 +92,13 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         }
 
         return Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: Colors.white,
           body: Stack(
             children: [
-              CustomAnimatedGrid(
-                maxWidth: MediaQuery.of(context).size.width,
-                maxHeight: MediaQuery.of(context).size.height,
-              ),
+              // CustomAnimatedGrid(
+              //   maxWidth: MediaQuery.of(context).size.width,
+              //   maxHeight: MediaQuery.of(context).size.height,
+              // ),
               Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
@@ -113,7 +113,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
                             'Create Account',
                             style: GoogleFonts.oswald(
                               fontSize: 36,
-                              color: Colors.white,
+                              color: Colors.black,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -174,7 +174,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => _fullNameFocusNode.requestFocus(),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Email',
         icon: Icons.email_outlined,
@@ -194,7 +194,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       },
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => _phoneFocusNode.requestFocus(),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Full Name',
         icon: Icons.person_outline,
@@ -218,7 +218,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => _addressFocusNode.requestFocus(),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Phone Number',
         icon: Icons.phone_outlined,
@@ -238,7 +238,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       },
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Address',
         icon: Icons.home_outlined,
@@ -262,7 +262,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       obscureText: _obscurePassword,
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Password',
         icon: Icons.lock_outline,
@@ -270,7 +270,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         suffixIcon: IconButton(
           icon: Icon(
             _obscurePassword ? Icons.visibility : Icons.visibility_off,
-            color: Colors.grey[400],
+            color: Colors.grey[600],
           ),
           onPressed: () {
             setState(() {
@@ -298,7 +298,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       obscureText: _obscureConfirmPassword,
       textInputAction: TextInputAction.done,
       onFieldSubmitted: (_) => _submitForm(context, formNotifier),
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: Colors.black),
       decoration: _buildInputDecoration(
         labelText: 'Confirm Password',
         icon: Icons.lock_outline,
@@ -306,7 +306,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         suffixIcon: IconButton(
           icon: Icon(
             _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
-            color: Colors.grey[400],
+            color: Colors.grey[600],
           ),
           onPressed: () {
             setState(() {
@@ -386,10 +386,10 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
   }) {
     return InputDecoration(
       filled: true,
-      fillColor: Colors.grey[850]?.withOpacity(0.8),
+      fillColor: Colors.white,
       labelText: labelText,
-      labelStyle: TextStyle(color: Colors.grey[400]),
-      prefixIcon: Icon(icon, color: Colors.grey[400]),
+      labelStyle: TextStyle(color: Colors.grey[700]),
+      prefixIcon: Icon(icon, color: Colors.grey[700]),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide.none,
@@ -400,7 +400,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.grey[700]!, width: 1),
+        borderSide: BorderSide(color: Colors.grey[300]!, width: 1),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

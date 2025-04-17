@@ -1,5 +1,7 @@
+import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
 import 'package:custom_ware_clothes/View/CartView.dart';
 import 'package:custom_ware_clothes/View/CategoryView.dart';
+import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/View/ProductVarinatView.dart';
 import 'package:custom_ware_clothes/View/ProductView.dart';
 import 'package:custom_ware_clothes/View/ReviewView.dart';
@@ -23,3 +25,9 @@ final categoryViewModelProvider = Provider<Categoryview>(
   (ref) => Categoryview(),
 );
 final cartViewModelProvider = Provider<CartView>((ref) => CartView());
+final customLogoViewModelProvider = Provider<CustomLogoView>(
+  (ref) => CustomLogoView(),
+);
+final logoStorageServiceProvider = Provider<LogoStorageService>(
+  (ref) => LogoStorageService(),
+);

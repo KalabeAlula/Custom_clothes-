@@ -1,0 +1,84 @@
+import 'package:custom_ware_clothes/Core/chapa_service.dart';
+import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
+import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/View/CustomLogoView.dart';
+import 'package:custom_ware_clothes/View/paymentView.dart';
+import 'package:custom_ware_clothes/model/customLogo.dart';
+import 'package:custom_ware_clothes/model/payment.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class LogoPaymentProcessor {
+  final LogoStorageService _logoStorageService;
+  final CustomLogoView _customLogoView;
+  final Paymentview _paymentView;
+
+  LogoPaymentProcessor({
+    LogoStorageService? logoStorageService,
+    CustomLogoView? customLogoView,
+    Paymentview? paymentView,
+  }) : _logoStorageService = logoStorageService ?? LogoStorageService(),
+       _customLogoView = customLogoView ?? CustomLogoView(),
+       _paymentView = paymentView ?? Paymentview();
+
+  // Process and finalize logo after payment verification
+  Future<CustomLogo?> processLogoAfterPayment({
+    required String txRef,
+    required int logoId,
+    required String userId,
+    required int orderId,
+  }) async {
+    try {
+      // 1. Verify payment status with Chapa
+      final verificationResult = await ChapaService.verifyPayment(txRef);
+
+      if (!verificationResult['success']) {
+        print('Payment verification failed: ${verificationResult['message']}');
+        return null;
+      }
+
+      // 2. Get the temporary logo details
+      final List<CustomLogo> unpaidLogos = await _customLogoView.getUnpaidLogos(
+        userId,
+      );
+      final customLogo = unpaidLogos.firstWhere(
+        (logo) => logo.id == logoId,
+        orElse: () => throw Exception('Logo not found'),
+      );
+
+      // 3. Move the logo from temporary to permanent storage
+      final String publicUrl = await _logoStorageService.finalizeLogo(
+        customLogo.fileName,
+        userId,
+        orderId,
+      );
+
+      // 4. Update the logo record in the database
+      final finalizedLogo = await _customLogoView.finalizeLogoAfterPayment(
+        logoId: logoId,
+        orderId: orderId,
+        newFileName: publicUrl.split('/').last,
+        newPublicUrl: publicUrl,
+      );
+
+      // 5. Create payment record
+      final payment = Payment(
+        id: 0, // Will be assigned by the database
+        userId: userId,
+        orderId: orderId,
+        amount: verificationResult['data']['amount'] as double,
+        orderNumber: orderId.toString(),
+        status: 'completed',
+        chapaTxRef: txRef,
+        createdAt: DateTime.now(),
+        paymentMethod: 'Chapa',
+      );
+
+      await _paymentView.createPayment(payment);
+
+      return finalizedLogo;
+    } catch (e) {
+      print('Error processing logo after payment: $e');
+      return null;
+    }
+  }
+}

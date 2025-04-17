@@ -8,8 +8,8 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      endDrawer: Drawer(child: Container(color: Colors.black)),
+      backgroundColor: Colors.white,
+      endDrawer: Drawer(child: Container(color: Colors.white)),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -24,7 +24,7 @@ class AboutPage extends StatelessWidget {
                     style: GoogleFonts.roboto(
                       fontSize: 36,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -246,7 +246,7 @@ class AboutPage extends StatelessWidget {
               style: GoogleFonts.roboto(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Colors.black,
               ),
             ),
           ],
@@ -256,7 +256,7 @@ class AboutPage extends StatelessWidget {
           paragraph1,
           style: GoogleFonts.roboto(
             fontSize: 16,
-            color: Colors.white,
+            color: Colors.black,
             height: 1.6,
           ),
         ),

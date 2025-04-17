@@ -172,7 +172,7 @@ class CartView {
           .from('cart_items')
           .update({
             'quantity': cartItem.quantity,
-            'custom_price': cartItem.customPrice,
+            'price': cartItem.customPrice,
           })
           .eq('id', cartItem.id);
     } catch (e) {

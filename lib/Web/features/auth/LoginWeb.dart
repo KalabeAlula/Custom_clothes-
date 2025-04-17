@@ -44,13 +44,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         }
 
         return Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: Colors.white,
           body: Stack(
             children: [
-              CustomAnimatedGrid(
-                maxWidth: MediaQuery.of(context).size.width,
-                maxHeight: MediaQuery.of(context).size.height,
-              ),
+              // CustomAnimatedGrid(
+              //   maxWidth: MediaQuery.of(context).size.width,
+              //   maxHeight: MediaQuery.of(context).size.height,
+              // ),
               Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -68,7 +68,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             style: GoogleFonts.oswald(
                               fontSize: 36,
                               fontWeight: FontWeight.w500,
-                              color: Colors.white,
+                              color: Colors.black,
                             ),
                           ),
                           const SizedBox(height: 40),
@@ -78,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             decoration: _buildInputDecoration(
                               labelText: 'Email',
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: Colors.black),
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
                             validator: (value) {
@@ -106,7 +106,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   _obscurePassword
                                       ? Icons.visibility
                                       : Icons.visibility_off,
-                                  color: Colors.grey[400],
+                                  color: Colors.black,
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -115,7 +115,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 },
                               ),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: Colors.black),
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
                             validator: (value) {
@@ -146,7 +146,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               child: Text(
                                 'Forgot Password?',
                                 style: GoogleFonts.roboto(
-                                  color: Colors.grey[400],
+                                  color: Colors.red[200],
                                 ),
                               ),
                             ),
@@ -195,12 +195,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                "Don't have an account? ",
-                                style: GoogleFonts.roboto(
-                                  color: Colors.grey[400],
-                                ),
-                              ),
+                              // Text(
+                              //   "Don't have an account? ",
+                              //   style: GoogleFonts.roboto(
+                              //     color: Colors.red[200],
+                              //   ),
+                              // ),
                               TextButton(
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
@@ -209,10 +209,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 onPressed: () {
-                                  Navigator.of(context).pushNamed('/signup');
+                                  Navigator.of(context).pushNamed('/register');
                                 },
                                 child: Text(
-                                  'Sign Up',
+                                  "Don't have an account? ",
                                   style: GoogleFonts.roboto(
                                     color: Colors.red[200],
                                     fontWeight: FontWeight.bold,
@@ -264,9 +264,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }) {
     return InputDecoration(
       filled: true,
-      fillColor: Colors.grey[850]?.withOpacity(0.8),
+      fillColor: Colors.white,
       labelText: labelText,
-      labelStyle: TextStyle(color: Colors.grey[400]),
+      labelStyle: TextStyle(color: Colors.grey[600]),
       errorText: errorText,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -278,7 +278,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.grey[700]!, width: 1),
+        borderSide: BorderSide(color: Colors.grey[300]!, width: 1),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

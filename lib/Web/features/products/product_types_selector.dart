@@ -20,42 +20,45 @@ class ProductTypesSelector extends StatelessWidget {
         products.map((p) => p.category).whereType<String>().toSet().toList();
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Select Product Categories',
-          style: GoogleFonts.oswald(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.red[200],
+        Center(
+          child: Text(
+            'Select Product Categories',
+            style: GoogleFonts.oswald(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children:
-              uniqueCategories.map((category) {
-                final isSelected = selectedCategories.contains(category);
-                return FilterChip(
-                  label: Text(category),
-
-                  selected: isSelected,
-                  onSelected: (isSelected) {
-                    onCategorySelected(category, isSelected);
+        const SizedBox(height: 12),
+        // List categories vertically with checkboxes
+        ...uniqueCategories.map((category) {
+          final isSelected = selectedCategories.contains(category);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    category,
+                    style: TextStyle(color: Colors.black, fontSize: 16),
+                  ),
+                ),
+                Checkbox(
+                  value: isSelected,
+                  onChanged: (value) {
+                    onCategorySelected(category, value ?? false);
                   },
-                  selectedColor: Colors.red[200],
-                  backgroundColor: Colors.black,
-                  labelStyle: TextStyle(
-                    color: isSelected ? Colors.black : Colors.red[200],
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: Colors.red[200]!),
-                  ),
-                );
-              }).toList(),
-        ),
+                  activeColor: Colors.red[200],
+                  checkColor: Colors.black,
+                  side: BorderSide(color: Colors.red[200]!),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
       ],
     );
   }

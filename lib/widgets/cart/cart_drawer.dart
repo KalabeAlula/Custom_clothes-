@@ -22,7 +22,7 @@ class CartDrawer extends StatelessWidget {
               MediaQuery.of(context).size.width > 600
                   ? 400
                   : MediaQuery.of(context).size.width * 0.85,
-          backgroundColor: Colors.black,
+          backgroundColor: Colors.white,
           elevation: 8,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -37,12 +37,14 @@ class CartDrawer extends StatelessWidget {
                       style: GoogleFonts.oswald(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
+                      icon: const Icon(Icons.close, color: Colors.black),
                       onPressed: () => Navigator.of(context).pop(),
+                      splashColor: Colors.red[200],
+                      splashRadius: 20,
                     ),
                   ],
                 ),
@@ -173,6 +175,8 @@ class CartDrawer extends StatelessWidget {
                                             item.id,
                                             item.quantity + 1,
                                           ),
+                                      splashColor: Colors.green[200],
+                                      splashRadius: 20,
                                     ),
                                     IconButton(
                                       icon: const Icon(
@@ -188,6 +192,8 @@ class CartDrawer extends StatelessWidget {
                                                     item.quantity - 1,
                                                   )
                                               : null,
+                                      splashColor: Colors.amber[200],
+                                      splashRadius: 20,
                                     ),
                                     IconButton(
                                       icon: const Icon(
@@ -199,6 +205,8 @@ class CartDrawer extends StatelessWidget {
                                           () => cartNotifier.removeFromCart(
                                             item.id,
                                           ),
+                                      splashColor: Colors.red[200],
+                                      splashRadius: 20,
                                     ),
                                   ],
                                 ),
@@ -236,10 +244,15 @@ class CartDrawer extends StatelessWidget {
                   const SizedBox(height: 16),
                   Row(
                     children: [
+                      const SizedBox(width: 8),
                       Expanded(
                         child: CustomButton(
                           text: 'Clear Cart',
                           onTap: () => cartNotifier.clearCart(),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 16,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -250,6 +263,10 @@ class CartDrawer extends StatelessWidget {
                           onTap: () {
                             Navigator.of(context).pushNamed('/checkout');
                           },
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 24,
+                          ),
                         ),
                       ),
                     ],

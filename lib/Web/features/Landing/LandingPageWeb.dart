@@ -142,11 +142,11 @@ class _LandingPageWebState extends State<LandingPageWeb>
     return SafeArea(
       child: Scaffold(
         extendBodyBehindAppBar: true,
-        backgroundColor: Colors.black,
+        backgroundColor: Colors.white,
         body: Stack(
           children: [
-            if (!_isDisposed)
-              CustomAnimatedGrid(maxWidth: maxWidth, maxHeight: maxHeight),
+            // if (!_isDisposed)
+            //   CustomAnimatedGrid(maxWidth: maxWidth, maxHeight: maxHeight),
             Column(
               children: [
                 const LandingNavBar(),

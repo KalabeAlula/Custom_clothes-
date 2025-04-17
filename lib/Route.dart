@@ -158,6 +158,7 @@ class Routes {
                   txRef: args['txRef'] as String,
                   items: args['items'] as List<CartItem>,
                   total: args['total'] as double,
+                  orderId: args['orderId'] as int?,
                 ),
               ),
           settings: settings,

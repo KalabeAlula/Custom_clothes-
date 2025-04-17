@@ -82,7 +82,7 @@ class ProductCardCustomizable extends StatelessWidget {
     }
 
     return Card(
-      color: Colors.black,
+      color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 4,
       child: Padding(
@@ -100,7 +100,7 @@ class ProductCardCustomizable extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Colors.red[200],
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -145,7 +145,7 @@ class ProductCardCustomizable extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Price: \$${product.price.toStringAsFixed(2)}',
-                    style: TextStyle(color: Colors.red[200]),
+                    style: TextStyle(color: Colors.black),
                   ),
                 ],
               ),
@@ -160,7 +160,7 @@ class ProductCardCustomizable extends StatelessWidget {
                     'Select Colors',
                     style: GoogleFonts.oswald(
                       fontSize: 16,
-                      color: Colors.red[200],
+                      color: Colors.black,
                     ),
                   ),
                   Wrap(
@@ -178,7 +178,7 @@ class ProductCardCustomizable extends StatelessWidget {
                               onColorSelected(color, isSelected);
                             },
                             selectedColor: Colors.red[200],
-                            backgroundColor: Colors.black,
+                            backgroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
                               side: BorderSide(color: Colors.red[200]!),
@@ -191,7 +191,7 @@ class ProductCardCustomizable extends StatelessWidget {
                     'Select Sizes',
                     style: GoogleFonts.oswald(
                       fontSize: 16,
-                      color: Colors.red[200],
+                      color: Colors.black,
                     ),
                   ),
                   Wrap(
@@ -205,12 +205,12 @@ class ProductCardCustomizable extends StatelessWidget {
                               onSizeSelected(size, isSelected);
                             },
                             selectedColor: Colors.red[200],
-                            backgroundColor: Colors.black,
+                            backgroundColor: Colors.white,
                             labelStyle: TextStyle(
                               color:
                                   selectedSizes.contains(size)
-                                      ? Colors.black
-                                      : Colors.red[200],
+                                      ? Colors.white
+                                      : Colors.black,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -224,7 +224,7 @@ class ProductCardCustomizable extends StatelessWidget {
                     'Set Quantity',
                     style: GoogleFonts.oswald(
                       fontSize: 16,
-                      color: Colors.red[200],
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -243,7 +243,7 @@ class ProductCardCustomizable extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                border: Border.all(color: Colors.grey[600]!),
+                                border: Border.all(color: Colors.red[200]!),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
@@ -261,7 +261,7 @@ class ProductCardCustomizable extends StatelessWidget {
                                         size,
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.red[200],
+                                          color: Colors.black,
                                         ),
                                       ),
                                     ],
@@ -272,7 +272,7 @@ class ProductCardCustomizable extends StatelessWidget {
                                         icon: Icon(
                                           Icons.remove,
                                           size: 16,
-                                          color: Colors.red[200],
+                                          color: Colors.black,
                                         ),
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(),
@@ -292,7 +292,7 @@ class ProductCardCustomizable extends StatelessWidget {
                                           '$quantity',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.red[200],
+                                            color: Colors.black,
                                           ),
                                         ),
                                       ),
@@ -300,7 +300,7 @@ class ProductCardCustomizable extends StatelessWidget {
                                         icon: Icon(
                                           Icons.add,
                                           size: 16,
-                                          color: Colors.red[200],
+                                          color: Colors.black,
                                         ),
                                         padding: EdgeInsets.zero,
                                         constraints: const BoxConstraints(),

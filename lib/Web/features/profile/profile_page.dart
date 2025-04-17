@@ -47,7 +47,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final cartItems = ref.watch(cartProvider);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.white,
       endDrawer:
           const Drawer(), // Cart drawer will be provided by CartDrawerWrapper
       body: Column(
@@ -60,7 +60,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   return const Center(
                     child: Text(
                       'Please login to view your profile',
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(color: Colors.black),
                     ),
                   );
                 }
@@ -86,14 +86,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             style: GoogleFonts.oswald(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: Colors.black,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Manage your account information and orders',
                             style: TextStyle(
-                              color: Colors.grey[400],
+                              color: Colors.grey[800],
                               fontSize: 16,
                             ),
                           ),
@@ -105,7 +105,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               Expanded(
                                 flex: 3,
                                 child: Card(
-                                  color: Colors.grey[900],
+                                  color: Colors.grey[200],
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -126,7 +126,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                 style: GoogleFonts.oswald(
                                                   fontSize: 20,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
+                                                  color: Colors.black,
                                                 ),
                                               ),
                                               IconButton(
@@ -134,7 +134,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                   _isEditing
                                                       ? Icons.save
                                                       : Icons.edit,
-                                                  color: Colors.white,
+                                                  color: Colors.red[200],
                                                 ),
                                                 onPressed: () {
                                                   if (_isEditing) {
@@ -237,7 +237,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                   child: const Text(
                                                     'Cancel',
                                                     style: TextStyle(
-                                                      color: Colors.white70,
+                                                      color: Colors.black,
                                                     ),
                                                   ),
                                                 ),
@@ -254,7 +254,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                   style:
                                                       ElevatedButton.styleFrom(
                                                         backgroundColor:
-                                                            Colors.red,
+                                                            Colors.red[200],
                                                       ),
                                                   child: const Text(
                                                     'Save Changes',
@@ -275,7 +275,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                 child: Column(
                                   children: [
                                     Card(
-                                      color: Colors.grey[900],
+                                      color: Colors.grey[200],
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -290,7 +290,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                               style: GoogleFonts.oswald(
                                                 fontSize: 20,
                                                 fontWeight: FontWeight.bold,
-                                                color: Colors.white,
+                                                color: Colors.black,
                                               ),
                                             ),
                                             const SizedBox(height: 16),
@@ -303,7 +303,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                   child: Text(
                                                     'Your cart is empty',
                                                     style: TextStyle(
-                                                      color: Colors.white70,
+                                                      color: Colors.black,
                                                     ),
                                                   ),
                                                 ),
@@ -325,7 +325,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                     title: Text(
                                                       item.product.name,
                                                       style: const TextStyle(
-                                                        color: Colors.white,
+                                                        color: Colors.black,
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
@@ -333,22 +333,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                     subtitle: Text(
                                                       'Size: ${item.size} | Qty: ${item.quantity}',
                                                       style: TextStyle(
-                                                        color: Colors.grey[400],
+                                                        color: Colors.grey[800],
                                                       ),
                                                     ),
                                                     trailing: Text(
                                                       '\$${(item.price * item.quantity).toStringAsFixed(2)}',
                                                       style: const TextStyle(
-                                                        color: Colors.white,
+                                                        color: Colors.black,
                                                       ),
                                                     ),
                                                   );
                                                 },
                                               ),
                                             const SizedBox(height: 16),
-                                            const Divider(
-                                              color: Colors.white30,
-                                            ),
+                                            const Divider(color: Colors.black),
                                             Row(
                                               mainAxisAlignment:
                                                   MainAxisAlignment
@@ -357,13 +355,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                 const Text(
                                                   'Total Items:',
                                                   style: TextStyle(
-                                                    color: Colors.white,
+                                                    color: Colors.black,
                                                   ),
                                                 ),
                                                 Text(
                                                   '${cartItems.fold(0, (sum, item) => sum + item.quantity)}',
                                                   style: const TextStyle(
-                                                    color: Colors.white,
+                                                    color: Colors.black,
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
@@ -378,13 +376,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                 const Text(
                                                   'Total Price:',
                                                   style: TextStyle(
-                                                    color: Colors.white,
+                                                    color: Colors.black,
                                                   ),
                                                 ),
                                                 Text(
                                                   '\$${ref.read(cartProvider.notifier).totalPrice.toStringAsFixed(2)}',
                                                   style: const TextStyle(
-                                                    color: Colors.white,
+                                                    color: Colors.black,
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
@@ -403,7 +401,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                             )
                                                         : null,
                                                 style: ElevatedButton.styleFrom(
-                                                  backgroundColor: Colors.red,
+                                                  backgroundColor:
+                                                      Colors.red[200],
                                                   padding:
                                                       const EdgeInsets.symmetric(
                                                         vertical: 12,
@@ -411,6 +410,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                                 ),
                                                 child: const Text(
                                                   'Go to Checkout',
+                                                  style: TextStyle(
+                                                    color: Colors.black,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -429,7 +431,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                       icon: const Icon(Icons.logout),
                                       label: const Text('Logout'),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.grey[800],
+                                        backgroundColor: Colors.red[200],
                                         foregroundColor: Colors.white,
                                         minimumSize: const Size(
                                           double.infinity,
@@ -473,17 +475,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey[400], fontSize: 14)),
+        Text(label, style: TextStyle(color: Colors.black, fontSize: 14)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
           enabled: enabled,
           maxLines: maxLines,
           validator: validator,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: Colors.black),
           decoration: InputDecoration(
             filled: true,
-            fillColor: Colors.grey[800],
+            fillColor: Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide.none,

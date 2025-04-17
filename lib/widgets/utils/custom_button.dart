@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 class CustomButton extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
+  final EdgeInsetsGeometry? padding;
 
-  const CustomButton({Key? key, required this.text, required this.onTap})
-    : super(key: key);
+  const CustomButton({
+    Key? key,
+    required this.text,
+    required this.onTap,
+    this.padding,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +22,11 @@ class CustomButton extends StatelessWidget {
           splashColor: Colors.red[200],
           borderRadius: BorderRadius.circular(8),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+            padding:
+                padding ??
+                const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
             decoration: BoxDecoration(
-              color: Colors.black,
+              color: Colors.red[200],
               border: Border.all(color: Colors.red[200]!, width: 2),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -27,9 +34,10 @@ class CustomButton extends StatelessWidget {
               child: Text(
                 text,
                 style: TextStyle(
-                  color: Colors.red[200],
+                  color: Colors.black,
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Oswald',
                 ),
               ),
             ),

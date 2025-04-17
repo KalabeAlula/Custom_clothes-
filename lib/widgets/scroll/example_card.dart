@@ -10,15 +10,15 @@ class ExampleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.red[200]!),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Card(
         elevation: 5,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.red.withOpacity(0.05),
         surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black.withOpacity(0.4),
+        shadowColor: Colors.red.withOpacity(0.4),
         child: InkWell(
           onTap: () {
             // Handle card tap
@@ -34,7 +34,7 @@ class ExampleCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Color.fromARGB(255, 239, 154, 154),
+                    color: Color.fromARGB(255, 0, 0, 0),
                     fontFamily: 'Mona Sans',
                   ),
                 ),
@@ -43,7 +43,7 @@ class ExampleCard extends StatelessWidget {
                   item.description,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.red[200],
+                    color: Color.fromARGB(255, 0, 0, 0),
                     fontFamily: 'Mona Sans',
                   ),
                 ),
