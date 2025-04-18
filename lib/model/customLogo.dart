@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class CustomLogo {
-  final int id;
+  final String id;
   final String userId;
   final int? orderId;
   final String fileName;
@@ -29,7 +29,7 @@ class CustomLogo {
 
   factory CustomLogo.fromJson(Map<String, dynamic> json) {
     return CustomLogo(
-      id: json['id'] as int,
+      id: json['id'] as String,
       userId: json['user_id'] as String,
       orderId: json['order_id'] as int?,
       fileName: json['file_name'] as String,
@@ -60,7 +60,7 @@ class CustomLogo {
   }
 
   CustomLogo copyWith({
-    int? id,
+    String? id,
     String? userId,
     int? orderId,
     String? fileName,

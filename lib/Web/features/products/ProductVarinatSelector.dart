@@ -7,16 +7,70 @@ import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ProductVariantSelector extends ConsumerWidget {
+class ProductVariantSelector extends ConsumerStatefulWidget {
   final Product product;
 
   const ProductVariantSelector({Key? key, required this.product})
     : super(key: key);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductVariantSelector> createState() =>
+      _ProductVariantSelectorState();
+}
+
+class _ProductVariantSelectorState
+    extends ConsumerState<ProductVariantSelector> {
+  late TextEditingController quantityController;
+
+  @override
+  void initState() {
+    super.initState();
+    final quantity = ref.read(quantityProvider);
+    quantityController = TextEditingController(text: quantity.toString());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    updateQuantityController();
+  }
+
+  @override
+  void dispose() {
+    quantityController.dispose();
+    super.dispose();
+  }
+
+  void updateQuantityController() {
+    final quantity = ref.read(quantityProvider);
+    quantityController.text = quantity.toString();
+  }
+
+  void handleTextQuantityChange(String value) {
+    if (value.isEmpty) return;
+
+    try {
+      final newQuantity = int.parse(value);
+      handleQuantityChange(newQuantity);
+    } catch (e) {
+      // Reset to previous valid quantity if input is not a number
+      updateQuantityController();
+    }
+  }
+
+  void handleQuantityChange(int newQuantity) {
+    final selectedVariant = ref.read(selectedVariantProvider);
+    final maxQuantity = selectedVariant?.stockQuantity ?? 100;
+
+    if (newQuantity >= 1 && newQuantity <= maxQuantity) {
+      ref.read(quantityProvider.notifier).state = newQuantity;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Fetch the product variants
-    final variantsAsync = ref.watch(productVariantsProvider(product.id));
+    final variantsAsync = ref.watch(productVariantsProvider(widget.product.id));
     final selectedVariant = ref.watch(selectedVariantProvider);
     final quantity = ref.watch(quantityProvider);
 
@@ -30,12 +84,7 @@ class ProductVariantSelector extends ConsumerWidget {
       ref.read(selectedVariantProvider.notifier).state = variant;
       ref.read(quantityProvider.notifier).state =
           1; // Reset quantity on variant change
-    }
-
-    void handleQuantityChange(int newQuantity) {
-      if (newQuantity >= 1 && newQuantity <= maxQuantity) {
-        ref.read(quantityProvider.notifier).state = newQuantity;
-      }
+      updateQuantityController();
     }
 
     void addToCart() {
@@ -56,7 +105,7 @@ class ProductVariantSelector extends ConsumerWidget {
       ref
           .read(cartProvider.notifier)
           .addToCart(
-            product.id,
+            widget.product.id,
             selectedVariant.id,
             quantity,
             null, // Custom price, if applicable
@@ -65,6 +114,7 @@ class ProductVariantSelector extends ConsumerWidget {
       // Reset selections
       ref.read(selectedVariantProvider.notifier).state = null;
       ref.read(quantityProvider.notifier).state = 1;
+      updateQuantityController();
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Added to cart successfully')),
@@ -158,23 +208,36 @@ class ProductVariantSelector extends ConsumerWidget {
                   icon: const Icon(Icons.remove),
                   onPressed:
                       quantity > 1
-                          ? () => handleQuantityChange(quantity - 1)
+                          ? () {
+                            handleQuantityChange(quantity - 1);
+                            updateQuantityController();
+                          }
                           : null,
                   color: quantity > 1 ? null : Colors.grey,
                 ),
                 Container(
                   width: 50,
                   alignment: Alignment.center,
-                  child: Text(
-                    quantity.toString(),
+                  child: TextField(
+                    controller: quantityController,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 18),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: handleTextQuantityChange,
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add),
                   onPressed:
                       quantity < maxQuantity
-                          ? () => handleQuantityChange(quantity + 1)
+                          ? () {
+                            handleQuantityChange(quantity + 1);
+                            updateQuantityController();
+                          }
                           : null,
                   color: quantity < maxQuantity ? null : Colors.grey,
                 ),

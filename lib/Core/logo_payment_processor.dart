@@ -23,7 +23,7 @@ class LogoPaymentProcessor {
   // Process and finalize logo after payment verification
   Future<CustomLogo?> processLogoAfterPayment({
     required String txRef,
-    required int logoId,
+    required String logoId,
     required String userId,
     required int orderId,
   }) async {

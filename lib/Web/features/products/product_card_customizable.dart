@@ -4,8 +4,10 @@ import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:custom_ware_clothes/Core/image_optimization_service.dart';
 
-class ProductCardCustomizable extends StatelessWidget {
+class ProductCardCustomizable extends StatefulWidget {
   final custom.Product product;
   final Uint8List? imageBytes;
   final double imageTop;
@@ -20,7 +22,7 @@ class ProductCardCustomizable extends StatelessWidget {
   final Function(String, int) onQuantityChanged;
 
   const ProductCardCustomizable({
-    super.key,
+    Key? key,
     required this.product,
     this.imageBytes,
     required this.imageTop,
@@ -33,7 +35,57 @@ class ProductCardCustomizable extends StatelessWidget {
     required this.onColorSelected,
     required this.onSizeSelected,
     required this.onQuantityChanged,
-  });
+  }) : super(key: key);
+
+  @override
+  State<ProductCardCustomizable> createState() =>
+      _ProductCardCustomizableState();
+}
+
+class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
+  // Map to store text controllers for each variant
+  final Map<String, TextEditingController> _quantityControllers = {};
+
+  @override
+  void dispose() {
+    // Dispose all controllers
+    _quantityControllers.values.forEach((controller) => controller.dispose());
+    super.dispose();
+  }
+
+  // Get or create controller for a variant
+  TextEditingController _getControllerForVariant(String variantKey) {
+    if (!_quantityControllers.containsKey(variantKey)) {
+      final quantity = widget.quantities[variantKey] ?? 0;
+      _quantityControllers[variantKey] = TextEditingController(
+        text: quantity.toString(),
+      );
+    }
+    return _quantityControllers[variantKey]!;
+  }
+
+  // Update controller text when quantity changes from buttons
+  void _updateControllerText(String variantKey, int quantity) {
+    final controller = _getControllerForVariant(variantKey);
+    controller.text = quantity.toString();
+  }
+
+  // Handle text input changes
+  void _handleTextQuantityChange(String variantKey, String value) {
+    if (value.isEmpty) return;
+
+    try {
+      final newQuantity = int.parse(value);
+      if (newQuantity >= 0) {
+        widget.onQuantityChanged(variantKey, newQuantity);
+      }
+    } catch (e) {
+      // Reset to previous valid quantity if input is not a number
+      final quantity = widget.quantities[variantKey] ?? 0;
+      _updateControllerText(variantKey, quantity);
+    }
+  }
+
   String _cleanImageUrl(String imageUrl) {
     // Strip full URL if present, keep only the file path
     if (imageUrl.startsWith('https://')) {
@@ -44,27 +96,30 @@ class ProductCardCustomizable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print('Sizes: ${product.sizes}'); // Should print: [S, M, L, XL]
-    print('Sizes type: ${product.sizes.runtimeType}');
+    print('Sizes: ${widget.product.sizes}'); // Should print: [S, M, L, XL]
+    print('Sizes type: ${widget.product.sizes.runtimeType}');
     final supabase = Supabase.instance.client;
-    final cleanedImageUrl = _cleanImageUrl(product.imageUrl);
+    final cleanedImageUrl = _cleanImageUrl(widget.product.imageUrl);
     final String fullImageUrl = supabase.storage
         .from('product-images')
         .getPublicUrl(cleanedImageUrl);
     print('Loading image: $fullImageUrl');
 
+    // Image optimization service
+    final imageOptimizationService = ImageOptimizationService();
+
     // Ensure sizes is properly handled
     List<String> productSizes = [];
-    if (product.sizes is List) {
-      productSizes = product.sizes;
-    } else if (product.sizes is String) {
+    if (widget.product.sizes is List) {
+      productSizes = widget.product.sizes;
+    } else if (widget.product.sizes is String) {
       // This should be handled by the model class now, but keeping as a safeguard
       try {
-        if (product.sizes.toString().startsWith('[') &&
-            product.sizes.toString().endsWith(']')) {
-          final String cleaned = product.sizes.toString().substring(
+        if (widget.product.sizes.toString().startsWith('[') &&
+            widget.product.sizes.toString().endsWith(']')) {
+          final String cleaned = widget.product.sizes.toString().substring(
             1,
-            product.sizes.toString().length - 1,
+            widget.product.sizes.toString().length - 1,
           );
           productSizes =
               cleaned
@@ -73,18 +128,19 @@ class ProductCardCustomizable extends StatelessWidget {
                   .where((s) => s.isNotEmpty)
                   .toList();
         } else {
-          productSizes = [product.sizes.toString()];
+          productSizes = [widget.product.sizes.toString()];
         }
       } catch (e) {
         print('Error parsing sizes in product card: $e');
-        productSizes = [product.sizes.toString()];
+        productSizes = [widget.product.sizes.toString()];
       }
     }
 
     return Card(
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 4,
+      elevation: 5,
+      shadowColor: Colors.grey.shade300,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -96,7 +152,7 @@ class ProductCardCustomizable extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    product.name,
+                    widget.product.name,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -108,43 +164,85 @@ class ProductCardCustomizable extends StatelessWidget {
                     children: [
                       AspectRatio(
                         aspectRatio: 16 / 9,
-                        child: Image.network(
-                          fullImageUrl,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          },
-                          errorBuilder: (context, error, stackTrace) {
-                            print(
-                              'Failed to load image: $fullImageUrl, Error: $error',
-                            );
-                            return const Icon(
-                              Icons.broken_image,
-                              size: 50,
-                              color: Colors.grey,
-                            );
-                          },
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          fit: StackFit.expand,
+                          children: [
+                            imageOptimizationService.getOptimizedNetworkImage(
+                              imageUrl: fullImageUrl,
+                              width: MediaQuery.of(context).size.width * 0.4,
+                              height: 250,
+                              fit: BoxFit.cover,
+                              context: context,
+                              placeholder: const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                              errorWidget: const Icon(
+                                Icons.broken_image,
+                                size: 50,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            if (widget.imageBytes != null) ...[
+                              Positioned.fill(
+                                child: FractionallySizedBox(
+                                  widthFactor: widget.imageWidth / 100,
+                                  heightFactor: widget.imageHeight / 100,
+                                  alignment: Alignment(
+                                    (widget.imageLeft / 50) -
+                                        1, // Convert to Alignment range (-1 to 1)
+                                    (widget.imageTop / 50) -
+                                        1, // Convert to Alignment range (-1 to 1)
+                                  ),
+                                  child: Image.memory(
+                                    widget.imageBytes!,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                              // Add watermark-like indicator
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.7),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.shopping_cart_checkout,
+                                        color: Colors.white,
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        'Preview Only',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (imageBytes != null)
-                        Positioned(
-                          top: imageTop,
-                          left: imageLeft,
-                          child: Image.memory(
-                            imageBytes!,
-                            width: imageWidth,
-                            height: imageHeight,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Price: \$${product.price.toStringAsFixed(2)}',
+                    'Price: \Br${widget.product.price.toStringAsFixed(2)}',
                     style: TextStyle(color: Colors.black),
                   ),
                 ],
@@ -166,22 +264,63 @@ class ProductCardCustomizable extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     children:
-                        product.availableColors.map((color) {
-                          return FilterChip(
-                            label: Container(
-                              width: 20,
-                              height: 20,
-                              color: color,
-                            ),
-                            selected: selectedColors.contains(color),
-                            onSelected: (isSelected) {
-                              onColorSelected(color, isSelected);
-                            },
-                            selectedColor: Colors.red[200],
-                            backgroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              side: BorderSide(color: Colors.red[200]!),
+                        widget.product.availableColors.map((color) {
+                          return Tooltip(
+                            message: color.colorName,
+                            child: GestureDetector(
+                              onTap: () {
+                                widget.onColorSelected(
+                                  color,
+                                  !widget.selectedColors.contains(color),
+                                );
+                              },
+                              child: Container(
+                                margin: const EdgeInsets.all(4),
+                                width: 30,
+                                height: 30,
+                                child: Stack(
+                                  children: [
+                                    // Black border/background
+                                    Container(
+                                      decoration: const BoxDecoration(
+                                        color: Colors.black,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    // Color with smaller size to show black border
+                                    Padding(
+                                      padding: const EdgeInsets.all(1),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: color,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                    // Selection highlight
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.transparent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color:
+                                              widget.selectedColors.contains(
+                                                    color,
+                                                  )
+                                                  ? Colors.black!
+                                                  : Colors.transparent,
+                                          width:
+                                              widget.selectedColors.contains(
+                                                    color,
+                                                  )
+                                                  ? 3
+                                                  : 0,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           );
                         }).toList(),
@@ -200,15 +339,15 @@ class ProductCardCustomizable extends StatelessWidget {
                         productSizes.map((size) {
                           return FilterChip(
                             label: Text(size),
-                            selected: selectedSizes.contains(size),
+                            selected: widget.selectedSizes.contains(size),
                             onSelected: (isSelected) {
-                              onSizeSelected(size, isSelected);
+                              widget.onSizeSelected(size, isSelected);
                             },
                             selectedColor: Colors.red[200],
                             backgroundColor: Colors.white,
                             labelStyle: TextStyle(
                               color:
-                                  selectedSizes.contains(size)
+                                  widget.selectedSizes.contains(size)
                                       ? Colors.white
                                       : Colors.black,
                             ),
@@ -229,15 +368,18 @@ class ProductCardCustomizable extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 10,
+                    runSpacing: 10,
                     children:
-                        selectedColors.expand((color) {
-                          return selectedSizes.map((size) {
-                            final variantKey = '${color.toHex()}-$size';
-                            final quantity = quantities[variantKey] ?? 0;
+                        widget.selectedColors.expand((color) {
+                          return widget.selectedSizes.map((size) {
+                            // Convert color to hex and create variant key using hex code
+                            final colorHex =
+                                '#${color.value.toRadixString(16).substring(2)}';
+                            final variantKey = '$colorHex-$size';
+                            final quantity = widget.quantities[variantKey] ?? 0;
                             return Container(
-                              width: 120,
+                              width: 140,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 4,
@@ -249,66 +391,110 @@ class ProductCardCustomizable extends StatelessWidget {
                               child: Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Column(
-                                    children: [
-                                      Container(
-                                        width: 12,
-                                        height: 12,
-                                        color: color,
-                                      ),
-                                      Text(
-                                        size,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.black,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          width: 12,
+                                          height: 12,
+                                          color: color,
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          "${color.colorName} - $size",
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: Colors.black,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                   Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       IconButton(
                                         icon: Icon(
                                           Icons.remove,
-                                          size: 16,
+                                          size: 14,
                                           color: Colors.black,
                                         ),
                                         padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 20,
+                                          minHeight: 20,
+                                        ),
                                         onPressed:
                                             quantity > 0
-                                                ? () => onQuantityChanged(
-                                                  variantKey,
-                                                  quantity - 1,
-                                                )
+                                                ? () {
+                                                  widget.onQuantityChanged(
+                                                    variantKey,
+                                                    quantity - 1,
+                                                  );
+                                                  _updateControllerText(
+                                                    variantKey,
+                                                    quantity - 1,
+                                                  );
+                                                }
                                                 : null,
                                       ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.0,
+                                      Container(
+                                        width: 24,
+                                        height: 20,
+                                        alignment: Alignment.center,
+                                        margin: const EdgeInsets.only(
+                                          bottom: 3,
                                         ),
-                                        child: Text(
-                                          '$quantity',
+                                        child: TextField(
+                                          controller: _getControllerForVariant(
+                                            variantKey,
+                                          ),
+                                          keyboardType: TextInputType.number,
+                                          textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.black,
+                                            height: 1.0,
                                           ),
+                                          decoration: const InputDecoration(
+                                            border: InputBorder.none,
+                                            contentPadding: EdgeInsets.zero,
+                                            isDense: true,
+                                          ),
+                                          onChanged:
+                                              (value) =>
+                                                  _handleTextQuantityChange(
+                                                    variantKey,
+                                                    value,
+                                                  ),
                                         ),
                                       ),
                                       IconButton(
                                         icon: Icon(
                                           Icons.add,
-                                          size: 16,
+                                          size: 14,
                                           color: Colors.black,
                                         ),
                                         padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        onPressed:
-                                            () => onQuantityChanged(
-                                              variantKey,
-                                              quantity + 1,
-                                            ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 20,
+                                          minHeight: 20,
+                                        ),
+                                        onPressed: () {
+                                          widget.onQuantityChanged(
+                                            variantKey,
+                                            quantity + 1,
+                                          );
+                                          _updateControllerText(
+                                            variantKey,
+                                            quantity + 1,
+                                          );
+                                        },
                                       ),
                                     ],
                                   ),

@@ -2,7 +2,9 @@ import 'package:custom_ware_clothes/Core/chapa_service.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:custom_ware_clothes/View/orderView.dart';
+import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/config.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/model/order.dart' as custom;
@@ -13,6 +15,64 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
+
+// Helper function to format currency as Ethiopian Birr
+String formatCurrency(double amount) {
+  return 'Br ${amount.toStringAsFixed(2)}';
+}
+
+// This is kept for backward compatibility but we'll use the provider-based approach
+String colorToName(Color color) {
+  // Define common colors and their names
+  final Map<int, String> colorNames = {
+    0xFFFFFFFF: 'White',
+    0xFF000000: 'Black',
+    0xFFFF0000: 'Red',
+    0xFF00FF00: 'Green',
+    0xFF0000FF: 'Blue',
+    0xFFFFFF00: 'Yellow',
+    0xFF00FFFF: 'Cyan',
+    0xFFFF00FF: 'Magenta',
+    0xFFFFA500: 'Orange',
+    0xFF800080: 'Purple',
+    0xFF008000: 'Green',
+    0xFF808080: 'Gray',
+    0xFFC0C0C0: 'Silver',
+    0xFF800000: 'Maroon',
+    0xFF808000: 'Olive',
+    0xFF008080: 'Teal',
+    0xFF000080: 'Navy',
+  };
+
+  // Find closest named color by calculating color distance
+  int minDistance = 0xFFFFFF;
+  String closestName = 'Unknown';
+
+  for (final entry in colorNames.entries) {
+    final namedColor = entry.key;
+    final colorDist = _colorDistance(color.value, namedColor);
+
+    if (colorDist < minDistance) {
+      minDistance = colorDist;
+      closestName = entry.value;
+    }
+  }
+
+  return closestName;
+}
+
+// Helper function to calculate "distance" between two colors
+int _colorDistance(int c1, int c2) {
+  int r1 = (c1 >> 16) & 0xFF;
+  int g1 = (c1 >> 8) & 0xFF;
+  int b1 = c1 & 0xFF;
+
+  int r2 = (c2 >> 16) & 0xFF;
+  int g2 = (c2 >> 8) & 0xFF;
+  int b2 = c2 & 0xFF;
+
+  return (r1 - r2).abs() + (g1 - g2).abs() + (b1 - b2).abs();
+}
 
 class CheckoutPage extends ConsumerStatefulWidget {
   const CheckoutPage({Key? key}) : super(key: key);
@@ -173,9 +233,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         lastName: "", // Passing empty string as we're now using full name
         txRef: txRef,
         callbackUrl: ChapaConfig.callbackUrl,
-        title: 'Custom Ware Clothes Purchase',
+        title: 'Custom Ware Clothes - Birr Payment',
         description:
-            'Payment for ${cartItems.length} items from Custom Ware Clothes',
+            'Payment of ${formatCurrency(totalAmount)} for ${cartItems.length} items from Custom Ware Clothes',
       );
 
       print('Chapa result: $result');
@@ -266,7 +326,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ? const Center(
                   child: Text(
                     'Your cart is empty',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
+                    style: TextStyle(color: Colors.black, fontSize: 18),
                   ),
                 )
                 : SingleChildScrollView(
@@ -311,7 +371,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         ),
                                       ),
                                       Text(
-                                        '\$${totalPrice.toStringAsFixed(2)}',
+                                        formatCurrency(totalPrice),
                                         style: GoogleFonts.oswald(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -473,6 +533,54 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                           ),
                           const SizedBox(height: 24),
 
+                          // Display custom logo information if applicable
+                          FutureBuilder<bool>(
+                            future: _checkForCustomLogo(),
+                            builder: (context, snapshot) {
+                              final hasCustomLogo = snapshot.data ?? false;
+                              if (hasCustomLogo) {
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 24),
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red[900]!.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.red[300]!),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.info_outline,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Custom Logo Information',
+                                            style: GoogleFonts.oswald(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'You have uploaded a custom logo for your products. This logo will be permanently saved with your order after successful payment.',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            },
+                          ),
+
                           // Error message (if any)
                           if (_errorMessage != null)
                             Padding(
@@ -486,7 +594,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               ),
                             ),
 
-                          // Pay with Chapa button
+                          // Pay with Birr button
                           SizedBox(
                             width: double.infinity,
                             height: 50,
@@ -498,7 +606,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       ),
                                     )
                                     : CustomButton(
-                                      text: 'Pay with Chapa',
+                                      text: 'Pay with Birr',
                                       onTap: _processPayment,
                                     ),
                           ),
@@ -512,6 +620,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   }
 
   Widget _buildCartItemRow(CartItem item) {
+    final colorLookup = ref.watch(colorNameProvider);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Row(
@@ -540,18 +649,33 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   ),
                 ),
                 Text(
-                  'Size: ${item.size} | Color: #${item.color.value.toRadixString(16).substring(2)}',
-                  style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                  'Size: ${item.size} | Color: ${colorLookup.getColorName(item.color)}',
+                  style: TextStyle(color: Colors.grey[800], fontSize: 12),
                 ),
               ],
             ),
           ),
           Text(
-            '${item.quantity} x \$${item.price.toStringAsFixed(2)}',
-            style: const TextStyle(color: Colors.white),
+            '${item.quantity} x ${formatCurrency(item.price)}',
+            style: const TextStyle(color: Colors.black),
           ),
         ],
       ),
     );
+  }
+
+  Future<bool> _checkForCustomLogo() async {
+    try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      if (currentUser == null) return false;
+
+      final customLogoView = CustomLogoView();
+      final unpaidLogos = await customLogoView.getUnpaidLogos(currentUser.id);
+
+      return unpaidLogos.isNotEmpty;
+    } catch (e) {
+      print('Error checking for custom logo: $e');
+      return false;
+    }
   }
 }

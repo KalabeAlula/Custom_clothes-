@@ -1,16 +1,25 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 class LogoStorageService {
   final _supabase = Supabase.instance.client;
   final String _temporaryBucket = 'temp-logos';
   final String _finalBucket = 'custom-uploads';
+  final Uuid _uuid = Uuid();
 
   // Store logo temporarily during the checkout process
   Future<String> storeTemporaryLogo(Uint8List logoBytes, String userId) async {
     try {
-      final fileName =
-          'temp_${userId}_${DateTime.now().millisecondsSinceEpoch}.png';
+      // Verify user authentication
+      final session = _supabase.auth.currentSession;
+      if (session == null) {
+        throw Exception('Authentication required for uploading logos');
+      }
+
+      // Generate UUID for filename instead of timestamp
+      final uuid = _uuid.v4();
+      final fileName = 'temp_${uuid}.png';
 
       await _supabase.storage
           .from(_temporaryBucket)

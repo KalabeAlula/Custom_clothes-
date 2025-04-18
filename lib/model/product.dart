@@ -79,7 +79,59 @@ class Product {
       return colorsData.map((color) {
         if (color is String) {
           try {
-            return _parseColorFromHex(color);
+            // Check if the color is a hex code or a color name
+            if (color.startsWith('#')) {
+              return _parseColorFromHex(color);
+            } else {
+              // Try to parse from the predefined Material color names
+              final materialColors = {
+                'Red': Colors.red,
+                'Pink': Colors.pink,
+                'Purple': Colors.purple,
+                'Deep Purple': Colors.deepPurple,
+                'Indigo': Colors.indigo,
+                'Blue': Colors.blue,
+                'Light Blue': Colors.lightBlue,
+                'Cyan': Colors.cyan,
+                'Teal': Colors.teal,
+                'Green': Colors.green,
+                'Light Green': Colors.lightGreen,
+                'Lime': Colors.lime,
+                'Yellow': Colors.yellow,
+                'Amber': Colors.amber,
+                'Orange': Colors.orange,
+                'Deep Orange': Colors.deepOrange,
+                'Brown': Colors.brown,
+                'Grey': Colors.grey,
+                'Blue Grey': Colors.blueGrey,
+                'Black': Colors.black,
+                'White': Colors.white,
+              };
+
+              // Check for color name with shade (e.g., "Red 500")
+              if (color.contains(' ')) {
+                final parts = color.split(' ');
+                if (parts.length == 2) {
+                  final baseName = parts[0];
+                  final shade = parts[1];
+
+                  if (materialColors.containsKey(baseName) &&
+                      shade.endsWith('00') &&
+                      shade.length <= 3) {
+                    final baseColor = materialColors[baseName]!;
+                    final shadeValue = int.tryParse(shade) ?? 500;
+
+                    // Try to get the shade
+                    if (baseColor is MaterialColor) {
+                      return baseColor[shadeValue] ?? baseColor;
+                    }
+                  }
+                }
+              }
+
+              // Return the base color if found, or grey as fallback
+              return materialColors[color] ?? Colors.grey;
+            }
           } catch (e) {
             print('Skipping invalid color: $color - Error: $e');
             return Colors.grey; // Fallback color
@@ -92,7 +144,38 @@ class Product {
       return colorsData.values.map((color) {
         if (color is String) {
           try {
-            return _parseColorFromHex(color);
+            // Check if the color is a hex code or a color name
+            if (color.startsWith('#')) {
+              return _parseColorFromHex(color);
+            } else {
+              // Try to parse from the predefined Material color names
+              final materialColors = {
+                'Red': Colors.red,
+                'Pink': Colors.pink,
+                'Purple': Colors.purple,
+                'Deep Purple': Colors.deepPurple,
+                'Indigo': Colors.indigo,
+                'Blue': Colors.blue,
+                'Light Blue': Colors.lightBlue,
+                'Cyan': Colors.cyan,
+                'Teal': Colors.teal,
+                'Green': Colors.green,
+                'Light Green': Colors.lightGreen,
+                'Lime': Colors.lime,
+                'Yellow': Colors.yellow,
+                'Amber': Colors.amber,
+                'Orange': Colors.orange,
+                'Deep Orange': Colors.deepOrange,
+                'Brown': Colors.brown,
+                'Grey': Colors.grey,
+                'Blue Grey': Colors.blueGrey,
+                'Black': Colors.black,
+                'White': Colors.white,
+              };
+
+              // Return the color if found, or grey as fallback
+              return materialColors[color] ?? Colors.grey;
+            }
           } catch (e) {
             print('Skipping invalid color: $color - Error: $e');
             return Colors.grey; // Fallback color
@@ -168,7 +251,7 @@ class Product {
     return {
       'id': id,
       'name': name,
-      'available_colors': availableColors.map((c) => c.toHex()).toList(),
+      'available_colors': availableColors.map((c) => c.colorName).toList(),
       'description': description,
       'price': price,
       'sizes': sizes,

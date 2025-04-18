@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/material.dart';
 
 extension ColorExtensions on Color {
   // Fixed: Corrected syntax by removing extra parenthesis and closing substring properly
@@ -23,5 +24,87 @@ extension ColorExtensions on Color {
   // Instance method to convert this Color to hex (similar to toHex)
   String colorToHex(Color color) {
     return '#${color.value.toRadixString(16).padLeft(8, '0').substring(2)}';
+  }
+
+  // Get a human-readable name for the color
+  String get colorName {
+    // Common material colors map
+    final Map<int, String> materialColors = {
+      Colors.red.value: 'Red',
+      Colors.pink.value: 'Pink',
+      Colors.purple.value: 'Purple',
+      Colors.deepPurple.value: 'Deep Purple',
+      Colors.indigo.value: 'Indigo',
+      Colors.blue.value: 'Blue',
+      Colors.lightBlue.value: 'Light Blue',
+      Colors.cyan.value: 'Cyan',
+      Colors.teal.value: 'Teal',
+      Colors.green.value: 'Green',
+      Colors.lightGreen.value: 'Light Green',
+      Colors.lime.value: 'Lime',
+      Colors.yellow.value: 'Yellow',
+      Colors.amber.value: 'Amber',
+      Colors.orange.value: 'Orange',
+      Colors.deepOrange.value: 'Deep Orange',
+      Colors.brown.value: 'Brown',
+      Colors.grey.value: 'Grey',
+      Colors.blueGrey.value: 'Blue Grey',
+      Colors.black.value: 'Black',
+      Colors.white.value: 'White',
+    };
+
+    // Add material color shades
+    for (int i = 1; i <= 9; i++) {
+      materialColors[Colors.red[i * 100]!.value] = 'Red ${i}00';
+      materialColors[Colors.pink[i * 100]!.value] = 'Pink ${i}00';
+      materialColors[Colors.purple[i * 100]!.value] = 'Purple ${i}00';
+      materialColors[Colors.deepPurple[i * 100]!.value] = 'Deep Purple ${i}00';
+      materialColors[Colors.indigo[i * 100]!.value] = 'Indigo ${i}00';
+      materialColors[Colors.blue[i * 100]!.value] = 'Blue ${i}00';
+      materialColors[Colors.lightBlue[i * 100]!.value] = 'Light Blue ${i}00';
+      materialColors[Colors.cyan[i * 100]!.value] = 'Cyan ${i}00';
+      materialColors[Colors.teal[i * 100]!.value] = 'Teal ${i}00';
+      materialColors[Colors.green[i * 100]!.value] = 'Green ${i}00';
+      materialColors[Colors.lightGreen[i * 100]!.value] = 'Light Green ${i}00';
+      materialColors[Colors.lime[i * 100]!.value] = 'Lime ${i}00';
+      materialColors[Colors.yellow[i * 100]!.value] = 'Yellow ${i}00';
+      materialColors[Colors.amber[i * 100]!.value] = 'Amber ${i}00';
+      materialColors[Colors.orange[i * 100]!.value] = 'Orange ${i}00';
+      materialColors[Colors.deepOrange[i * 100]!.value] = 'Deep Orange ${i}00';
+      materialColors[Colors.brown[i * 100]!.value] = 'Brown ${i}00';
+      materialColors[Colors.grey[i * 100]!.value] = 'Grey ${i}00';
+      materialColors[Colors.blueGrey[i * 100]!.value] = 'Blue Grey ${i}00';
+    }
+
+    // Return the color name if it exists in our map
+    if (materialColors.containsKey(value)) {
+      return materialColors[value]!;
+    }
+
+    // If we don't have a name, try to find the closest matching color
+    int minDistance = 0xFFFFFFFF;
+    String closestColorName = 'Custom Color';
+
+    materialColors.forEach((colorValue, name) {
+      final Color materialColor = Color(colorValue);
+      // Calculate simple RGB distance
+      final int distance =
+          ((materialColor.red - red).abs() +
+              (materialColor.green - green).abs() +
+              (materialColor.blue - blue).abs());
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestColorName = name;
+      }
+    });
+
+    // If the distance is small enough, use the approximate name
+    if (minDistance < 150) {
+      return closestColorName;
+    }
+
+    // Fallback to simple description
+    return 'Custom Color';
   }
 }

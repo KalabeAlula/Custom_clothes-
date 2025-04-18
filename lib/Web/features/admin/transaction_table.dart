@@ -14,40 +14,55 @@ class TransactionTable extends StatelessWidget {
         child: DataTable(
           columnSpacing: 20,
           headingRowColor: MaterialStateColor.resolveWith(
-            (states) => Colors.grey[800]!,
+            (states) => Colors.grey[100]!,
           ),
           dataRowColor: MaterialStateColor.resolveWith(
-            (states) => Colors.grey[900]!,
+            (states) => Colors.white,
           ),
           columns: [
             DataColumn(
               label: Text(
                 'DATE',
-                style: GoogleFonts.oswald(color: Colors.white),
+                style: GoogleFonts.roboto(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             DataColumn(
               label: Text(
                 'CUSTOMER',
-                style: GoogleFonts.oswald(color: Colors.white),
+                style: GoogleFonts.roboto(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             DataColumn(
               label: Text(
                 'ITEMS',
-                style: GoogleFonts.oswald(color: Colors.white),
+                style: GoogleFonts.roboto(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             DataColumn(
               label: Text(
                 'TOTAL',
-                style: GoogleFonts.oswald(color: Colors.white),
+                style: GoogleFonts.roboto(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             DataColumn(
               label: Text(
                 'STATUS',
-                style: GoogleFonts.oswald(color: Colors.white),
+                style: GoogleFonts.roboto(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -58,31 +73,44 @@ class TransactionTable extends StatelessWidget {
                     DataCell(
                       Text(
                         order.orderDate.toString(),
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.roboto(color: Colors.black87),
                       ),
                     ),
                     DataCell(
                       Text(
                         order.fullName,
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.roboto(color: Colors.black87),
                       ),
                     ),
                     DataCell(
                       Text(
                         order.items.length.toString(),
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.roboto(color: Colors.black87),
                       ),
                     ),
                     DataCell(
                       Text(
                         '\$${order.totalPrice.toStringAsFixed(2)}',
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.roboto(color: Colors.black87),
                       ),
                     ),
                     DataCell(
-                      Text(
-                        order.status,
-                        style: const TextStyle(color: Colors.white),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(order.status),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          order.status,
+                          style: GoogleFonts.roboto(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -91,5 +119,20 @@ class TransactionTable extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return Colors.green;
+      case 'pending':
+        return Colors.orange;
+      case 'processing':
+        return Colors.blue;
+      case 'cancelled':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
   }
 }

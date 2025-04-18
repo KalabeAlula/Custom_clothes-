@@ -1,8 +1,10 @@
 import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 class CustomLogoView {
   final SupabaseClient _supabase = Supabase.instance.client;
+  final Uuid _uuid = Uuid();
 
   // Create a new logo entry with temporary status (isPaid = false)
   Future<CustomLogo?> createTemporaryLogo({
@@ -15,10 +17,25 @@ class CustomLogoView {
     double? height,
   }) async {
     try {
+      // Get the current user session to ensure auth context is passed
+      final currentSession = _supabase.auth.currentSession;
+
+      if (currentSession == null) {
+        print('Error: No authenticated session available for logo creation');
+        return null;
+      }
+
+      // Generate a proper UUID for the id field
+      final String logoId = _uuid.v4();
+
+      // Current timestamp for created_at field
+      final now = DateTime.now().toIso8601String();
+
       final response =
           await _supabase
               .from('custom_logos')
               .insert({
+                'id': logoId,
                 'user_id': userId,
                 'file_name': fileName,
                 'public_url': publicUrl,
@@ -27,6 +44,7 @@ class CustomLogoView {
                 'position_y': positionY,
                 'width': width,
                 'height': height,
+                'created_at': now, // Add created_at timestamp
               })
               .select()
               .single();
@@ -38,9 +56,38 @@ class CustomLogoView {
     }
   }
 
+  // Update logo position and size
+  Future<CustomLogo?> updateLogoPosition(
+    String logoId,
+    double positionX,
+    double positionY,
+    double width,
+    double height,
+  ) async {
+    try {
+      final response =
+          await _supabase
+              .from('custom_logos')
+              .update({
+                'position_x': positionX,
+                'position_y': positionY,
+                'width': width,
+                'height': height,
+              })
+              .eq('id', logoId)
+              .select()
+              .single();
+
+      return CustomLogo.fromJson(response);
+    } catch (e) {
+      print('Error updating logo position: $e');
+      return null;
+    }
+  }
+
   // Update logo after payment
   Future<CustomLogo?> finalizeLogoAfterPayment({
-    required int logoId,
+    required String logoId,
     required int orderId,
     required String newFileName,
     required String newPublicUrl,
@@ -122,7 +169,7 @@ class CustomLogoView {
   }
 
   // Delete a logo
-  Future<void> deleteLogo(int logoId) async {
+  Future<void> deleteLogo(String logoId) async {
     try {
       await _supabase.from('custom_logos').delete().eq('id', logoId);
     } catch (e) {

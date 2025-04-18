@@ -31,7 +31,7 @@ class PriceSummary extends StatelessWidget {
           ],
         ),
         Text(
-          '\$${totalPrice.toStringAsFixed(2)}',
+          '\Br${totalPrice.toStringAsFixed(2)}',
           style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
         ),
       ],

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:custom_ware_clothes/Provider/Product_provider.dart';
 import 'package:custom_ware_clothes/Provider/category_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 
 import 'package:custom_ware_clothes/model/productVarinat.dart' as custom;
@@ -14,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:custom_ware_clothes/Core/image_optimization_service.dart';
 
 class ProductTab extends ConsumerStatefulWidget {
   const ProductTab({super.key});
@@ -40,6 +42,9 @@ class _ProductTabState extends ConsumerState<ProductTab> {
   final List<String> _defaultSizes = ['S', 'M', 'L', 'XL'];
   final List<String> _hatSizes = ['One Size'];
 
+  final ImageOptimizationService _imageOptimizationService =
+      ImageOptimizationService();
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -53,36 +58,57 @@ class _ProductTabState extends ConsumerState<ProductTab> {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
+      // Make sure product name isn't empty for the filename
+      if (_nameController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a product name first')),
+        );
+        return;
+      }
+
       final fileName =
           '${_nameController.text.toLowerCase().replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final supabase = Supabase.instance.client;
+
+      setState(() => _isLoading = true);
 
       try {
+        String publicUrl;
+
         if (kIsWeb) {
           final bytes = await pickedFile.readAsBytes();
           setState(() => _imageBytes = bytes);
-          await supabase.storage
-              .from('product-images')
-              .uploadBinary(
-                fileName,
-                bytes,
-                fileOptions: const FileOptions(contentType: 'image/jpeg'),
-              );
-          final publicUrl = supabase.storage
-              .from('product-images')
-              .getPublicUrl(fileName);
-          setState(() => _imageUrl = publicUrl);
+
+          // Use enhanced image service to create multiple variants
+          publicUrl = await _imageOptimizationService.uploadMultipleVariants(
+            bytes,
+            fileName,
+            'product-images',
+          );
         } else {
-          setState(() => _imageFile = File(pickedFile.path));
-          await supabase.storage
-              .from('product-images')
-              .upload(fileName, _imageFile!);
-          final publicUrl = supabase.storage
-              .from('product-images')
-              .getPublicUrl(fileName);
-          setState(() => _imageUrl = publicUrl);
+          final file = File(pickedFile.path);
+          setState(() => _imageFile = file);
+
+          // Read bytes for optimization and create variants
+          final bytes = await file.readAsBytes();
+          publicUrl = await _imageOptimizationService.uploadMultipleVariants(
+            bytes,
+            fileName,
+            'product-images',
+          );
         }
+
+        setState(() {
+          _imageUrl = publicUrl;
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Image optimized and uploaded with 3 size variants'),
+          ),
+        );
       } catch (e) {
+        setState(() => _isLoading = false);
         String errorMessage = 'Error uploading image: $e';
         if (e is StorageException) errorMessage = 'Upload failed: ${e.message}';
         ScaffoldMessenger.of(
@@ -188,8 +214,12 @@ class _ProductTabState extends ConsumerState<ProductTab> {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Card(
-        color: Colors.grey[850],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        color: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.red[100]!, width: 1),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Form(
@@ -221,20 +251,24 @@ class _ProductTabState extends ConsumerState<ProductTab> {
                 _buildSizeSection(),
                 const SizedBox(height: 24),
                 _isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(
+                      child: CircularProgressIndicator(color: Colors.red[200]),
+                    )
                     : ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black,
-                        minimumSize: const Size(double.infinity, 50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
                       onPressed: _submitProduct,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red[200],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
                       child: Text(
-                        'Add Product',
-                        style: GoogleFonts.oswald(fontSize: 18),
+                        'CREATE PRODUCT',
+                        style: GoogleFonts.roboto(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
               ],
@@ -248,82 +282,104 @@ class _ProductTabState extends ConsumerState<ProductTab> {
   Widget _buildTextField(
     TextEditingController controller,
     String label, {
-    TextInputType? keyboardType,
     int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: TextFormField(
         controller: controller,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.oswald(color: Colors.grey),
-          filled: true,
-          fillColor: Colors.black,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+          labelStyle: GoogleFonts.roboto(color: Colors.grey[700]),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.red[200]!, width: 2),
+            borderRadius: BorderRadius.circular(10),
           ),
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.grey[300]!, width: 1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          filled: true,
+          fillColor: Colors.grey[50],
         ),
-        validator:
-            (value) => (value == null || value.isEmpty) ? 'Enter $label' : null,
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter $label';
+          }
+          if (label == 'Price' && double.tryParse(value) == null) {
+            return 'Please enter a valid price';
+          }
+          if (label == 'Total Quantity' && int.tryParse(value) == null) {
+            return 'Please enter a valid quantity';
+          }
+          return null;
+        },
       ),
     );
   }
 
   Widget _buildDropdown() {
-    return ref
-        .watch(categoryListProvider)
-        .when(
-          data: (categories) {
-            return DropdownButtonFormField<String>(
-              value: _selectedCategory,
-              items:
-                  categories
-                      .map(
-                        (category) => DropdownMenuItem(
-                          value: category.name,
-                          child: Text(
-                            category.name,
-                            style: GoogleFonts.oswald(color: Colors.white),
-                          ),
-                        ),
-                      )
-                      .toList(),
-              onChanged: (value) {
-                setState(() {
+    final categoryAsync = ref.watch(categoryListProvider);
+    return categoryAsync.when(
+      data: (categories) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: DropdownButtonFormField<String>(
+            value: _selectedCategory,
+            decoration: InputDecoration(
+              labelText: 'Category',
+              labelStyle: GoogleFonts.roboto(color: Colors.grey[700]),
+              focusedBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Colors.red[200]!, width: 2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderSide: BorderSide(color: Colors.grey[300]!, width: 1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              filled: true,
+              fillColor: Colors.grey[50],
+            ),
+            items:
+                categories.map((category) {
+                  return DropdownMenuItem<String>(
+                    value: category.name,
+                    child: Text(
+                      category.name,
+                      style: GoogleFonts.roboto(color: Colors.black87),
+                    ),
+                  );
+                }).toList(),
+            onChanged:
+                (value) => setState(() {
                   _selectedCategory = value;
-                  _isHat =
-                      value == 'Accessories' &&
-                      _nameController.text.toLowerCase().contains('hat');
-                  _sizes =
-                      _isHat ? List.from(_hatSizes) : List.from(_defaultSizes);
-                });
-              },
-              decoration: InputDecoration(
-                labelText: 'Category',
-                labelStyle: GoogleFonts.oswald(color: Colors.grey),
-                filled: true,
-                fillColor: Colors.black,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              dropdownColor: Colors.grey[900],
-              validator: (value) => value == null ? 'Select a category' : null,
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error:
-              (error, stack) => Text(
-                'Error: $error',
-                style: const TextStyle(color: Colors.white),
-              ),
+                  // Reset sizes if toggling hat category
+                  if (value?.toLowerCase() == 'hat' ||
+                      value?.toLowerCase() == 'hats') {
+                    if (!_isHat) {
+                      _sizes.clear();
+                      _isHat = true;
+                    }
+                  } else if (_isHat) {
+                    _sizes.clear();
+                    _isHat = false;
+                  }
+                }),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please select a category';
+              }
+              return null;
+            },
+          ),
         );
+      },
+      loading: () => const CircularProgressIndicator(color: Colors.red),
+      error: (error, _) => Text('Error: $error'),
+    );
   }
 
   Widget _buildImageUploadSection() {
@@ -332,45 +388,64 @@ class _ProductTabState extends ConsumerState<ProductTab> {
       children: [
         Text(
           'Product Image',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+          style: GoogleFonts.roboto(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
+          ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            ElevatedButton(
-              onPressed: _pickImage,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-              ),
-              child: Text('Upload', style: GoogleFonts.oswald()),
+        Container(
+          height: 200,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child:
+              _imageUrl != null
+                  ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(_imageUrl!, fit: BoxFit.cover),
+                  )
+                  : _imageBytes != null
+                  ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(_imageBytes!, fit: BoxFit.cover),
+                  )
+                  : _imageFile != null
+                  ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(_imageFile!, fit: BoxFit.cover),
+                  )
+                  : Center(
+                    child: IconButton(
+                      icon: Icon(
+                        Icons.add_photo_alternate,
+                        size: 48,
+                        color: Colors.red[200],
+                      ),
+                      onPressed: _pickImage,
+                    ),
+                  ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: ElevatedButton.icon(
+            onPressed: _pickImage,
+            icon: const Icon(Icons.photo_camera, color: Colors.white),
+            label: Text(
+              'Upload Image',
+              style: GoogleFonts.roboto(color: Colors.white),
             ),
-            const SizedBox(width: 12),
-            if (_imageUrl != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child:
-                    kIsWeb && _imageBytes != null
-                        ? Image.memory(
-                          _imageBytes!,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                        )
-                        : Image.network(
-                          _imageUrl!,
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => const Icon(
-                                Icons.error,
-                                color: Colors.red,
-                                size: 60,
-                              ),
-                        ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red[200],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-          ],
+            ),
+          ),
         ),
       ],
     );
@@ -381,161 +456,171 @@ class _ProductTabState extends ConsumerState<ProductTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Colors',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children:
-              _colors
-                  .map(
-                    (color) => Chip(
-                      backgroundColor: Colors.grey[800],
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            color.toHex(),
-                            style: GoogleFonts.oswald(color: Colors.white),
-                          ),
-                        ],
-                      ),
-                      deleteIcon: const Icon(
-                        Icons.close,
-                        size: 16,
-                        color: Colors.white,
-                      ),
-                      onDeleted: () => _removeColor(color),
-                    ),
-                  )
-                  .toList(),
-        ),
-        const SizedBox(height: 8),
-        ElevatedButton(
-          onPressed: () async {
-            final pickedColor = await _showColorPickerDialog(context);
-            if (pickedColor != null) _addColor(pickedColor);
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+          'Available Colors',
+          style: GoogleFonts.roboto(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
           ),
-          child: Text('Add Color', style: GoogleFonts.oswald()),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                children:
+                    _colors.map((color) {
+                      return Chip(
+                        backgroundColor: color,
+                        deleteIconColor: Colors.white,
+                        label: const Text(''),
+                        onDeleted: () => _removeColor(color),
+                      );
+                    }).toList(),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () => _showColorPicker(context),
+                icon: const Icon(Icons.color_lens, color: Colors.white),
+                label: Text(
+                  'Add Color',
+                  style: GoogleFonts.roboto(color: Colors.white),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red[200],
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
   Widget _buildSizeSection() {
+    final availableSizes = _isHat ? _hatSizes : _defaultSizes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Sizes',
-          style: GoogleFonts.oswald(color: Colors.white, fontSize: 18),
+          'Available Sizes',
+          style: GoogleFonts.roboto(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
+          ),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children:
-              _sizes
-                  .map(
-                    (size) => Chip(
-                      label: Text(
-                        size,
-                        style: GoogleFonts.oswald(color: Colors.white),
-                      ),
-                      backgroundColor: Colors.grey[800],
-                      deleteIcon:
-                          !_isHat
-                              ? const Icon(
-                                Icons.close,
-                                size: 16,
-                                color: Colors.white,
-                              )
-                              : null,
-                      onDeleted: !_isHat ? () => _removeSize(size) : null,
-                    ),
-                  )
-                  .toList(),
-        ),
-        if (!_isHat) ...[
-          const SizedBox(height: 8),
-          ElevatedButton(
-            onPressed: () async {
-              final newSize = await _showSizeInputDialog(context);
-              if (newSize != null) _addSize(newSize);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-            ),
-            child: Text('Add Size', style: GoogleFonts.oswald()),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey[300]!),
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                children:
+                    _sizes.map((size) {
+                      return Chip(
+                        backgroundColor: Colors.red[200],
+                        label: Text(
+                          size,
+                          style: GoogleFonts.roboto(color: Colors.white),
+                        ),
+                        onDeleted: () => _removeSize(size),
+                        deleteIconColor: Colors.white,
+                      );
+                    }).toList(),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                children:
+                    availableSizes.map((size) {
+                      final isSelected = _sizes.contains(size);
+                      return FilterChip(
+                        label: Text(size),
+                        selected: isSelected,
+                        selectedColor: Colors.red[200],
+                        checkmarkColor: Colors.white,
+                        labelStyle: GoogleFonts.roboto(
+                          color: isSelected ? Colors.white : Colors.black87,
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            _addSize(size);
+                          } else {
+                            _removeSize(size);
+                          }
+                        },
+                      );
+                    }).toList(),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Future<Color?> _showColorPickerDialog(BuildContext context) async {
-    Color selectedColor = Colors.white;
-    return await showDialog<Color>(
+  void _showColorPicker(BuildContext context) {
+    Color pickedColor = Colors.red;
+    showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text('Pick a Color', style: GoogleFonts.oswald()),
-            content: SingleChildScrollView(
-              child: BlockPicker(
-                pickerColor: selectedColor,
-                onColorChanged: (color) => selectedColor = color,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Pick a color',
+            style: GoogleFonts.roboto(
+              color: Colors.red[200],
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: ColorPicker(
+              pickerColor: pickedColor,
+              onColorChanged: (color) => pickedColor = color,
+              enableAlpha: false,
+              pickerAreaHeightPercent: 0.8,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.roboto(color: Colors.grey[700]),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: GoogleFonts.oswald()),
+            ElevatedButton(
+              onPressed: () {
+                _addColor(pickedColor);
+                Navigator.of(context).pop();
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red[200]),
+              child: Text(
+                'Select',
+                style: GoogleFonts.roboto(color: Colors.white),
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, selectedColor),
-                child: Text('Select', style: GoogleFonts.oswald()),
-              ),
-            ],
-          ),
-    );
-  }
-
-  Future<String?> _showSizeInputDialog(BuildContext context) async {
-    final controller = TextEditingController();
-    return await showDialog<String>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text('Add Size', style: GoogleFonts.oswald()),
-            content: TextField(
-              controller: controller,
-              decoration: const InputDecoration(hintText: 'Enter size'),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: GoogleFonts.oswald()),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, controller.text),
-                child: Text('Add', style: GoogleFonts.oswald()),
-              ),
-            ],
-          ),
+          ],
+        );
+      },
     );
   }
 }

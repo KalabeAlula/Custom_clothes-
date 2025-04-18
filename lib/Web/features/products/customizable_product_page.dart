@@ -22,6 +22,7 @@ import 'logo_uploader.dart';
 import 'image_controls.dart';
 import 'product_card_customizable.dart';
 import 'price_summary.dart';
+import 'dart:async';
 
 class CustomizableProductPage extends ConsumerStatefulWidget {
   const CustomizableProductPage({super.key});
@@ -34,8 +35,8 @@ class CustomizableProductPage extends ConsumerStatefulWidget {
 class _CustomizableProductPageState
     extends ConsumerState<CustomizableProductPage> {
   Uint8List? _imageBytes;
-  double _imageTop = 100;
-  double _imageLeft = 100;
+  double _imageTop = 10;
+  double _imageLeft = 10;
   double _imageWidth = 100;
   double _imageHeight = 100;
   List<String> _selectedCategories = [];
@@ -48,9 +49,17 @@ class _CustomizableProductPageState
   final LogoStorageService _logoStorageService = LogoStorageService();
   final CustomLogoView _customLogoView = CustomLogoView();
 
+  Timer? _debounceTimer;
+
+  late ScrollController _scrollController;
+  bool _isScrolled = false;
+
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+
     // Schedule a microtask to invalidate the product provider after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.invalidate(productListProvider);
@@ -73,6 +82,28 @@ class _CustomizableProductPageState
         }
       });
     });
+  }
+
+  void _onScroll() {
+    // Use a larger threshold for the half-screen header
+    final scrollThreshold = MediaQuery.of(context).size.height / 4;
+
+    if (_scrollController.offset > scrollThreshold && !_isScrolled) {
+      setState(() {
+        _isScrolled = true;
+      });
+    } else if (_scrollController.offset <= scrollThreshold && _isScrolled) {
+      setState(() {
+        _isScrolled = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _pickImage() async {
@@ -114,6 +145,20 @@ class _CustomizableProductPageState
                     backgroundColor: Colors.black,
                     contentTextStyle: const TextStyle(color: Colors.white),
                   ),
+            );
+            return;
+          }
+
+          // Check if user session exists
+          final supabase = Supabase.instance.client;
+          final session = supabase.auth.currentSession;
+
+          if (session == null || session.accessToken.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Authentication error: Please log in again.'),
+                duration: Duration(seconds: 4),
+              ),
             );
             return;
           }
@@ -179,16 +224,50 @@ class _CustomizableProductPageState
 
   void _moveImage(double dx, double dy) {
     setState(() {
-      _imageLeft = (_imageLeft + dx).clamp(0, 300 - _imageWidth);
+      // Allow logo to move across the entire image width and height
+      // Removed restrictive clamping that prevented moving past center
+      _imageLeft = (_imageLeft + dx).clamp(0, 400 - _imageWidth);
       _imageTop = (_imageTop + dy).clamp(0, 400 - _imageHeight);
+
+      // Update the temporary logo record if available
+      if (_currentLogo != null) {
+        _updateLogoPosition();
+      }
     });
   }
 
   void _resizeImage(double dSize) {
     setState(() {
-      _imageWidth = (_imageWidth + dSize).clamp(50, 300);
+      // Allow logo to be sized appropriately for the full image dimensions
+      _imageWidth = (_imageWidth + dSize).clamp(50, 400);
       _imageHeight = (_imageHeight + dSize).clamp(50, 400);
+
+      // Update the temporary logo record if available
+      if (_currentLogo != null) {
+        _updateLogoPosition();
+      }
     });
+  }
+
+  Future<void> _updateLogoPosition() async {
+    if (_currentLogo == null) return;
+
+    try {
+      // Use debounce technique to avoid too many database calls
+      // Only update database after user has stopped adjusting for a moment
+      if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+      _debounceTimer = Timer(const Duration(milliseconds: 500), () async {
+        await _customLogoView.updateLogoPosition(
+          _currentLogo!.id,
+          _imageLeft,
+          _imageTop,
+          _imageWidth,
+          _imageHeight,
+        );
+      });
+    } catch (e) {
+      print('Error updating logo position: $e');
+    }
   }
 
   Future<void> _addToCart(List<custom.Product> products) async {
@@ -256,10 +335,24 @@ class _CustomizableProductPageState
               for (final variantKey in variants.keys) {
                 final quantity = variants[variantKey]!;
                 if (quantity > 0) {
-                  final [colorHex, size] = variantKey.split('-');
-                  final color = Color(
-                    int.parse(colorHex.replaceFirst('#', '0xFF')),
-                  );
+                  final parts = variantKey.split('-');
+                  final colorHex = parts[0];
+                  final size = parts[1];
+
+                  // Handle the case where colorHex is a color name rather than a hex code
+                  Color color;
+                  try {
+                    // Try to parse as hex code
+                    color = Color(
+                      int.parse(colorHex.replaceFirst('#', '0xFF')),
+                    );
+                  } catch (e) {
+                    // If parsing fails, use a default color (black) or find the color from a predefined map
+                    print(
+                      'Failed to parse color: $colorHex, using default color',
+                    );
+                    color = Colors.black;
+                  }
 
                   final variantId =
                       await productVariantViewModel.getProductVariantId(
@@ -323,213 +416,343 @@ class _CustomizableProductPageState
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
+    final halfScreenHeight = screenHeight / 2;
 
     // Watch the auth state to rebuild UI when user logs in/out
-    ref.watch(authStateProvider);
+    final authState = ref.watch(authStateProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.white,
       endDrawer: const CartDrawer(),
-      body: Stack(
-        children: [
-          // CustomAnimatedGrid(
-          //   maxWidth: screenWidth,
-          //   maxHeight: screenHeight / 2,
-          // ),
-          Column(
-            children: [
-              const LandingNavBar(),
-              Expanded(
-                child: ref
-                    .watch(productListProvider)
-                    .when(
-                      data: (products) {
-                        int totalItems = 0;
-                        double totalPrice = 0.0;
-                        _quantities.forEach((productId, variants) {
-                          final product = products.firstWhere(
-                            (p) => p.id.toString() == productId,
-                          );
-                          variants.forEach((variant, quantity) {
-                            totalItems += quantity;
-                            totalPrice += quantity * product.price;
-                          });
-                        });
-
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+      body: NestedScrollView(
+        controller: _scrollController,
+        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+          return <Widget>[
+            SliverAppBar(
+              expandedHeight: halfScreenHeight,
+              floating: true,
+              pinned: true,
+              snap: false,
+              elevation: innerBoxIsScrolled ? 4 : 0,
+              backgroundColor: Colors.white,
+              title: AnimatedOpacity(
+                opacity: _isScrolled ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 300),
+                child: Row(
+                  children: [
+                    Image.asset('assets/logo-transparent.png', width: 30),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Custom Products',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red[200],
+                        fontSize: 18,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              flexibleSpace: FlexibleSpaceBar(
+                titlePadding: EdgeInsets.zero,
+                title: const SizedBox.shrink(),
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Background image
+                    Hero(
+                      tag: 'product-header-image',
+                      child: Image.asset(
+                        'assets/sliverbar.jpg',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                      ),
+                    ),
+                    // Gradient overlay for better text readability
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.5),
+                            Colors.black.withOpacity(0.2),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.1, 0.5, 0.9],
+                        ),
+                      ),
+                    ),
+                    // Centered text overlay
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 300,
-                              padding: const EdgeInsets.all(16),
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ProductTypesSelector(
-                                      products: products,
-                                      selectedCategories: _selectedCategories,
-                                      onCategorySelected: (
-                                        category,
-                                        isSelected,
-                                      ) {
-                                        setState(() {
-                                          if (isSelected) {
-                                            _selectedCategories.add(category);
-                                          } else {
-                                            _selectedCategories.remove(
-                                              category,
-                                            );
-                                          }
-                                        });
-                                      },
-                                    ),
-                                    const SizedBox(height: 32),
-                                    LogoUploader(onPickImage: _pickImage),
-                                    if (_imageBytes != null) ...[
-                                      const SizedBox(height: 20),
-                                      ImageControls(
-                                        onMove: _moveImage,
-                                        onResize: _resizeImage,
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                            const Text(
+                              'Customize Your Products',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    blurRadius: 10.0,
+                                    color: Colors.black,
+                                    offset: Offset(2.0, 2.0),
+                                  ),
+                                ],
                               ),
                             ),
-                            Expanded(
-                              child: SingleChildScrollView(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    children: [
-                                      ...products
-                                          .where(
-                                            (product) =>
-                                                _selectedCategories.isEmpty ||
-                                                _selectedCategories.contains(
-                                                  product.category,
-                                                ),
-                                          )
-                                          .map(
-                                            (
-                                              product,
-                                            ) => ProductCardCustomizable(
-                                              product: product,
-                                              imageBytes: _imageBytes,
-                                              imageTop: _imageTop,
-                                              imageLeft: _imageLeft,
-                                              imageWidth: _imageWidth,
-                                              imageHeight: _imageHeight,
-                                              selectedColors:
-                                                  _selectedColors[product.id
-                                                      .toString()] ??
-                                                  [],
-                                              selectedSizes:
-                                                  _selectedSizes[product.id
-                                                      .toString()] ??
-                                                  [],
-                                              quantities:
-                                                  _quantities[product.id
-                                                      .toString()] ??
-                                                  {},
-                                              onColorSelected: (
-                                                color,
-                                                isSelected,
-                                              ) {
-                                                setState(() {
-                                                  final updatedColors =
-                                                      List<Color>.from(
-                                                        _selectedColors[product
-                                                                .id
-                                                                .toString()] ??
-                                                            [],
-                                                      );
-                                                  if (isSelected) {
-                                                    updatedColors.add(color);
-                                                  } else {
-                                                    updatedColors.remove(color);
-                                                  }
-                                                  _selectedColors[product.id
-                                                          .toString()] =
-                                                      updatedColors;
-                                                });
-                                              },
-                                              onSizeSelected: (
-                                                size,
-                                                isSelected,
-                                              ) {
-                                                setState(() {
-                                                  final updatedSizes =
-                                                      List<String>.from(
-                                                        _selectedSizes[product
-                                                                .id
-                                                                .toString()] ??
-                                                            [],
-                                                      );
-                                                  if (isSelected) {
-                                                    updatedSizes.add(size);
-                                                  } else {
-                                                    updatedSizes.remove(size);
-                                                  }
-                                                  _selectedSizes[product.id
-                                                          .toString()] =
-                                                      updatedSizes;
-                                                });
-                                              },
-                                              onQuantityChanged: (
-                                                variantKey,
-                                                quantity,
-                                              ) {
-                                                setState(() {
-                                                  final newQuantities = Map<
-                                                    String,
-                                                    Map<String, int>
-                                                  >.from(_quantities);
-                                                  newQuantities[product.id
-                                                          .toString()] ??=
-                                                      {};
-                                                  newQuantities[product.id
-                                                          .toString()]![variantKey] =
-                                                      quantity;
-                                                  _quantities = newQuantities;
-                                                });
-                                              },
-                                            ),
-                                          )
-                                          .toList(),
-                                      const SizedBox(height: 16),
-                                      const Divider(color: Colors.white54),
-                                      PriceSummary(
-                                        totalItems: totalItems,
-                                        totalPrice: totalPrice,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      CustomButton(
-                                        text: 'Add to Cart',
-                                        onTap: () => _addToCart(products),
-                                      ),
-                                      const SizedBox(height: 40),
-                                    ],
+                            const SizedBox(height: 20),
+                            const Text(
+                              'Add your logo and create personalized items',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    blurRadius: 8.0,
+                                    color: Colors.black,
+                                    offset: Offset(2.0, 2.0),
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 30),
+                            ElevatedButton(
+                              onPressed: () {
+                                final scrollController =
+                                    PrimaryScrollController.of(context);
+                                scrollController?.animateTo(
+                                  halfScreenHeight,
+                                  duration: const Duration(milliseconds: 500),
+                                  curve: Curves.easeInOut,
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.red[200],
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 30,
+                                  vertical: 15,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                              ),
+                              child: const Text(
+                                'Start Customizing',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
                           ],
-                        );
-                      },
-                      loading:
-                          () =>
-                              const Center(child: CircularProgressIndicator()),
-                      error:
-                          (error, stack) =>
-                              Center(child: Text('Error: $error')),
+                        ),
+                      ),
                     ),
+                    // Nav bar positioned at the top
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: AnimatedOpacity(
+                        opacity: _isScrolled ? 0.0 : 1.0,
+                        duration: const Duration(milliseconds: 300),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.3),
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
+                            ),
+                          ),
+                          child: const LandingNavBar(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                collapseMode: CollapseMode.parallax,
               ),
-            ],
-          ),
-        ],
+              automaticallyImplyLeading: false,
+            ),
+          ];
+        },
+        body: ref
+            .watch(productListProvider)
+            .when(
+              data: (products) {
+                int totalItems = 0;
+                double totalPrice = 0.0;
+                _quantities.forEach((productId, variants) {
+                  final product = products.firstWhere(
+                    (p) => p.id.toString() == productId,
+                  );
+                  variants.forEach((variant, quantity) {
+                    totalItems += quantity;
+                    totalPrice += quantity * product.price;
+                  });
+                });
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 300,
+                      padding: const EdgeInsets.all(16),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ProductTypesSelector(
+                              products: products,
+                              selectedCategories: _selectedCategories,
+                              onCategorySelected: (category, isSelected) {
+                                setState(() {
+                                  if (isSelected) {
+                                    _selectedCategories.add(category);
+                                  } else {
+                                    _selectedCategories.remove(category);
+                                  }
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 32),
+                            LogoUploader(
+                              onPickImage: _pickImage,
+                              hasUploadedLogo: _imageBytes != null,
+                            ),
+                            if (_imageBytes != null) ...[
+                              const SizedBox(height: 20),
+                              ImageControls(
+                                onMove: _moveImage,
+                                onResize: _resizeImage,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              ...products
+                                  .where(
+                                    (product) =>
+                                        _selectedCategories.isEmpty ||
+                                        _selectedCategories.contains(
+                                          product.category,
+                                        ),
+                                  )
+                                  .map(
+                                    (product) => ProductCardCustomizable(
+                                      product: product,
+                                      imageBytes: _imageBytes,
+                                      imageTop: _imageTop,
+                                      imageLeft: _imageLeft,
+                                      imageWidth: _imageWidth,
+                                      imageHeight: _imageHeight,
+                                      selectedColors:
+                                          _selectedColors[product.id
+                                              .toString()] ??
+                                          [],
+                                      selectedSizes:
+                                          _selectedSizes[product.id
+                                              .toString()] ??
+                                          [],
+                                      quantities:
+                                          _quantities[product.id.toString()] ??
+                                          {},
+                                      onColorSelected: (color, isSelected) {
+                                        setState(() {
+                                          final updatedColors =
+                                              List<Color>.from(
+                                                _selectedColors[product.id
+                                                        .toString()] ??
+                                                    [],
+                                              );
+                                          if (isSelected) {
+                                            updatedColors.add(color);
+                                          } else {
+                                            updatedColors.remove(color);
+                                          }
+                                          _selectedColors[product.id
+                                                  .toString()] =
+                                              updatedColors;
+                                        });
+                                      },
+                                      onSizeSelected: (size, isSelected) {
+                                        setState(() {
+                                          final updatedSizes =
+                                              List<String>.from(
+                                                _selectedSizes[product.id
+                                                        .toString()] ??
+                                                    [],
+                                              );
+                                          if (isSelected) {
+                                            updatedSizes.add(size);
+                                          } else {
+                                            updatedSizes.remove(size);
+                                          }
+                                          _selectedSizes[product.id
+                                                  .toString()] =
+                                              updatedSizes;
+                                        });
+                                      },
+                                      onQuantityChanged: (
+                                        variantKey,
+                                        quantity,
+                                      ) {
+                                        setState(() {
+                                          final newQuantities = Map<
+                                            String,
+                                            Map<String, int>
+                                          >.from(_quantities);
+                                          newQuantities[product.id
+                                                  .toString()] ??=
+                                              {};
+                                          newQuantities[product.id
+                                                  .toString()]![variantKey] =
+                                              quantity;
+                                          _quantities = newQuantities;
+                                        });
+                                      },
+                                    ),
+                                  )
+                                  .toList(),
+                              const SizedBox(height: 16),
+                              const Divider(color: Colors.white54),
+                              PriceSummary(
+                                totalItems: totalItems,
+                                totalPrice: totalPrice,
+                              ),
+                              const SizedBox(height: 16),
+                              CustomButton(
+                                text: 'Add to Cart',
+                                onTap: () => _addToCart(products),
+                              ),
+                              const SizedBox(height: 40),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => Center(child: Text('Error: $error')),
+            ),
       ),
     );
   }

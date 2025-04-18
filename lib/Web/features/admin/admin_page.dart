@@ -3,6 +3,7 @@ import 'package:custom_ware_clothes/Web/features/admin/edit_products_tab.dart';
 import 'package:custom_ware_clothes/Web/features/admin/product_tab.dart';
 import 'package:custom_ware_clothes/Web/features/admin/stock_management_tab.dart';
 import 'package:custom_ware_clothes/Web/features/admin/transactions_tab.dart';
+import 'package:custom_ware_clothes/Web/features/admin/color_management_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,11 +19,11 @@ class AdminPage extends ConsumerWidget {
       data: (user) {
         if (user == null || user.role != 'admin') {
           return const Scaffold(
-            backgroundColor: Colors.black,
+            backgroundColor: Colors.white,
             body: Center(
               child: Text(
                 'Access Denied: Admin Only',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.red),
               ),
             ),
           );
@@ -31,16 +32,16 @@ class AdminPage extends ConsumerWidget {
       },
       loading:
           () => const Scaffold(
-            backgroundColor: Colors.black,
-            body: Center(child: CircularProgressIndicator(color: Colors.white)),
+            backgroundColor: Colors.white,
+            body: Center(child: CircularProgressIndicator(color: Colors.red)),
           ),
       error:
           (error, stack) => Scaffold(
-            backgroundColor: Colors.black,
+            backgroundColor: Colors.white,
             body: Center(
               child: Text(
                 'Error loading user: $error',
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.red),
               ),
             ),
           ),
@@ -60,7 +61,7 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -71,36 +72,54 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[900],
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        elevation: 0,
-        title: Text('Admin Panel', style: GoogleFonts.oswald(fontSize: 24)),
-        centerTitle: true,
-        bottom: TabBar(
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          title: Row(
+            children: [
+              Image.asset('assets/logo-transparent.png', width: 30),
+              const SizedBox(width: 8),
+              Text(
+                'Admin Panel',
+                style: GoogleFonts.roboto(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red[200],
+                ),
+              ),
+            ],
+          ),
+          centerTitle: false,
+          bottom: TabBar(
+            controller: _tabController,
+            labelStyle: GoogleFonts.roboto(fontSize: 16),
+            unselectedLabelStyle: GoogleFonts.roboto(fontSize: 16),
+            labelColor: Colors.red[200],
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Colors.red[200],
+            tabs: const [
+              Tab(text: 'Products'),
+              Tab(text: 'Edit Products'),
+              Tab(text: 'Stock Management'),
+              Tab(text: 'Transactions'),
+              Tab(text: 'Color Management'),
+            ],
+          ),
+        ),
+        body: TabBarView(
           controller: _tabController,
-          labelStyle: GoogleFonts.oswald(fontSize: 16),
-          unselectedLabelStyle: GoogleFonts.oswald(fontSize: 16),
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Products'),
-            Tab(text: 'Edit Products'),
-            Tab(text: 'Stock Management'),
-            Tab(text: 'Transactions'),
+          children: [
+            const ProductTab(),
+            const EditProductsTab(),
+            const StockManagementTab(),
+            const TransactionsTab(),
+            const ColorManagementTab(),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          const ProductTab(),
-          const EditProductsTab(),
-          const StockManagementTab(),
-          const TransactionsTab(),
-        ],
       ),
     );
   }

@@ -108,11 +108,30 @@ class _LandingPageWebState extends State<LandingPageWeb>
   late double maxHeight;
   bool _isDisposed = false;
   bool _isInitialized = false;
+  late ScrollController _scrollController;
+  bool _isScrolled = false;
 
   @override
   void initState() {
     super.initState();
     print("LandingPageWeb initialized");
+    _scrollController = ScrollController();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    // Use a larger threshold since we have a bigger header now
+    final scrollThreshold = MediaQuery.of(context).size.height / 4;
+
+    if (_scrollController.offset > scrollThreshold && !_isScrolled) {
+      setState(() {
+        _isScrolled = true;
+      });
+    } else if (_scrollController.offset <= scrollThreshold && _isScrolled) {
+      setState(() {
+        _isScrolled = false;
+      });
+    }
   }
 
   @override
@@ -128,6 +147,8 @@ class _LandingPageWebState extends State<LandingPageWeb>
   @override
   void dispose() {
     print("LandingPageWeb disposing...");
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _isDisposed = true;
     super.dispose();
   }
@@ -138,43 +159,248 @@ class _LandingPageWebState extends State<LandingPageWeb>
       print("LandingPageWeb build aborted - not mounted or not initialized");
       return const SizedBox.shrink();
     }
+
+    // Get the screen height to calculate half screen size
+    final screenHeight = MediaQuery.of(context).size.height;
+    final halfScreenHeight = screenHeight / 2;
+
     print("Building LandingPageWeb");
     return SafeArea(
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
-        body: Stack(
-          children: [
-            // if (!_isDisposed)
-            //   CustomAnimatedGrid(maxWidth: maxWidth, maxHeight: maxHeight),
-            Column(
-              children: [
-                const LandingNavBar(),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        HeroSection(animatedWords: _animatedWords),
-                        SizedBox(
-                          height: 350,
-                          child: HorizontalWheelScroll(
-                            items: _exampleData,
-                            itemExtent: 350,
-                            containerHeight: 200,
-                          ),
+        body: NestedScrollView(
+          controller: _scrollController,
+          headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+            return <Widget>[
+              SliverAppBar(
+                expandedHeight: halfScreenHeight,
+                floating: true,
+                pinned: true,
+                snap: false,
+                elevation: innerBoxIsScrolled ? 4 : 0,
+                backgroundColor: Colors.white,
+                title: AnimatedOpacity(
+                  opacity: _isScrolled ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Row(
+                    children: [
+                      Image.asset('assets/logo-transparent.png', width: 30),
+                      const SizedBox(width: 8),
+                      Text(
+                        'CWC',
+                        style: GoogleFonts.roboto(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red[200],
+                          fontSize: 18,
                         ),
-                        const SizedBox(height: 50),
-                        const PromoSection(),
-                        const SizedBox(height: 50),
-                        const ServicesAboutSection(),
-                        const SizedBox(height: 40),
+                      ),
+                      const Spacer(),
+                      if (MediaQuery.of(context).size.width > 600) ...[
+                        TabsWeb("Home", route: '/'),
+                        const SizedBox(width: 16),
+                        TabsWeb("Products", route: '/Products'),
+                        const SizedBox(width: 16),
+                        TabsWeb("Contacts", route: '/contacts'),
+                        const SizedBox(width: 16),
+                        TabsWeb("About", route: '/about'),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ],
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: EdgeInsets.zero,
+                  title: const SizedBox.shrink(),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Background image
+                      Hero(
+                        tag: 'header-image',
+                        child: Image.asset(
+                          'assets/sliverbar.jpg',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                        ),
+                      ),
+                      // Gradient overlay for better text readability
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.5),
+                              Colors.black.withOpacity(0.2),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.1, 0.5, 0.9],
+                          ),
+                        ),
+                      ),
+                      // Centered text overlay
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Design Your Style',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 10.0,
+                                      color: Colors.black,
+                                      offset: Offset(2.0, 2.0),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              const Text(
+                                'Custom apparel for your unique personality',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 8.0,
+                                      color: Colors.black,
+                                      offset: Offset(2.0, 2.0),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 30),
+                              ElevatedButton(
+                                onPressed: () {
+                                  if (mounted && context.mounted) {
+                                    Navigator.pushNamed(context, '/Products');
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.red[200],
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 30,
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Explore Products',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Brand logo positioned at the bottom right
+                      Positioned(
+                        bottom: 20,
+                        right: 20,
+                        child: Image.asset(
+                          'assets/logo-transparent.png',
+                          height: 80,
+                        ),
+                      ),
+                      // Nav bar positioned at the top
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: AnimatedOpacity(
+                          opacity: _isScrolled ? 0.0 : 1.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.3),
+                              borderRadius: const BorderRadius.only(
+                                bottomLeft: Radius.circular(20),
+                                bottomRight: Radius.circular(20),
+                              ),
+                            ),
+                            child: const LandingNavBar(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  collapseMode: CollapseMode.parallax,
+                ),
+                automaticallyImplyLeading: false,
+              ),
+            ];
+          },
+          body: CustomScrollView(
+            slivers: [
+              // Optional: For a smooth transition from AppBar to content
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              // Introduction section replacing HeroSection (already have hero content in header)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Discover Our Custom Collections',
+                        style: GoogleFonts.roboto(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Browse through our innovative designs and customizable products',
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          color: Colors.black54,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+              // Horizontal Wheel Scroll
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 350,
+                  child: HorizontalWheelScroll(
+                    items: _exampleData,
+                    itemExtent: 350,
+                    containerHeight: 200,
+                  ),
+                ),
+              ),
+              // Spacing
+              const SliverToBoxAdapter(child: SizedBox(height: 50)),
+              // Promo Section
+              const SliverToBoxAdapter(child: PromoSection()),
+              // Spacing
+              const SliverToBoxAdapter(child: SizedBox(height: 50)),
+              // Services About Section
+              const SliverToBoxAdapter(child: ServicesAboutSection()),
+              // Bottom padding
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            ],
+          ),
         ),
       ),
     );

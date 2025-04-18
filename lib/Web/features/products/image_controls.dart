@@ -17,56 +17,93 @@ class ImageControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          'Adjust Logo Position & Size',
-          style: GoogleFonts.oswald(fontSize: 16, color: Colors.white),
+          'Adjust Your Logo',
+          style: GoogleFonts.oswald(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        // Position controls
+        const Text(
+          'Position',
+          style: TextStyle(fontSize: 16, color: Colors.black),
+        ),
+        const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_upward, color: Colors.white),
-              onPressed: () => onMove(0, -10),
+            Tooltip(
+              message: 'Move logo up',
+              child: IconButton(
+                icon: const Icon(Icons.arrow_upward, color: Colors.black),
+                onPressed: () => onMove(0, -10),
+              ),
+            ),
+            Column(
+              children: [
+                Tooltip(
+                  message: 'Move logo left',
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.black),
+                    onPressed: () => onMove(-10, 0),
+                  ),
+                ),
+                const SizedBox(width: 48, height: 48),
+                Tooltip(
+                  message: 'Move logo right',
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_forward, color: Colors.black),
+                    onPressed: () => onMove(10, 0),
+                  ),
+                ),
+              ],
+            ),
+            Tooltip(
+              message: 'Move logo down',
+              child: IconButton(
+                icon: const Icon(Icons.arrow_downward, color: Colors.black),
+                onPressed: () => onMove(0, 10),
+              ),
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        // Size controls
+        const Text('Size', style: TextStyle(fontSize: 16, color: Colors.black)),
+        const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => onMove(-10, 0),
+            Tooltip(
+              message: 'Decrease logo size',
+              child: IconButton(
+                icon: const Icon(
+                  Icons.remove_circle_outline,
+                  color: Colors.black,
+                ),
+                onPressed: () => onResize(-5),
+              ),
             ),
-            const SizedBox(width: 60),
-            IconButton(
-              icon: const Icon(Icons.arrow_forward, color: Colors.white),
-              onPressed: () => onMove(10, 0),
+            const SizedBox(width: 16),
+            Tooltip(
+              message: 'Increase logo size',
+              child: IconButton(
+                icon: const Icon(Icons.add_circle_outline, color: Colors.black),
+                onPressed: () => onResize(5),
+              ),
             ),
           ],
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_downward, color: Colors.white),
-              onPressed: () => onMove(0, 10),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.zoom_out, color: Colors.white),
-              onPressed: () => onResize(-10),
-            ),
-            const SizedBox(width: 30),
-            IconButton(
-              icon: const Icon(Icons.zoom_in, color: Colors.white),
-              onPressed: () => onResize(10),
-            ),
-          ],
+        const SizedBox(height: 8),
+        const Text(
+          'Your logo adjustments will be saved after payment.',
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.red,
+            fontStyle: FontStyle.italic,
+          ),
         ),
       ],
     );
