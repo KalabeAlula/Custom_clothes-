@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "outputDirectory": "build/web",
+  "github": {
+    "enabled": true,
+    "silent": false
+  }
+} 
