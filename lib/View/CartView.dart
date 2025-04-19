@@ -11,8 +11,20 @@ class CartView {
   final ProductViewModel _productService = ProductViewModel();
   final Productvarinat _productVariantService = Productvarinat();
 
+  // Helper method to get product price when customPrice is null
+  Future<double> _getProductPrice(int productId) async {
+    try {
+      final product = await _productService.getProductById(productId);
+      return product?.price ?? 0.0;
+    } catch (e) {
+      print('Error getting product price: $e');
+      return 0.0;
+    }
+  }
+
   Future<List<custom.CartItem>> getUserCartItems(String userId) async {
     try {
+      print('Fetching cart items for user $userId');
       final response = await _supabase
           .from('cart_items')
           .select('''
@@ -21,6 +33,9 @@ class CartView {
           product_variants!product_variant_id(*)
         ''')
           .eq('user_id', userId);
+
+      print('Raw response from cart_items query: $response');
+
       return (response as List<dynamic>).map((c) {
         final cartJson = c as Map<String, dynamic>;
         cartJson['product'] = cartJson['products'];
@@ -40,6 +55,10 @@ class CartView {
     double? customPrice,
   ) async {
     try {
+      print(
+        'Adding to cart - User: $userId, Product: $productId, Variant: $productVariantId, Quantity: $quantity',
+      );
+
       // Check for existing item
       final existingItem =
           await _supabase
@@ -53,8 +72,31 @@ class CartView {
               .eq('product_variant_id', productVariantId)
               .maybeSingle();
 
+      print(
+        'Existing item check result: ${existingItem != null ? 'Found' : 'Not found'}',
+      );
+
       if (existingItem != null) {
         final updatedQuantity = (existingItem['quantity'] as int) + quantity;
+
+        // Check if we have enough stock for the updated quantity
+        final variant = await _productVariantService.getProductVariantById(
+          productVariantId,
+        );
+
+        if (variant == null || variant.stockQuantity < updatedQuantity) {
+          // Return a specific error response instead of throwing
+          return Future.error({
+            'error': 'insufficient_stock',
+            'availableStock': variant?.stockQuantity ?? 0,
+            'requestedQuantity': updatedQuantity,
+            'productId': productId,
+            'variantId': productVariantId,
+            'variantSize': variant?.size ?? '',
+            'variantColor': variant?.color ?? '',
+          });
+        }
+
         final cartItem = custom.CartItem(
           id: existingItem['id'] as int,
           product:
@@ -62,7 +104,7 @@ class CartView {
               (throw Exception('Product not found')),
           productVariantId: productVariantId,
           quantity: updatedQuantity,
-          customPrice: customPrice ?? (existingItem['custom_price'] as double?),
+          customPrice: customPrice ?? (existingItem['price'] as double?),
           userId: userId,
           color: Color(
             int.parse(
@@ -80,31 +122,60 @@ class CartView {
       final variant = await _productVariantService.getProductVariantById(
         productVariantId,
       );
+
+      print('Variant check result: ${variant != null ? 'Found' : 'Not found'}');
+
       if (variant == null || variant.stockQuantity < quantity) {
-        throw Exception('Insufficient stock for variant $productVariantId');
+        // Return a specific error response instead of throwing
+        return Future.error({
+          'error': 'insufficient_stock',
+          'availableStock': variant?.stockQuantity ?? 0,
+          'requestedQuantity': quantity,
+          'productId': productId,
+          'variantId': productVariantId,
+          'variantSize': variant?.size ?? '',
+          'variantColor': variant?.color ?? '',
+        });
       }
 
-      final response =
-          await _supabase
-              .from('cart_items')
-              .insert({
-                'user_id': userId,
-                'product_id': productId,
-                'product_variant_id': productVariantId,
-                'quantity': quantity,
-                'price': customPrice,
-              })
-              .select('''
-          *,
-          products!product_id(*),
-          product_variants!product_variant_id(*)
-        ''')
-              .single();
-      response['product'] = response['products'];
-      return custom.CartItem.fromJson(response);
+      print('Inserting new cart item into Supabase...');
+      try {
+        // Get product price if customPrice is null
+        final price = customPrice ?? await _getProductPrice(productId);
+
+        // Create insert data that matches the actual schema
+        final insertData = {
+          'user_id': userId,
+          'product_id': productId,
+          'product_variant_id': productVariantId,
+          'quantity': quantity,
+          'price': price,
+        };
+
+        print('Insert data: $insertData');
+
+        final response =
+            await _supabase.from('cart_items').insert(insertData).select('''
+            *,
+            products!product_id(*),
+            product_variants!product_variant_id(*)
+          ''').single();
+
+        print('Insert successful, response: $response');
+
+        response['product'] = response['products'];
+        return custom.CartItem.fromJson(response);
+      } catch (insertError) {
+        print('Database insert error: $insertError');
+        // Check if this is a permissions issue
+        print(
+          'Current user auth status: ${_supabase.auth.currentUser != null ? 'Logged in' : 'Not logged in'}',
+        );
+        rethrow;
+      }
     } catch (e) {
       print('Error adding to cart: $e');
-      return null;
+      rethrow; // Rethrow so we can handle the error in the UI
     }
   }
 

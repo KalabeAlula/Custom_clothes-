@@ -36,12 +36,12 @@ class ServicesAboutSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 _buildServiceCard(
-                  icon: Icons.brush,
-                  title: "Logo Design",
+                  icon: Icons.support_agent,
+                  title: "Customer Services",
                   description:
-                      "Professional logo design services for your brand",
+                      "Dedicated support to ensure your complete satisfaction",
                   onTap: () {
-                    print("Tapped Logo Design");
+                    print("Tapped Customer Services");
                   },
                 ),
                 const SizedBox(width: 16),
@@ -52,6 +52,16 @@ class ServicesAboutSection extends StatelessWidget {
                       "Special rates for bulk orders and business merchandise",
                   onTap: () {
                     print("Tapped Bulk Orders");
+                  },
+                ),
+                const SizedBox(width: 16),
+                _buildServiceCard(
+                  icon: Icons.table_chart,
+                  title: "Online Comfort",
+                  description:
+                      "All the work is done online, so you can order from anywhere",
+                  onTap: () {
+                    print("Tapped Online Comfort Table");
                   },
                 ),
               ],
@@ -180,24 +190,6 @@ class ServicesAboutSection extends StatelessWidget {
                 fontSize: 14,
                 color: Colors.black,
                 fontFamily: 'Mona Sans',
-              ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: onTap,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text("Learn More", style: TextStyle(color: Colors.red[200])),
-                  const SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 16, color: Colors.red[200]),
-                ],
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.red[200]!),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
               ),
             ),
           ],

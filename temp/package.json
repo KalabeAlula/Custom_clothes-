@@ -1,0 +1,38 @@
+{
+  "name": "custom-ware-clothes-email-server",
+  "version": "1.0.0",
+  "description": "Email server for Custom Ware Clothes using Nodemailer",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "npm ci --only=production"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "nodemailer": "^6.9.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/custom_ware_clothes"
+  },
+  "keywords": [
+    "nodemailer",
+    "email",
+    "smtp",
+    "flutter",
+    "contact-form"
+  ],
+  "author": "",
+  "license": "MIT"
+} 

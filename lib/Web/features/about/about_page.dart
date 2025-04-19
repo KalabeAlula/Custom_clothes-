@@ -36,6 +36,8 @@ class AboutPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 60),
+                  _buildCompanyDescriptionSection(context),
+                  const SizedBox(height: 80),
                   _buildCustomPrintingSection(context),
                   const SizedBox(height: 80),
                   _buildQualityServiceSection(context),
@@ -49,6 +51,65 @@ class AboutPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildCompanyDescriptionSection(BuildContext context) {
+    final isWide = MediaQuery.of(context).size.width > 900;
+
+    return isWide
+        ? Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: _buildSectionContent(
+                'Who We Are',
+                'Custom Ware Clothes is a premier apparel customization company founded in 2015 with a passion for turning ordinary clothing into unique personal expressions. Based in New York, we\'ve grown from a small local shop to an industry leader serving clients nationwide.',
+                'Our team combines artistic vision with technical expertise to deliver exceptional custom apparel solutions. We pride ourselves on sustainability, using eco-friendly materials and processes whenever possible while maintaining the highest quality standards in the industry.',
+                Icons.people_outline,
+              ),
+            ),
+            if (isWide) const SizedBox(width: 60),
+            if (isWide)
+              Expanded(
+                child: Container(
+                  height: 550,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.grey[900],
+                    image: const DecorationImage(
+                      image: AssetImage('assets/team.jpg'),
+                      fit: BoxFit.cover,
+                      opacity: 0.7,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        )
+        : Column(
+          children: [
+            Container(
+              height: 300,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: Colors.grey[900],
+                image: const DecorationImage(
+                  image: AssetImage('assets/team.jpg'),
+                  fit: BoxFit.cover,
+                  opacity: 0.7,
+                ),
+              ),
+            ),
+            const SizedBox(height: 30),
+            _buildSectionContent(
+              'Who We Are',
+              'Custom Ware Clothes is a premier apparel customization company founded in 2015 with a passion for turning ordinary clothing into unique personal expressions. Based in New York, we\'ve grown from a small local shop to an industry leader serving clients nationwide.',
+              'Our team combines artistic vision with technical expertise to deliver exceptional custom apparel solutions. We pride ourselves on sustainability, using eco-friendly materials and processes whenever possible while maintaining the highest quality standards in the industry.',
+              Icons.people_outline,
+            ),
+          ],
+        );
   }
 
   Widget _buildCustomPrintingSection(BuildContext context) {
@@ -234,51 +295,91 @@ class AboutPage extends StatelessWidget {
     String paragraph2,
     IconData icon,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return StatefulBuilder(
+      builder: (context, setState) {
+        final ValueNotifier<bool> showMore = ValueNotifier<bool>(false);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: Colors.red[200], size: 30),
-            const SizedBox(width: 16),
+            Row(
+              children: [
+                Icon(icon, color: Colors.red[200], size: 30),
+                const SizedBox(width: 16),
+                Text(
+                  title,
+                  style: GoogleFonts.roboto(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             Text(
-              title,
+              paragraph1,
               style: GoogleFonts.roboto(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
+                fontSize: 16,
                 color: Colors.black,
+                height: 1.6,
               ),
             ),
+            const SizedBox(height: 16),
+            ValueListenableBuilder<bool>(
+              valueListenable: showMore,
+              builder: (context, value, child) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      paragraph2,
+                      style: GoogleFonts.roboto(
+                        fontSize: 16,
+                        color: Colors.grey[700],
+                        height: 1.6,
+                      ),
+                    ),
+                    if (value) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'At Custom Ware Clothes, we believe that what you wear should reflect who you are. Our mission is to help individuals and businesses express their unique identity through high-quality customized apparel that stands the test of time.',
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          color: Colors.grey[700],
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'With advanced printing technology, skilled designers, and a commitment to customer satisfaction, we guarantee results that exceed expectations on every order, whether it\'s a single piece or bulk production.',
+                        style: GoogleFonts.roboto(
+                          fontSize: 16,
+                          color: Colors.grey[700],
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 30),
+                    TextButton.icon(
+                      onPressed: () {
+                        showMore.value = !showMore.value;
+                      },
+                      icon: Icon(
+                        value ? Icons.arrow_upward : Icons.arrow_forward,
+                        size: 18,
+                      ),
+                      label: Text(value ? 'Show Less' : 'Learn More'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.red[200],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          paragraph1,
-          style: GoogleFonts.roboto(
-            fontSize: 16,
-            color: Colors.black,
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          paragraph2,
-          style: GoogleFonts.roboto(
-            fontSize: 16,
-            color: Colors.grey[300],
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 30),
-        TextButton.icon(
-          onPressed: () {
-            // Navigate to related page
-          },
-          icon: const Icon(Icons.arrow_forward, size: 18),
-          label: const Text('Learn More'),
-          style: TextButton.styleFrom(foregroundColor: Colors.red[200]),
-        ),
-      ],
+        );
+      },
     );
   }
 }

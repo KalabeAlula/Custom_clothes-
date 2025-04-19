@@ -21,3 +21,41 @@ class ChapaConfig {
   // Set to true to bypass actual API calls during development
   static const bool useMockResponse = false;
 }
+
+class EmailConfig {
+  static const String smtpHostname = 'smtp.gmail.com';
+  static const int smtpPort = 587;
+  static const String smtpUsername = 'kaleab2.0alu@gmail.com';
+  static const String smtpPassword = 'oepd qywd asjc cvap';
+  static const String notificationEmail = 'kaleab2.0alu@gmail.com';
+}
+
+class NodemailerConfig {
+  // IMPORTANT: Choose one of these options based on your environment
+
+  // DEVELOPMENT OPTIONS
+  // Option 1: For local testing on Android Emulator
+  // static const String apiUrl = 'http://10.0.2.2:3000';
+
+  // Option 2: For physical devices on same WiFi
+  // Using EmailJS API base URL without any endpoints - we'll handle endpoints separately
+  static const String apiUrl = 'https://api.emailjs.com/api/v1.0';
+
+  // BACKUP OPTION: Using localhost for development if running Node.js server locally
+  // Uncomment this line if you're running the server on this machine
+  // static const String apiUrl = 'http://localhost:3000';
+
+  // PRODUCTION OPTIONS
+  // Uncomment and update the URL when deploying to production
+  // static const String apiUrl = 'https://your-deployed-server-url.com';
+  // Examples:
+  // static const String apiUrl = 'https://custom-ware-email.onrender.com';
+  // static const String apiUrl = 'https://custom-ware-email.herokuapp.com';
+  // static const String apiUrl = 'https://custom-ware-email.up.railway.app';
+
+  // Endpoint for sending emails
+  static const String sendEmailEndpoint = '/email/send';
+
+  // Get the full URL for sending emails
+  static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
+}

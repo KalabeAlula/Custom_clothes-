@@ -4,15 +4,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class Paymentview {
   final SupabaseClient _supabase = Supabase.instance.client;
 
-  Future<custom.Payment?> getPaymentByOrder(int orderId) async {
+  Future<custom.Payment?> getPaymentByOrder(String orderId) async {
     try {
       final response =
           await _supabase
               .from('payments')
               .select()
               .eq('order_id', orderId)
-              .maybeSingle();
-      return response == null ? null : custom.Payment.fromJson(response);
+              .single();
+      return custom.Payment.fromJson(response);
     } catch (e) {
       print('Error fetching payment for order $orderId: $e');
       return null;

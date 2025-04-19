@@ -1,7 +1,7 @@
 import 'package:custom_ware_clothes/model/orderItem.dart';
 
 class Order {
-  final int id;
+  final String id;
   final String userId;
   final String email;
   final String fullName;
@@ -29,14 +29,16 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
-      id: json['id'] as int,
+      id: json['id'].toString(),
       userId: json['user_id'] as String,
       email: json['email'] as String,
       fullName: json['full_name'] as String,
       items:
-          (json['items'] as List<dynamic>)
-              .map((item) => OrderItem.fromJson(item))
-              .toList(),
+          json['items'] != null
+              ? (json['items'] as List<dynamic>)
+                  .map((item) => OrderItem.fromJson(item))
+                  .toList()
+              : [],
       totalPrice: (json['total_price'] as num).toDouble(),
       status: json['status'] as String,
       paymentStatus: json['payment_status'] as String,
@@ -66,7 +68,7 @@ class Order {
   }
 
   Order copyWith({
-    int? id,
+    String? id,
     String? userId,
     String? email,
     String? fullName,

@@ -245,6 +245,64 @@ class CartDrawer extends StatelessWidget {
                       ],
                     ),
                   ),
+
+                  // Large order payment policy message
+                  Builder(
+                    builder: (context) {
+                      // Calculate total items
+                      final totalItems = cartItems.fold<int>(
+                        0,
+                        (sum, item) => sum + item.quantity,
+                      );
+
+                      // Show message for large orders
+                      if (totalItems > 50) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.amber[900]!.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.amber[300]!),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline,
+                                    color: Colors.amber,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'Large Order Policy',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.amber,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'For orders with more than 50 items, only 50% payment is required at checkout. Remaining balance due on delivery.',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -409,9 +467,20 @@ class _CartDrawerWrapperState extends ConsumerState<CartDrawerWrapper> {
     // Load cart data when component mounts
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_isDisposed) {
+        // Explicitly force a refresh of the cart data
+        ref.invalidate(cartProvider);
         ref.read(cartProvider.notifier).fetchCart();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Refetch cart data when dependencies change (like user state)
+    if (mounted && !_isDisposed) {
+      ref.read(cartProvider.notifier).fetchCart();
+    }
   }
 
   @override

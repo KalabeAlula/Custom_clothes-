@@ -1,0 +1,26 @@
+[build]
+  # Directory with the built web app
+  publish = "build/web"
+  # No build command needed as we'll build locally
+  command = ""
+
+[[redirects]]
+  # Specific redirect for Chapa payment callback
+  from = "/payment/callback"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  # For handling client-side routing properly
+  from = "/*"
+  to = "/index.html"
+  status = 200 
+
+[[headers]]
+  # Define which paths this specific [[headers]] block will cover
+  for = "/*"
+    [headers.values]
+    # Allow Supabase and Chapa API requests
+    Access-Control-Allow-Origin = "*"
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://ugalvkgvvczccdgvxbgp.supabase.co wss://*.supabase.co https://api.chapa.co https://www.gstatic.com https://*.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' https://checkout.chapa.co;" 

@@ -77,7 +77,7 @@ class OrderCreationNotifier extends StateNotifier<OrderCreationState> {
           );
 
           final order = custom.Order(
-            id: 0,
+            id: '0',
             chapaTxRef: '',
             userId: currentUser.id,
             email: currentUser.email ?? '',

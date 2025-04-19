@@ -14,7 +14,7 @@ class CheckoutSuccessPage extends ConsumerStatefulWidget {
   final String txRef;
   final List<CartItem> items;
   final double total;
-  final int? orderId;
+  final String? orderId;
 
   const CheckoutSuccessPage({
     Key? key,
@@ -78,7 +78,7 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
         txRef: widget.txRef,
         logoId: latestLogo.id,
         userId: currentUser.id,
-        orderId: widget.orderId ?? 0,
+        orderId: widget.orderId ?? '0',
       );
 
       setState(() {

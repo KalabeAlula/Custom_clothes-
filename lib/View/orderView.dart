@@ -23,7 +23,7 @@ class Orderview {
     }
   }
 
-  Future<custom.Order?> getOrderById(int orderId) async {
+  Future<custom.Order?> getOrderById(String orderId) async {
     try {
       final response =
           await _supabase
@@ -67,7 +67,7 @@ class Orderview {
               .select()
               .single();
 
-      final orderId = response['id'] as int;
+      final orderId = response['id'].toString();
       await _supabase
           .from('order_items')
           .insert(
@@ -81,7 +81,6 @@ class Orderview {
                     'price': item.price,
                     'quantity': item.quantity,
                     'color': colorToHex(item.color),
-                    'size': item.size, // Include size
                   },
                 )
                 .toList(),
@@ -91,11 +90,12 @@ class Orderview {
           await _supabase
               .from('orders')
               .select('''
-      *,
-      order_items!order_id(*)
+      id, user_id, email, full_name, total_price, status, payment_status, chapa_tx_ref, order_date, shipping_address,
+      order_items(id, order_id, product_id, product_variant_id, name, price, quantity, color)
     ''')
               .eq('id', orderId)
               .single();
+
       return custom.Order.fromJson(fullResponse);
     } catch (e) {
       print('Error creating order: $e');
@@ -123,7 +123,7 @@ class Orderview {
     }
   }
 
-  Future<void> deleteOrder(int orderId) async {
+  Future<void> deleteOrder(String orderId) async {
     try {
       await _supabase.from('orders').delete().eq('id', orderId);
     } catch (e) {

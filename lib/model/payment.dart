@@ -1,7 +1,7 @@
 class Payment {
   final int id;
   final String userId;
-  final int orderId;
+  final String orderId;
   final double amount;
   final String orderNumber;
   final String status;
@@ -25,7 +25,7 @@ class Payment {
     return Payment(
       id: json['id'] as int,
       userId: json['user_id'] as String,
-      orderId: json['order_id'] as int,
+      orderId: json['order_id'].toString(),
       amount: (json['amount'] as num).toDouble(),
       orderNumber: json['order_number'] as String,
       status: json['status'] as String,
@@ -52,7 +52,7 @@ class Payment {
   Payment copyWith({
     int? id,
     String? userId,
-    int? orderId,
+    String? orderId,
     double? amount,
     String? orderNumber,
     String? status,

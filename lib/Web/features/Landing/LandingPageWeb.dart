@@ -5,9 +5,12 @@ import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/landing/promo_section.dart';
 import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart';
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
+import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final List<ExampleData> _exampleData = [
   ExampleData(
@@ -82,7 +85,53 @@ class _TabsWebState extends State<TabsWeb> {
         child: InkWell(
           onTap: () {
             if (mounted) {
-              Navigator.pushNamed(context, widget.route);
+              // Use rootNavigator to ensure we're using the top-level navigator
+              switch (widget.title) {
+                case "Login":
+                  print('Login TabsWeb - using MaterialPageRoute');
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                  );
+                  break;
+                case "Sign Up":
+                  print('Sign Up TabsWeb - using MaterialPageRoute');
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (context) => const RegistrationPage(),
+                    ),
+                  );
+                  break;
+                case "Products":
+                  print('Products TabsWeb - using root navigator to /Products');
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/Products');
+                  break;
+                case "Contacts":
+                  print('Contacts TabsWeb - using root navigator to /contacts');
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/contacts');
+                  break;
+                case "About":
+                  print('About TabsWeb - using root navigator to /about');
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/about');
+                  break;
+                case "Home":
+                  print('Home TabsWeb - using root navigator to /');
+                  Navigator.of(context, rootNavigator: true).pushNamed('/');
+                  break;
+                default:
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed(widget.route);
+              }
             }
           },
           child: Padding(
@@ -195,16 +244,6 @@ class _LandingPageWebState extends State<LandingPageWeb>
                           fontSize: 18,
                         ),
                       ),
-                      const Spacer(),
-                      if (MediaQuery.of(context).size.width > 600) ...[
-                        TabsWeb("Home", route: '/'),
-                        const SizedBox(width: 16),
-                        TabsWeb("Products", route: '/Products'),
-                        const SizedBox(width: 16),
-                        TabsWeb("Contacts", route: '/contacts'),
-                        const SizedBox(width: 16),
-                        TabsWeb("About", route: '/about'),
-                      ],
                     ],
                   ),
                 ),
@@ -281,7 +320,11 @@ class _LandingPageWebState extends State<LandingPageWeb>
                               ElevatedButton(
                                 onPressed: () {
                                   if (mounted && context.mounted) {
-                                    Navigator.pushNamed(context, '/Products');
+                                    print("Explore Products button pressed");
+                                    Navigator.of(
+                                      context,
+                                      rootNavigator: true,
+                                    ).pushNamed('/Products');
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(

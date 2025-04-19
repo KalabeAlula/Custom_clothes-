@@ -3,6 +3,62 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Reviewview {
   final SupabaseClient _supabase = Supabase.instance.client;
+
+  // Add a function to check if user has purchased the product
+  Future<bool> hasUserPurchasedProduct(String userId, int productId) async {
+    try {
+      // First get all orders for this user
+      final userOrders = await _supabase
+          .from('orders')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('status', 'completed');
+
+      if (userOrders.isEmpty) {
+        return false;
+      }
+
+      // Get order IDs
+      final orderIds =
+          (userOrders as List<dynamic>)
+              .map((order) => order['id'] as int)
+              .toList();
+
+      // Check if any order_items contain the product
+      final orderItems = await _supabase
+          .from('order_items')
+          .select()
+          .eq('product_id', productId)
+          .inFilter('order_id', orderIds);
+
+      // If we found any order items, the user has purchased this product
+      return orderItems.isNotEmpty;
+    } catch (e) {
+      print('Error checking purchase history: $e');
+      return false;
+    }
+  }
+
+  Future<List<custom.Review>> getTopReviews({int limit = 10}) async {
+    try {
+      // Get reviews with rating of 4 or 5, ordered by rating and helpful votes
+      final response = await _supabase
+          .from('reviews')
+          .select()
+          .gte('rating', 4) // Only get reviews with rating 4 or 5
+          .order('rating', ascending: false)
+          .order('helpful_votes', ascending: false)
+          .limit(limit);
+
+      return (response as List<dynamic>)
+          .map((r) => custom.Review.fromJson(r as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      print('Error fetching top reviews: $e');
+      return [];
+    }
+  }
+
   Future<List<custom.Review>> getProductReviews(int productId) async {
     try {
       final response = await _supabase
