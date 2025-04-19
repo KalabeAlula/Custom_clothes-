@@ -10,6 +10,7 @@ import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
+import 'package:custom_ware_clothes/widgets/products/product_reviews.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -52,12 +53,16 @@ class _CustomizableProductPageState
   Timer? _debounceTimer;
 
   late ScrollController _scrollController;
+  late ScrollController _leftPanelController;
+  late ScrollController _rightPanelController;
   bool _isScrolled = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _leftPanelController = ScrollController();
+    _rightPanelController = ScrollController();
     _scrollController.addListener(_onScroll);
 
     // Schedule a microtask to invalidate the product provider after the first frame
@@ -103,6 +108,8 @@ class _CustomizableProductPageState
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _leftPanelController.dispose();
+    _rightPanelController.dispose();
     super.dispose();
   }
 
@@ -270,6 +277,70 @@ class _CustomizableProductPageState
     }
   }
 
+  // Insert this function for handling insufficient stock errors
+  void _showInsufficientStockDialog(Map<String, dynamic> errorInfo) {
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              'Insufficient Stock',
+              style: TextStyle(
+                color: Colors.red[200],
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sorry, we don\'t have enough stock to fulfill your request.',
+                  style: const TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Available: ${errorInfo['availableStock']}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                Text(
+                  'Requested: ${errorInfo['requestedQuantity']}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Would you like us to notify you when more stock becomes available?',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Maybe Later'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  // Redirect to contact page
+                  Navigator.pushNamed(context, '/contact');
+                },
+                child: const Text('Contact Us'),
+                style: TextButton.styleFrom(foregroundColor: Colors.red[200]),
+              ),
+            ],
+            backgroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Colors.red[200]!, width: 2),
+            ),
+          ),
+    );
+  }
+
+  // Update the addToCart method to handle insufficient stock errors
   Future<void> _addToCart(List<custom.Product> products) async {
     // Watch the auth state provider to get real-time updates
     final authState = ref.watch(authStateProvider);
@@ -327,70 +398,184 @@ class _CustomizableProductPageState
               return;
             }
 
+            // Calculate total quantity to check if it exceeds 50
+            int totalQuantity = 0;
             for (final productId in _quantities.keys) {
-              final product = products.firstWhere(
-                (p) => p.id.toString() == productId,
-              );
               final variants = _quantities[productId]!;
               for (final variantKey in variants.keys) {
-                final quantity = variants[variantKey]!;
-                if (quantity > 0) {
+                totalQuantity += variants[variantKey]!;
+              }
+            }
+
+            try {
+              // Add one variant at a time for better error handling
+              bool hasStockError = false;
+              Map<String, dynamic>? lastStockError;
+
+              for (final productId in _quantities.keys) {
+                final product = products.firstWhere(
+                  (p) => p.id.toString() == productId,
+                );
+                final variants = _quantities[productId]!;
+
+                for (final variantKey in variants.keys) {
+                  final quantity = variants[variantKey]!;
+                  if (quantity <= 0) continue;
+
+                  // Extract color and size from variant key
                   final parts = variantKey.split('-');
+                  if (parts.length != 2) continue;
+
                   final colorHex = parts[0];
                   final size = parts[1];
 
-                  // Handle the case where colorHex is a color name rather than a hex code
-                  Color color;
+                  // Fetch the product variants to find the one that matches our color and size
                   try {
-                    // Try to parse as hex code
-                    color = Color(
-                      int.parse(colorHex.replaceFirst('#', '0xFF')),
+                    // Get the product variant view model
+                    final productVariantViewModel = ref.read(
+                      viewModel.productVariantViewModelProvider,
                     );
+
+                    // Get variants for this product
+                    final productVariants = await productVariantViewModel
+                        .getProductVariants(product.id);
+
+                    // Find the variant that matches our color and size
+                    final matchingVariant = productVariants.firstWhere(
+                      (variant) {
+                        final variantColorHex =
+                            '#${variant.color.value.toRadixString(16).substring(2)}';
+                        return variantColorHex == colorHex &&
+                            variant.size == size;
+                      },
+                      orElse:
+                          () =>
+                              throw Exception(
+                                'Variant not found for color $colorHex and size $size',
+                              ),
+                    );
+
+                    final variantId = matchingVariant.id;
+
+                    try {
+                      final errorInfo = await ref
+                          .read(cartProvider.notifier)
+                          .addToCart(product.id, variantId, quantity, null);
+
+                      if (errorInfo != null &&
+                          errorInfo['error'] == 'insufficient_stock') {
+                        hasStockError = true;
+                        lastStockError = errorInfo;
+                        // Don't break, try to add the other items that have sufficient stock
+                      }
+                    } catch (e) {
+                      print('Error adding variant $variantId to cart: $e');
+                      // Continue to add other items
+                    }
                   } catch (e) {
-                    // If parsing fails, use a default color (black) or find the color from a predefined map
                     print(
-                      'Failed to parse color: $colorHex, using default color',
+                      'Error finding variant for color $colorHex and size $size: $e',
                     );
-                    color = Colors.black;
-                  }
-
-                  final variantId =
-                      await productVariantViewModel.getProductVariantId(
-                        product.id,
-                        color,
-                        size,
-                      ) ??
-                      await (await productVariantViewModel.createProductVariant(
-                        ProductVariant(
-                          id: 0,
-                          productId: product.id,
-                          color: color,
-                          size: size,
-                          stockQuantity: 100,
-                          createdAt: DateTime.now(),
-                          updatedAt: DateTime.now(),
-                        ),
-                      ))?.id;
-
-                  if (variantId != null) {
-                    await cartViewModel.addToCart(
-                      currentUser.id,
-                      product.id,
-                      variantId,
-                      quantity,
-                      product.price,
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error finding variant: $e')),
                     );
                   }
                 }
               }
+
+              // Show insufficient stock dialog if needed
+              if (hasStockError && lastStockError != null) {
+                _showInsufficientStockDialog(lastStockError);
+              }
+
+              // Rest of the existing code...
+            } catch (e) {
+              print('Error in customizable add to cart: $e');
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error adding to cart: $e')),
+              );
             }
 
-            // Update the cart provider to refresh the UI
-            ref.read(cartProvider.notifier).fetchCart();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                // Force UI update by invalidating provider
+                ref.invalidate(cartProvider);
+                // Fetch updated cart state
+                ref.read(cartProvider.notifier).fetchCart();
+              }
+            });
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Added to cart successfully')),
-            );
+            // Show 50% payment notification if total quantity is over 50
+            if (totalQuantity > 50) {
+              showDialog(
+                context: context,
+                builder:
+                    (context) => AlertDialog(
+                      title: Text(
+                        'Bulk Order Payment Plan',
+                        style: TextStyle(
+                          color: Colors.red[200],
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'For orders over 50 items, you only need to pay 50% upfront.',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'The remaining 50% will be due after delivery.',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'This payment plan will be automatically applied at checkout.',
+                            style: TextStyle(
+                              color: Colors.grey[400],
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Got it'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            Navigator.pushNamed(context, '/cart');
+                          },
+                          child: const Text('Go to Cart'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red[200],
+                          ),
+                        ),
+                      ],
+                      backgroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: Colors.red[200]!, width: 2),
+                      ),
+                    ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Added to cart successfully')),
+              );
+            }
+
             setState(() {
               _quantities.clear();
               _selectedColors.clear();
@@ -424,7 +609,11 @@ class _CustomizableProductPageState
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.white,
-      endDrawer: const CartDrawer(),
+      endDrawer: authState.when(
+        data: (user) => user != null ? const CartDrawer() : null,
+        loading: () => null,
+        error: (_, __) => null,
+      ),
       body: NestedScrollView(
         controller: _scrollController,
         headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
@@ -526,13 +715,14 @@ class _CustomizableProductPageState
                             const SizedBox(height: 30),
                             ElevatedButton(
                               onPressed: () {
-                                final scrollController =
-                                    PrimaryScrollController.of(context);
-                                scrollController?.animateTo(
-                                  halfScreenHeight,
-                                  duration: const Duration(milliseconds: 500),
-                                  curve: Curves.easeInOut,
-                                );
+                                // Use the existing _scrollController instead of PrimaryScrollController
+                                if (_scrollController.hasClients) {
+                                  _scrollController.animateTo(
+                                    halfScreenHeight,
+                                    duration: const Duration(milliseconds: 500),
+                                    curve: Curves.easeInOut,
+                                  );
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 foregroundColor: Colors.white,
@@ -608,6 +798,7 @@ class _CustomizableProductPageState
                       width: 300,
                       padding: const EdgeInsets.all(16),
                       child: SingleChildScrollView(
+                        controller: _leftPanelController,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -642,6 +833,7 @@ class _CustomizableProductPageState
                     ),
                     Expanded(
                       child: SingleChildScrollView(
+                        controller: _rightPanelController,
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -741,6 +933,18 @@ class _CustomizableProductPageState
                                 text: 'Add to Cart',
                                 onTap: () => _addToCart(products),
                               ),
+                              const SizedBox(height: 40),
+                              // Add product reviews
+                              for (final product in products
+                                  .where(
+                                    (p) => _selectedCategories.contains(
+                                      p.category,
+                                    ),
+                                  )
+                                  .take(
+                                    1,
+                                  )) // Show reviews for the first product in the selected category
+                                ProductReviews(productId: product.id),
                               const SizedBox(height: 40),
                             ],
                           ),

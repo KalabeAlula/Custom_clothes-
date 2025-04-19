@@ -129,7 +129,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             },
                             onFieldSubmitted: (_) => _attemptLogin(),
                           ),
-                          const SizedBox(height: 10),
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
@@ -147,6 +146,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 'Forgot Password?',
                                 style: GoogleFonts.roboto(
                                   color: Colors.red[200],
+                                  fontSize: 14,
                                 ),
                               ),
                             ),

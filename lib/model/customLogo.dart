@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CustomLogo {
   final String id;
   final String userId;
-  final int? orderId;
+  final String? orderId;
   final String fileName;
   final String publicUrl;
   final bool isPaid;
@@ -31,7 +31,7 @@ class CustomLogo {
     return CustomLogo(
       id: json['id'] as String,
       userId: json['user_id'] as String,
-      orderId: json['order_id'] as int?,
+      orderId: json['order_id'] != null ? json['order_id'].toString() : null,
       fileName: json['file_name'] as String,
       publicUrl: json['public_url'] as String,
       isPaid: json['is_paid'] as bool,
@@ -62,7 +62,7 @@ class CustomLogo {
   CustomLogo copyWith({
     String? id,
     String? userId,
-    int? orderId,
+    String? orderId,
     String? fileName,
     String? publicUrl,
     bool? isPaid,

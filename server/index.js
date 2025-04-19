@@ -1,0 +1,543 @@
+const express = require('express');
+const bodyParser = require('body-parser');
+const nodemailer = require('nodemailer');
+const cors = require('cors');
+require('dotenv').config();
+
+// New imports for rate limiting and security
+const rateLimit = require('express-rate-limit');
+const helmet = require('helmet');
+const xss = require('xss-clean');
+const hpp = require('hpp');
+const sanitizeHtml = require('sanitize-html');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Security middleware
+app.use(helmet()); // Set security HTTP headers
+app.use(xss()); // Prevent XSS attacks
+app.use(hpp()); // Prevent HTTP Parameter Pollution
+
+// Define rate limiters
+const globalLimiter = rateLimit({
+  windowMs: parseInt(process.env.GLOBAL_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
+  max: parseInt(process.env.GLOBAL_RATE_LIMIT_MAX) || 100, // Limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again after 15 minutes'
+});
+
+const contactFormLimiter = rateLimit({
+  windowMs: parseInt(process.env.CONTACT_RATE_LIMIT_WINDOW_MS) || 60 * 60 * 1000, // 1 hour
+  max: parseInt(process.env.CONTACT_RATE_LIMIT_MAX) || 5, // Limit each IP to 5 contact form submissions per hour
+  message: 'Too many contact form submissions from this IP, please try again after an hour'
+});
+
+// Apply global rate limiting to all requests
+app.use(globalLimiter);
+
+// Middleware
+// In production, replace this with specific CORS configuration
+// Example: app.use(cors({ origin: 'https://your-app-domain.com', methods: ['POST', 'GET'] }));
+app.use(cors());
+app.use(bodyParser.json({ limit: '1mb' }));
+
+// Basic request logging for production debugging
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  next();
+});
+
+// Store last submission time per IP for additional rate limiting
+const lastSubmissionTimes = new Map();
+
+// Helper function to sanitize input
+function sanitizeInput(input) {
+  if (typeof input !== 'string') return '';
+  // Basic sanitization using sanitize-html
+  return sanitizeHtml(input, {
+    allowedTags: [], // No HTML tags allowed
+    allowedAttributes: {}, // No attributes allowed
+    disallowedTagsMode: 'recursiveEscape' // Escape any tags
+  });
+}
+
+// Email sending endpoint - Apply contact form rate limiter
+app.post('/send-email', contactFormLimiter, async (req, res) => {
+  try {
+    const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    
+    // Check if this IP has submitted recently (custom time-based throttling)
+    const lastSubmission = lastSubmissionTimes.get(clientIp);
+    const now = Date.now();
+    const cooldownMs = parseInt(process.env.CONTACT_COOLDOWN_MS) || 60000; // 1 minute cooldown
+    
+    if (lastSubmission && (now - lastSubmission < cooldownMs)) {
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${Math.ceil(cooldownMs/1000)} seconds before sending another message`
+      });
+    }
+    
+    // Update last submission time
+    lastSubmissionTimes.set(clientIp, now);
+    
+    // Clean old entries from the Map every hour
+    if (lastSubmissionTimes.size > 1000) { // Prevent memory leaks
+      const oneHourAgo = now - 3600000;
+      for (const [ip, time] of lastSubmissionTimes.entries()) {
+        if (time < oneHourAgo) {
+          lastSubmissionTimes.delete(ip);
+        }
+      }
+    }
+    
+    console.log('Received email request from IP:', clientIp);
+    
+    // Sanitize inputs
+    const name = sanitizeInput(req.body.name);
+    const email = sanitizeInput(req.body.email);
+    const subject = sanitizeInput(req.body.subject);
+    const message = sanitizeInput(req.body.message);
+    const toEmail = req.body.toEmail ? sanitizeInput(req.body.toEmail) : null;
+    const fromName = req.body.fromName ? sanitizeInput(req.body.fromName) : null;
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid email format'
+      });
+    }
+    
+    if (!name || !email || !subject || !message) {
+      console.log('Missing required fields in request');
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Missing required fields' 
+      });
+    }
+    
+    // Maximum length validation to prevent abuse
+    if (name.length > 100 || email.length > 100 || subject.length > 200 || message.length > 3000) {
+      return res.status(400).json({
+        success: false,
+        message: 'One or more fields exceed maximum allowed length'
+      });
+    }
+
+    // Use SMTP config from request if provided, otherwise fall back to env variables
+    const transportConfig = req.body.smtpConfig || {
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
+    };
+
+    console.log('Using SMTP config:', {
+      host: transportConfig.host,
+      port: transportConfig.port,
+      secure: transportConfig.secure,
+      // Don't log auth credentials
+      auth: transportConfig.auth ? { user: transportConfig.auth.user, pass: '***' } : null
+    });
+
+    // Create transporter with provided or fallback config
+    const transporter = nodemailer.createTransport(transportConfig);
+
+    // Verify transporter configuration before sending
+    try {
+      await transporter.verify();
+      console.log('SMTP connection verified successfully');
+    } catch (error) {
+      console.error('SMTP verification failed:', error.message);
+      return res.status(500).json({ 
+        success: false, 
+        message: 'SMTP server connection failed', 
+        error: error.message 
+      });
+    }
+
+    // Configure email options
+    const mailOptions = {
+      from: `"${fromName || 'Custom Ware Clothes'}" <${transportConfig.auth.user}>`,
+      to: toEmail || process.env.ADMIN_EMAIL,
+      subject: `Contact Form: ${subject}`,
+      html: `
+        <h2>New Contact Form Submission</h2>
+        <p><strong>From:</strong> ${name} (${email})</p>
+        <p><strong>Subject:</strong> ${subject}</p>
+        <p><strong>Message:</strong></p>
+        <div style="padding: 15px; border-left: 4px solid #ccc; margin: 10px 0;">
+          ${message.replace(/\n/g, '<br>')}
+        </div>
+        <p>This email was sent from the Custom Ware Clothes contact form.</p>
+        <p><small>Sent from IP: ${clientIp}</small></p>
+      `,
+      replyTo: email,
+    };
+    
+    console.log('Sending email to:', mailOptions.to);
+    
+    // Send email
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Email sent successfully:', info.messageId);
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Email sent successfully',
+      messageId: info.messageId
+    });
+  } catch (error) {
+    console.error('Error sending email:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to send email',
+      error: error.message
+    });
+  }
+});
+
+// Purchase notification endpoint
+app.post('/send-purchase-notification', async (req, res) => {
+  try {
+    console.log('Received purchase notification request');
+    
+    const { 
+      customerInfo, 
+      orderDetails, 
+      paymentInfo, 
+      uploadedLogo,
+      adminEmail
+    } = req.body;
+    
+    if (!customerInfo || !orderDetails || !paymentInfo) {
+      console.log('Missing required purchase information');
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Missing required purchase information' 
+      });
+    }
+
+    // Use SMTP config from env variables
+    const transportConfig = {
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
+    };
+
+    console.log('Using SMTP config for purchase notification');
+
+    // Create transporter
+    const transporter = nodemailer.createTransport(transportConfig);
+
+    // Verify transporter configuration
+    try {
+      await transporter.verify();
+      console.log('SMTP connection verified for purchase notification');
+    } catch (error) {
+      console.error('SMTP verification failed:', error.message);
+      return res.status(500).json({ 
+        success: false, 
+        message: 'SMTP server connection failed', 
+        error: error.message 
+      });
+    }
+
+    // Generate order details HTML
+    const orderItemsHtml = orderDetails.items.map(item => `
+      <tr>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.name}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.quantity}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.size || 'N/A'}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.color || 'N/A'}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.unitPrice}</td>
+        <td style="padding: 8px; border: 1px solid #ddd;">${item.totalPrice}</td>
+      </tr>
+    `).join('');
+
+    // Format logo info if available
+    let logoHtml = '<p>No logo was uploaded for this order.</p>';
+    if (uploadedLogo && uploadedLogo.url) {
+      logoHtml = `
+        <h3>Uploaded Logo</h3>
+        <p><strong>File name:</strong> ${uploadedLogo.fileName || 'N/A'}</p>
+        <p><strong>File type:</strong> ${uploadedLogo.fileType || 'N/A'}</p>
+        <p><strong>Logo URL:</strong> <a href="${uploadedLogo.url}">${uploadedLogo.url}</a></p>
+        <p><img src="${uploadedLogo.url}" alt="Customer Logo" style="max-width: 300px; max-height: 200px; border: 1px solid #ddd; padding: 5px;"></p>
+      `;
+    }
+
+    // Configure email options
+    const mailOptions = {
+      from: `"Custom Ware Clothes Orders" <${transportConfig.auth.user}>`,
+      to: adminEmail || process.env.ADMIN_EMAIL,
+      subject: `New Order #${orderDetails.orderId} - ${customerInfo.fullName}`,
+      html: `
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+            h1 { color: #e91e63; border-bottom: 2px solid #f8bbd0; padding-bottom: 10px; }
+            h2 { color: #333; margin-top: 20px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+            table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+            th { background-color: #f8bbd0; color: #333; font-weight: bold; text-align: left; padding: 10px; border: 1px solid #ddd; }
+            td { padding: 8px; border: 1px solid #ddd; }
+            .total-row { font-weight: bold; background-color: #f9f9f9; }
+            .section { margin-bottom: 25px; background: #fff; padding: 15px; border: 1px solid #eee; border-radius: 5px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>New Order Notification</h1>
+            
+            <div class="section">
+              <h2>Order Information</h2>
+              <p><strong>Order ID:</strong> ${orderDetails.orderId}</p>
+              <p><strong>Order Date:</strong> ${orderDetails.orderDate}</p>
+              <p><strong>Total Amount:</strong> ${orderDetails.currency} ${orderDetails.totalAmount}</p>
+              <p><strong>Shipping Method:</strong> ${orderDetails.shippingMethod || 'N/A'}</p>
+            </div>
+            
+            <div class="section">
+              <h2>Customer Information</h2>
+              <p><strong>Full Name:</strong> ${customerInfo.fullName}</p>
+              <p><strong>Email:</strong> ${customerInfo.email}</p>
+              <p><strong>Phone:</strong> ${customerInfo.phone || 'N/A'}</p>
+              <p><strong>Address:</strong> ${customerInfo.address}</p>
+              <p><strong>City:</strong> ${customerInfo.city}</p>
+              <p><strong>State/Province:</strong> ${customerInfo.state || 'N/A'}</p>
+              <p><strong>Postal Code:</strong> ${customerInfo.postalCode}</p>
+              <p><strong>Country:</strong> ${customerInfo.country}</p>
+              <p><strong>Additional Notes:</strong> ${customerInfo.notes || 'None'}</p>
+            </div>
+            
+            <div class="section">
+              <h2>Order Details</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Size</th>
+                    <th>Color</th>
+                    <th>Unit Price</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${orderItemsHtml}
+                  <tr class="total-row">
+                    <td colspan="5" style="text-align: right; font-weight: bold;">Subtotal:</td>
+                    <td>${orderDetails.currency} ${orderDetails.subtotal}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="5" style="text-align: right;">Shipping:</td>
+                    <td>${orderDetails.currency} ${orderDetails.shippingCost}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="5" style="text-align: right;">Tax:</td>
+                    <td>${orderDetails.currency} ${orderDetails.tax}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td colspan="5" style="text-align: right; font-weight: bold;">Total:</td>
+                    <td>${orderDetails.currency} ${orderDetails.totalAmount}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="section">
+              <h2>Logo Information</h2>
+              ${logoHtml}
+            </div>
+            
+            <div class="section">
+              <h2>Payment Information</h2>
+              <p><strong>Payment Method:</strong> ${paymentInfo.method}</p>
+              <p><strong>Transaction ID:</strong> ${paymentInfo.transactionId}</p>
+              <p><strong>Payment Status:</strong> ${paymentInfo.status}</p>
+              <p><strong>Payment Date:</strong> ${paymentInfo.date}</p>
+            </div>
+            
+            <p style="font-size: 12px; color: #999; text-align: center; margin-top: 30px;">
+              This is an automated notification from Custom Ware Clothes. Please do not reply to this email.
+            </p>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+    
+    console.log('Sending purchase notification email to:', mailOptions.to);
+    
+    // Send email
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Purchase notification email sent successfully:', info.messageId);
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Purchase notification email sent successfully',
+      messageId: info.messageId
+    });
+  } catch (error) {
+    console.error('Error sending purchase notification email:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to send purchase notification email',
+      error: error.message
+    });
+  }
+});
+
+// Test endpoint for purchase notification (only for demonstration/debugging)
+app.get('/test-purchase-notification', async (req, res) => {
+  try {
+    console.log('Received test purchase notification request');
+    
+    // Generate sample data
+    const customerInfo = {
+      fullName: 'Test Customer',
+      email: 'test@example.com',
+      phone: '+1234567890',
+      address: '123 Test Street',
+      city: 'Test City',
+      state: 'Test State',
+      postalCode: '12345',
+      country: 'Test Country',
+      notes: 'This is a test order.',
+    };
+    
+    const orderDetails = {
+      orderId: `ORD-TEST-${Date.now()}`,
+      orderDate: new Date().toISOString(),
+      currency: 'ETB',
+      subtotal: 1200.00,
+      shippingCost: 50.00,
+      tax: 0.00,
+      totalAmount: 1250.00,
+      shippingMethod: 'Standard Delivery',
+      items: [
+        {
+          name: 'Custom T-Shirt',
+          quantity: 2,
+          size: 'L',
+          color: 'Blue',
+          unitPrice: 300.00,
+          totalPrice: 600.00,
+        },
+        {
+          name: 'Custom Cap',
+          quantity: 1,
+          size: 'One Size',
+          color: 'Black',
+          unitPrice: 200.00,
+          totalPrice: 200.00,
+        },
+        {
+          name: 'Custom Hoodie',
+          quantity: 1,
+          size: 'XL',
+          color: 'Gray',
+          unitPrice: 400.00,
+          totalPrice: 400.00,
+        },
+      ],
+    };
+    
+    const paymentInfo = {
+      method: 'Chapa',
+      transactionId: `TXN-TEST-${Date.now()}`,
+      status: 'Completed',
+      date: new Date().toISOString(),
+    };
+    
+    const uploadedLogo = {
+      fileName: 'test_logo.png',
+      fileType: 'image/png',
+      url: 'https://via.placeholder.com/300x200?text=Test+Logo',
+    };
+    
+    // Create a test request object for the purchase notification endpoint
+    const testReq = {
+      body: {
+        customerInfo,
+        orderDetails,
+        paymentInfo,
+        uploadedLogo,
+        adminEmail: process.env.ADMIN_EMAIL,
+      }
+    };
+    
+    // Create a fake response object to capture the result
+    const testRes = {
+      status: (code) => ({
+        json: (data) => {
+          res.status(code).json({
+            test: 'Purchase notification test',
+            result: data,
+          });
+        }
+      })
+    };
+    
+    // Call the purchase notification endpoint handler directly
+    await app._router.stack
+      .find(layer => layer.route && layer.route.path === '/send-purchase-notification')
+      .handle(testReq, testRes);
+      
+  } catch (error) {
+    console.error('Error in test purchase notification:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Test purchase notification failed',
+      error: error.message
+    });
+  }
+});
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ 
+    status: 'up',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Root path for when people access the base URL
+app.get('/', (req, res) => {
+  res.status(200).send('Custom Ware Clothes Email Server is running. Use /health to check server status.');
+});
+
+// Error handling for unmatched routes
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: 'Route not found' });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ success: false, message: 'Internal server error' });
+});
+
+// Start server
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Email server running on port ${PORT}`);
+  console.log(`Health check: http://localhost:${PORT}/health`);
+});
+
+// Handle graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM signal received: closing HTTP server');
+  server.close(() => {
+    console.log('HTTP server closed');
+  });
+}); 

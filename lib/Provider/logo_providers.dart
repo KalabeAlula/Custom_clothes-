@@ -27,7 +27,7 @@ final userLogosProvider = FutureProvider.family<List<CustomLogo>, String>((
 });
 
 // Provider for getting a logo for a specific order
-final orderLogoProvider = FutureProvider.family<CustomLogo?, int>((
+final orderLogoProvider = FutureProvider.family<CustomLogo?, String>((
   ref,
   orderId,
 ) async {

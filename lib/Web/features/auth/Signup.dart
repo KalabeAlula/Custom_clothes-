@@ -210,8 +210,8 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         if (value == null || value.isEmpty) {
           return 'Please enter your phone number';
         }
-        if (!RegExp(r'^\+?[1-9]\d{1,14}$').hasMatch(value)) {
-          return 'Please enter a valid phone number';
+        if (!RegExp(r'^(\+251[0-9]{9}|09[0-9]{8})$').hasMatch(value)) {
+          return 'Please enter a valid Ethiopian phone number (+251xxxxxxxxx or 09xxxxxxxx)';
         }
         return null;
       },
@@ -254,8 +254,17 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         if (value == null || value.isEmpty) {
           return 'Please enter your password';
         }
-        if (value.length < 6) {
-          return 'Password must be at least 6 characters';
+        if (value.length < 8) {
+          return 'Password must be at least 8 characters';
+        }
+        if (!RegExp(r'[A-Z]').hasMatch(value)) {
+          return 'Password must contain at least one uppercase letter';
+        }
+        if (!RegExp(r'[0-9]').hasMatch(value)) {
+          return 'Password must contain at least one number';
+        }
+        if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value)) {
+          return 'Password must contain at least one special character';
         }
         return null;
       },

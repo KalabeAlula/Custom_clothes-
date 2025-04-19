@@ -27,8 +27,11 @@ class _HorizontalWheelScrollState extends State<HorizontalWheelScroll> {
     super.initState();
     _scrollController = FixedExtentScrollController();
     if (mounted) {
-      // Optional: Animate to initial position if desired
-      // _scrollController.animateToItem(0, duration: Duration(milliseconds: 300), curve: Curves.easeInOut);
+      // Start from the middle card
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final middleIndex = (widget.items.length - 1) ~/ 2;
+        _scrollController.jumpToItem(middleIndex);
+      });
     }
   }
 

@@ -1,2 +1,11 @@
-*
-!build/web/** 
+.git
+.dart_tool
+.github
+.idea
+.vscode
+android
+ios
+linux
+macos
+test
+windows 

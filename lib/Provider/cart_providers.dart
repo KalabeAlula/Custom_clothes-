@@ -18,30 +18,62 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
       state = [];
       return;
     }
-    final cartViewModel = ref.read(cartViewModelProvider);
-    final cartItems = await cartViewModel.getUserCartItems(user.id);
-    state = cartItems;
+
+    try {
+      final cartViewModel = ref.read(cartViewModelProvider);
+      final cartItems = await cartViewModel.getUserCartItems(user.id);
+
+      // Print debug info
+      print('Fetched ${cartItems.length} cart items for user ${user.id}');
+      for (var item in cartItems) {
+        print(
+          'Cart item: ${item.id} - ${item.product.name} - ${item.quantity}',
+        );
+      }
+
+      // Update the state with the fetched items
+      state = List.from(cartItems);
+    } catch (e) {
+      print('Error fetching cart: $e');
+      // Don't modify state on error to prevent clearing existing items
+    }
   }
 
-  Future<void> addToCart(
+  Future<Map<String, dynamic>?> addToCart(
     int productId,
     int variantId,
     int quantity,
     double? customPrice,
   ) async {
-    final userAsync = ref.read(currentUserProvider);
-    final user = userAsync.value;
-    if (user == null) throw Exception('User not authenticated');
-    final cartViewModel = ref.read(cartViewModelProvider);
-    final newItem = await cartViewModel.addToCart(
-      user.id,
-      productId,
-      variantId,
-      quantity,
-      customPrice,
-    );
-    if (newItem != null) {
-      state = [...state, newItem];
+    try {
+      final userAsync = ref.read(currentUserProvider);
+      final user = userAsync.value;
+      if (user == null) throw Exception('User not authenticated');
+
+      final cartViewModel = ref.read(cartViewModelProvider);
+      final newItem = await cartViewModel.addToCart(
+        user.id,
+        productId,
+        variantId,
+        quantity,
+        customPrice,
+      );
+
+      if (newItem != null) {
+        state = [...state, newItem];
+      }
+
+      return null; // Success - no error
+    } catch (e) {
+      print('Error in CartNotifier.addToCart: $e');
+
+      // Check if this is an insufficient stock error
+      if (e is Map<String, dynamic> && e['error'] == 'insufficient_stock') {
+        return e; // Return the error info to be handled by the UI
+      }
+
+      // For other errors, rethrow them
+      rethrow;
     }
   }
 

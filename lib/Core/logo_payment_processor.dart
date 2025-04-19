@@ -25,7 +25,7 @@ class LogoPaymentProcessor {
     required String txRef,
     required String logoId,
     required String userId,
-    required int orderId,
+    required String orderId,
   }) async {
     try {
       // 1. Verify payment status with Chapa

@@ -41,7 +41,7 @@ class LogoStorageService {
   Future<String> finalizeLogo(
     String tempFileName,
     String userId,
-    int orderId,
+    String orderId,
   ) async {
     try {
       // Download the temporary file

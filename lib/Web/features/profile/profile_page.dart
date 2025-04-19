@@ -1,6 +1,7 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/Web/features/profile/change_password_widget.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,175 +102,194 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Left side - User info
+                              // Left side - User info and security
                               Expanded(
                                 flex: 3,
-                                child: Card(
-                                  color: Colors.grey[200],
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(24.0),
-                                    child: Form(
-                                      key: _formKey,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
+                                child: Column(
+                                  children: [
+                                    // Personal Information Card
+                                    Card(
+                                      color: Colors.grey[200],
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24.0),
+                                        child: Form(
+                                          key: _formKey,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                'Personal Information',
-                                                style: GoogleFonts.oswald(
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.black,
-                                                ),
-                                              ),
-                                              IconButton(
-                                                icon: Icon(
-                                                  _isEditing
-                                                      ? Icons.save
-                                                      : Icons.edit,
-                                                  color: Colors.red[200],
-                                                ),
-                                                onPressed: () {
-                                                  if (_isEditing) {
-                                                    if (_formKey.currentState!
-                                                        .validate()) {
-                                                      _saveProfile(
-                                                        userProfile.id,
-                                                      );
-                                                    }
-                                                  } else {
-                                                    setState(() {
-                                                      _isEditing = true;
-                                                    });
-                                                  }
-                                                },
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 24),
-                                          // Name field
-                                          _buildTextField(
-                                            label: 'Full Name',
-                                            controller: _nameController,
-                                            enabled: _isEditing,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Please enter your name';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                          const SizedBox(height: 16),
-                                          // Email field
-                                          _buildTextField(
-                                            label: 'Email',
-                                            controller: _emailController,
-                                            enabled:
-                                                false, // Email can't be changed
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Please enter your email';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                          const SizedBox(height: 16),
-                                          // Phone field
-                                          _buildTextField(
-                                            label: 'Phone',
-                                            controller: _phoneController,
-                                            enabled: _isEditing,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Please enter your phone number';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                          const SizedBox(height: 16),
-                                          // Address field
-                                          _buildTextField(
-                                            label: 'Address',
-                                            controller: _addressController,
-                                            enabled: _isEditing,
-                                            maxLines: 3,
-                                            validator: (value) {
-                                              if (value == null ||
-                                                  value.isEmpty) {
-                                                return 'Please enter your address';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                          const SizedBox(height: 24),
-                                          if (_isEditing)
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.end,
-                                              children: [
-                                                TextButton(
-                                                  onPressed: () {
-                                                    setState(() {
-                                                      _isEditing = false;
-                                                      // Reset form
-                                                      _nameController.text =
-                                                          userProfile
-                                                              .fullName ??
-                                                          '';
-                                                      _phoneController.text =
-                                                          userProfile.phone ??
-                                                          '';
-                                                      _addressController.text =
-                                                          userProfile.address ??
-                                                          '';
-                                                    });
-                                                  },
-                                                  child: const Text(
-                                                    'Cancel',
-                                                    style: TextStyle(
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                    'Personal Information',
+                                                    style: GoogleFonts.oswald(
+                                                      fontSize: 20,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                       color: Colors.black,
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(width: 16),
-                                                ElevatedButton(
-                                                  onPressed: () {
-                                                    if (_formKey.currentState!
-                                                        .validate()) {
-                                                      _saveProfile(
-                                                        userProfile.id,
-                                                      );
-                                                    }
-                                                  },
-                                                  style:
-                                                      ElevatedButton.styleFrom(
-                                                        backgroundColor:
-                                                            Colors.red[200],
-                                                      ),
-                                                  child: const Text(
-                                                    'Save Changes',
+                                                  IconButton(
+                                                    icon: Icon(
+                                                      _isEditing
+                                                          ? Icons.save
+                                                          : Icons.edit,
+                                                      color: Colors.red[200],
+                                                    ),
+                                                    onPressed: () {
+                                                      if (_isEditing) {
+                                                        if (_formKey
+                                                            .currentState!
+                                                            .validate()) {
+                                                          _saveProfile(
+                                                            userProfile.id,
+                                                          );
+                                                        }
+                                                      } else {
+                                                        setState(() {
+                                                          _isEditing = true;
+                                                        });
+                                                      }
+                                                    },
                                                   ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 24),
+                                              // Name field
+                                              _buildTextField(
+                                                label: 'Full Name',
+                                                controller: _nameController,
+                                                enabled: _isEditing,
+                                                validator: (value) {
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Please enter your name';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              const SizedBox(height: 16),
+                                              // Email field
+                                              _buildTextField(
+                                                label: 'Email',
+                                                controller: _emailController,
+                                                enabled:
+                                                    false, // Email can't be changed
+                                                validator: (value) {
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Please enter your email';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              const SizedBox(height: 16),
+                                              // Phone field
+                                              _buildTextField(
+                                                label: 'Phone',
+                                                controller: _phoneController,
+                                                enabled: _isEditing,
+                                                validator: (value) {
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Please enter your phone number';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              const SizedBox(height: 16),
+                                              // Address field
+                                              _buildTextField(
+                                                label: 'Address',
+                                                controller: _addressController,
+                                                enabled: _isEditing,
+                                                maxLines: 3,
+                                                validator: (value) {
+                                                  if (value == null ||
+                                                      value.isEmpty) {
+                                                    return 'Please enter your address';
+                                                  }
+                                                  return null;
+                                                },
+                                              ),
+                                              const SizedBox(height: 24),
+                                              if (_isEditing)
+                                                Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.end,
+                                                  children: [
+                                                    TextButton(
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _isEditing = false;
+                                                          // Reset form
+                                                          _nameController.text =
+                                                              userProfile
+                                                                  .fullName ??
+                                                              '';
+                                                          _phoneController
+                                                                  .text =
+                                                              userProfile
+                                                                  .phone ??
+                                                              '';
+                                                          _addressController
+                                                                  .text =
+                                                              userProfile
+                                                                  .address ??
+                                                              '';
+                                                        });
+                                                      },
+                                                      child: const Text(
+                                                        'Cancel',
+                                                        style: TextStyle(
+                                                          color: Colors.black,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 16),
+                                                    ElevatedButton(
+                                                      onPressed: () {
+                                                        if (_formKey
+                                                            .currentState!
+                                                            .validate()) {
+                                                          _saveProfile(
+                                                            userProfile.id,
+                                                          );
+                                                        }
+                                                      },
+                                                      style:
+                                                          ElevatedButton.styleFrom(
+                                                            backgroundColor:
+                                                                Colors.red[200],
+                                                          ),
+                                                      child: const Text(
+                                                        'Save Changes',
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
-                                              ],
-                                            ),
-                                        ],
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+
+                                    // Add space between the personal info and password change
+                                    const SizedBox(height: 24),
+
+                                    // Password Change Widget
+                                    const ChangePasswordWidget(),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 24),
-                              // Right side - Recent orders
+                              // Right side - Recent orders and cart
                               Expanded(
                                 flex: 2,
                                 child: Column(

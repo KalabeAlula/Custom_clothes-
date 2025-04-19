@@ -88,7 +88,7 @@ class CustomLogoView {
   // Update logo after payment
   Future<CustomLogo?> finalizeLogoAfterPayment({
     required String logoId,
-    required int orderId,
+    required String orderId,
     required String newFileName,
     required String newPublicUrl,
   }) async {
@@ -152,18 +152,17 @@ class CustomLogoView {
   }
 
   // Get logo for an order
-  Future<CustomLogo?> getLogoForOrder(int orderId) async {
+  Future<CustomLogo?> getLogoForOrder(String orderId) async {
     try {
       final response =
           await _supabase
               .from('custom_logos')
               .select()
               .eq('order_id', orderId)
-              .maybeSingle();
-
-      return response != null ? CustomLogo.fromJson(response) : null;
+              .single();
+      return CustomLogo.fromJson(response);
     } catch (e) {
-      print('Error fetching logo for order $orderId: $e');
+      print('Error fetching logo for order: $e');
       return null;
     }
   }

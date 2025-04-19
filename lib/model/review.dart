@@ -1,5 +1,5 @@
 class Review {
-  final int id;
+  final String id;
   final String userId;
   final int productId;
   final int rating;
@@ -9,7 +9,7 @@ class Review {
   final int? helpfulVotes;
 
   Review({
-    this.id = -1, // Default for new entries; will be overwritten by Supabase
+    this.id = '', // Default for new entries; will be overwritten by Supabase
     required this.userId,
     required this.productId,
     required this.rating,
@@ -21,7 +21,7 @@ class Review {
 
   factory Review.fromJson(Map<String, dynamic> json) {
     return Review(
-      id: json['id'] as int,
+      id: json['id'].toString(), // Convert to String to handle UUID
       userId: json['user_id'] as String,
       productId: json['product_id'] as int,
       rating: json['rating'] as int,
@@ -46,7 +46,7 @@ class Review {
   }
 
   Review copyWith({
-    int? id,
+    String? id,
     String? userId,
     int? productId,
     int? rating,

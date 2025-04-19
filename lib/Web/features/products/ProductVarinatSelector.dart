@@ -87,7 +87,7 @@ class _ProductVariantSelectorState
       updateQuantityController();
     }
 
-    void addToCart() {
+    void addToCart() async {
       if (selectedVariant == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please select a variant')),
@@ -102,23 +102,96 @@ class _ProductVariantSelectorState
         return;
       }
 
-      ref
-          .read(cartProvider.notifier)
-          .addToCart(
-            widget.product.id,
-            selectedVariant.id,
-            quantity,
-            null, // Custom price, if applicable
-          );
+      try {
+        final errorInfo = await ref
+            .read(cartProvider.notifier)
+            .addToCart(
+              widget.product.id,
+              selectedVariant.id,
+              quantity,
+              null, // Custom price, if applicable
+            );
 
-      // Reset selections
-      ref.read(selectedVariantProvider.notifier).state = null;
-      ref.read(quantityProvider.notifier).state = 1;
-      updateQuantityController();
+        // Check if there was an insufficient stock error
+        if (errorInfo != null && errorInfo['error'] == 'insufficient_stock') {
+          // Show insufficient stock dialog
+          if (mounted) {
+            showDialog(
+              context: context,
+              builder:
+                  (context) => AlertDialog(
+                    title: Text(
+                      'Insufficient Stock',
+                      style: TextStyle(
+                        color: Colors.red[200],
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sorry, we don\'t have enough stock to fulfill your request.',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Available: ${errorInfo['availableStock']}',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        Text(
+                          'Requested: ${errorInfo['requestedQuantity']}',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Would you like us to notify you when more stock becomes available?',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Maybe Later'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          // Redirect to contact page
+                          Navigator.pushNamed(context, '/contact');
+                        },
+                        child: const Text('Contact Us'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red[200],
+                        ),
+                      ),
+                    ],
+                    backgroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: Colors.red[200]!, width: 2),
+                    ),
+                  ),
+            );
+          }
+          return;
+        }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to cart successfully')),
-      );
+        // Reset selections on success
+        ref.read(selectedVariantProvider.notifier).state = null;
+        ref.read(quantityProvider.notifier).state = 1;
+        updateQuantityController();
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Added to cart successfully')),
+        );
+      } catch (e) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error adding to cart: $e')));
+      }
     }
 
     return Padding(

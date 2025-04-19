@@ -4,7 +4,6 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:custom_ware_clothes/View/orderView.dart';
-import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/config.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/model/order.dart' as custom;
@@ -13,13 +12,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
+import 'package:custom_ware_clothes/widgets/utils/custom_logo_info.dart';
+import 'package:custom_ware_clothes/widgets/utils/currency_formatter.dart';
+import 'package:custom_ware_clothes/widgets/cart/cart_item_row.dart';
+import 'package:custom_ware_clothes/widgets/cart/large_order_disclaimer.dart';
+import 'package:custom_ware_clothes/widgets/cart/order_summary_card.dart';
+import 'package:custom_ware_clothes/widgets/cart/checkout_form.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
-
-// Helper function to format currency as Ethiopian Birr
-String formatCurrency(double amount) {
-  return 'Br ${amount.toStringAsFixed(2)}';
-}
 
 // This is kept for backward compatibility but we'll use the provider-based approach
 String colorToName(Color color) {
@@ -153,7 +153,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
     try {
       final cartItems = ref.read(cartProvider);
-      final totalAmount = ref.read(cartProvider.notifier).totalPrice;
+      final totalCartAmount = ref.read(cartProvider.notifier).totalPrice;
+
+      // Calculate total items and determine if this is a large order
+      final totalItems = cartItems.fold<int>(
+        0,
+        (sum, item) => sum + item.quantity,
+      );
+
+      // For large orders (more than 50 items), only charge 50%
+      final isLargeOrder = totalItems > 50;
+      final totalAmount =
+          isLargeOrder ? totalCartAmount * 0.5 : totalCartAmount;
 
       if (cartItems.isEmpty) {
         setState(() {
@@ -194,14 +205,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       final shippingAddress =
           '${_addressController.text}, ${_cityController.text}';
       final order = custom.Order(
-        id: 0, // Will be assigned by the database
+        id: '0', // Changed from 0 (int) to '0' (String)
         userId: currentUser.id,
         email: _emailController.text,
         fullName: _fullNameController.text,
         items: orderItems,
-        totalPrice: totalAmount,
+        totalPrice: totalCartAmount, // Store the full price in the order
         status: 'pending',
-        paymentStatus: 'pending',
+        paymentStatus:
+            isLargeOrder
+                ? 'partial'
+                : 'pending', // Mark as partial payment for large orders
         chapaTxRef: txRef,
         orderDate: DateTime.now(),
         shippingAddress: shippingAddress,
@@ -235,7 +249,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         callbackUrl: ChapaConfig.callbackUrl,
         title: 'Custom Ware Clothes - Birr Payment',
         description:
-            'Payment of ${formatCurrency(totalAmount)} for ${cartItems.length} items from Custom Ware Clothes',
+            isLargeOrder
+                ? 'Initial 50% payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for large order (${totalItems} items) from Custom Ware Clothes. Remaining balance due on delivery: ${CurrencyFormatter.formatCurrency(totalCartAmount - totalAmount)}'
+                : 'Payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for ${cartItems.length} items from Custom Ware Clothes',
       );
 
       print('Chapa result: $result');
@@ -311,6 +327,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final cartItems = ref.watch(cartProvider);
     final totalPrice = ref.read(cartProvider.notifier).totalPrice;
 
+    // Calculate total items
+    final totalItems = cartItems.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -338,248 +360,31 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Order summary
-                          Card(
-                            color: Colors.white,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Order Summary',
-                                    style: GoogleFonts.oswald(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ...cartItems.map(
-                                    (item) => _buildCartItemRow(item),
-                                  ),
-                                  const Divider(color: Colors.white30),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Total:',
-                                        style: GoogleFonts.oswald(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                      Text(
-                                        formatCurrency(totalPrice),
-                                        style: GoogleFonts.oswald(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
+                          OrderSummaryCard(
+                            items: cartItems,
+                            totalPrice: totalPrice,
                           ),
                           const SizedBox(height: 24),
 
+                          // Large order payment policy disclaimer
+                          LargeOrderDisclaimer(
+                            totalItems: totalItems,
+                            totalPrice: totalPrice,
+                          ),
+
                           // Shipping and contact form
-                          Card(
-                            color: Colors.white,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Contact Information',
-                                      style: GoogleFonts.oswald(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Email
-                                    TextFormField(
-                                      controller: _emailController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Email',
-                                        border: OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white24,
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your email';
-                                        }
-                                        if (!RegExp(
-                                          r'^[^@]+@[^@]+\.[^@]+',
-                                        ).hasMatch(value)) {
-                                          return 'Please enter a valid email';
-                                        }
-                                        return null;
-                                      },
-                                      keyboardType: TextInputType.emailAddress,
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Full Name
-                                    TextFormField(
-                                      controller: _fullNameController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Full Name',
-                                        border: OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your full name';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Phone
-                                    TextFormField(
-                                      controller: _phoneController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Phone Number',
-                                        border: OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your phone number';
-                                        }
-                                        return null;
-                                      },
-                                      keyboardType: TextInputType.phone,
-                                    ),
-                                    const SizedBox(height: 24),
-
-                                    Text(
-                                      'Shipping Address',
-                                      style: GoogleFonts.oswald(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // Address
-                                    TextFormField(
-                                      controller: _addressController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Address',
-                                        border: OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your address';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                    const SizedBox(height: 16),
-
-                                    // City
-                                    TextFormField(
-                                      controller: _cityController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'City',
-                                        border: OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return 'Please enter your city';
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                          CheckoutForm(
+                            formKey: _formKey,
+                            emailController: _emailController,
+                            fullNameController: _fullNameController,
+                            phoneController: _phoneController,
+                            addressController: _addressController,
+                            cityController: _cityController,
                           ),
                           const SizedBox(height: 24),
 
                           // Display custom logo information if applicable
-                          FutureBuilder<bool>(
-                            future: _checkForCustomLogo(),
-                            builder: (context, snapshot) {
-                              final hasCustomLogo = snapshot.data ?? false;
-                              if (hasCustomLogo) {
-                                return Container(
-                                  margin: const EdgeInsets.only(bottom: 24),
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red[900]!.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.red[300]!),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.info_outline,
-                                            color: Colors.white,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Custom Logo Information',
-                                            style: GoogleFonts.oswald(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      const Text(
-                                        'You have uploaded a custom logo for your products. This logo will be permanently saved with your order after successful payment.',
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            },
-                          ),
+                          const CustomLogoInfo(),
 
                           // Error message (if any)
                           if (_errorMessage != null)
@@ -600,13 +405,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             height: 50,
                             child:
                                 _isProcessing
-                                    ? const CircularProgressIndicator(
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white,
+                                    ? const Center(
+                                      child: CircularProgressIndicator(
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.black,
+                                            ),
                                       ),
                                     )
                                     : CustomButton(
-                                      text: 'Pay with Birr',
+                                      text: 'Purchase',
                                       onTap: _processPayment,
                                     ),
                           ),
@@ -617,65 +425,5 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
       ),
     );
-  }
-
-  Widget _buildCartItemRow(CartItem item) {
-    final colorLookup = ref.watch(colorNameProvider);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        children: [
-          Container(
-            width: MediaQuery.of(context).size.width > 600 ? 60 : 40,
-            height: MediaQuery.of(context).size.width > 600 ? 60 : 40,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              image: DecorationImage(
-                image: NetworkImage(item.product.imageUrl),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.product.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-                Text(
-                  'Size: ${item.size} | Color: ${colorLookup.getColorName(item.color)}',
-                  style: TextStyle(color: Colors.grey[800], fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '${item.quantity} x ${formatCurrency(item.price)}',
-            style: const TextStyle(color: Colors.black),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<bool> _checkForCustomLogo() async {
-    try {
-      final currentUser = Supabase.instance.client.auth.currentUser;
-      if (currentUser == null) return false;
-
-      final customLogoView = CustomLogoView();
-      final unpaidLogos = await customLogoView.getUnpaidLogos(currentUser.id);
-
-      return unpaidLogos.isNotEmpty;
-    } catch (e) {
-      print('Error checking for custom logo: $e');
-      return false;
-    }
   }
 }
