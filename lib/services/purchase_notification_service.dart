@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:custom_ware_clothes/config.dart';
+import 'package:custom_ware_clothes/utils/logger.dart';
 
 class PurchaseNotificationService {
   /// Sends a detailed purchase notification email to the admin/owner
@@ -12,14 +13,14 @@ class PurchaseNotificationService {
     String? adminEmail,
   }) async {
     try {
-      print(
+      AppLogger.d(
         'PurchaseNotificationService: Preparing to send purchase notification',
       );
 
       // First check if server is reachable
       final isServerReachable = await _checkServerHealth();
       if (!isServerReachable) {
-        print('PurchaseNotificationService: Server is not reachable');
+        AppLogger.d('PurchaseNotificationService: Server is not reachable');
         return false;
       }
 
@@ -37,7 +38,7 @@ class PurchaseNotificationService {
       }
 
       final url = '${NodemailerConfig.apiUrl}/send-purchase-notification';
-      print('PurchaseNotificationService: Sending to URL: $url');
+      AppLogger.d('PurchaseNotificationService: Sending to URL: $url');
 
       // Send the request
       final response = await http
@@ -52,19 +53,21 @@ class PurchaseNotificationService {
 
       // Check the response
       if (response.statusCode == 200) {
-        print(
+        AppLogger.d(
           'PurchaseNotificationService: Purchase notification sent successfully',
         );
         return true;
       } else {
-        print(
+        AppLogger.e(
           'PurchaseNotificationService: Failed to send purchase notification. Status: ${response.statusCode}, Response: ${response.body}',
+          criticalError: true,
         );
         return false;
       }
     } catch (e) {
-      print(
+      AppLogger.e(
         'PurchaseNotificationService: Error sending purchase notification - $e',
+        criticalError: true,
       );
       return false;
     }
@@ -74,7 +77,7 @@ class PurchaseNotificationService {
   static Future<bool> _checkServerHealth() async {
     try {
       final healthUrl = '${NodemailerConfig.apiUrl}/health';
-      print(
+      AppLogger.d(
         'PurchaseNotificationService: Checking server health at $healthUrl',
       );
 
@@ -84,85 +87,11 @@ class PurchaseNotificationService {
 
       return response.statusCode == 200;
     } catch (e) {
-      print('PurchaseNotificationService: Server health check failed - $e');
+      AppLogger.e(
+        'PurchaseNotificationService: Server health check failed - $e',
+        criticalError: true,
+      );
       return false;
     }
-  }
-
-  /// Creates a sample purchase notification (for testing purposes)
-  static Future<bool> sendSamplePurchaseNotification() async {
-    // Sample customer info
-    final customerInfo = {
-      'fullName': 'John Doe',
-      'email': 'john.doe@example.com',
-      'phone': '+1234567890',
-      'address': '123 Main Street',
-      'city': 'Anytown',
-      'state': 'State',
-      'postalCode': '12345',
-      'country': 'Country',
-      'notes': 'Please deliver in the morning.',
-    };
-
-    // Sample order details
-    final orderDetails = {
-      'orderId': 'ORD-${DateTime.now().millisecondsSinceEpoch}',
-      'orderDate': DateTime.now().toIso8601String(),
-      'currency': 'ETB',
-      'subtotal': 1200.00,
-      'shippingCost': 50.00,
-      'tax': 0.00,
-      'totalAmount': 1250.00,
-      'shippingMethod': 'Standard Delivery',
-      'items': [
-        {
-          'name': 'Custom T-Shirt',
-          'quantity': 2,
-          'size': 'L',
-          'color': 'Blue',
-          'unitPrice': 300.00,
-          'totalPrice': 600.00,
-        },
-        {
-          'name': 'Custom Cap',
-          'quantity': 1,
-          'size': 'One Size',
-          'color': 'Black',
-          'unitPrice': 200.00,
-          'totalPrice': 200.00,
-        },
-        {
-          'name': 'Custom Hoodie',
-          'quantity': 1,
-          'size': 'XL',
-          'color': 'Gray',
-          'unitPrice': 400.00,
-          'totalPrice': 400.00,
-        },
-      ],
-    };
-
-    // Sample payment info
-    final paymentInfo = {
-      'method': 'Chapa',
-      'transactionId': 'TXN-${DateTime.now().millisecondsSinceEpoch}',
-      'status': 'Completed',
-      'date': DateTime.now().toIso8601String(),
-    };
-
-    // Sample logo info
-    final uploadedLogo = {
-      'fileName': 'company_logo.png',
-      'fileType': 'image/png',
-      'url': 'https://via.placeholder.com/300x200?text=Sample+Logo',
-    };
-
-    // Send the sample notification
-    return await sendPurchaseNotification(
-      customerInfo: customerInfo,
-      orderDetails: orderDetails,
-      paymentInfo: paymentInfo,
-      uploadedLogo: uploadedLogo,
-    );
   }
 }

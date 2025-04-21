@@ -190,12 +190,20 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     ref.read(forgotPasswordErrorProvider.notifier).state = null;
 
     try {
-      // Make sure to use the full URL without any hashes or fragments
-      final redirectUrl = '${Uri.base.origin}/reset-password';
+      // Get the base URL and ensure the path is properly formatted for web
+      // Make sure there are no trailing slashes on the base URL
+      final baseUrl =
+          Uri.base.origin.endsWith('/')
+              ? Uri.base.origin.substring(0, Uri.base.origin.length - 1)
+              : Uri.base.origin;
+
+      // Ensure the redirect path starts with a slash
+      final redirectUrl = '$baseUrl/reset-password';
       print('Setting reset password redirect to: $redirectUrl');
 
+      // Send reset password email
       await Supabase.instance.client.auth.resetPasswordForEmail(
-        email,
+        email.trim(), // Trim email to avoid whitespace issues
         redirectTo: redirectUrl,
       );
 
@@ -214,6 +222,12 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
         ref.read(forgotPasswordErrorProvider.notifier).state =
             'Please wait a few seconds before requesting another email.';
         _startCooldownTimer();
+      } else if (error.toString().contains('User not found')) {
+        ref.read(forgotPasswordErrorProvider.notifier).state =
+            'Email address not found. Please check and try again.';
+      } else if (error.toString().contains('Invalid email')) {
+        ref.read(forgotPasswordErrorProvider.notifier).state =
+            'Please enter a valid email address.';
       } else {
         ref.read(forgotPasswordErrorProvider.notifier).state =
             'An error occurred. Please try again later.';

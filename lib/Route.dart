@@ -12,7 +12,7 @@ import 'package:custom_ware_clothes/Web/features/reviews/review_page.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
-import 'package:custom_ware_clothes/Web/3DView.dart'; // Assuming ClothingCustomizer is defined here
+
 import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
 
 import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
@@ -64,22 +64,6 @@ class Routes {
               ),
           settings: settings,
         );
-      case '/ClothingCustomizer':
-        return MaterialPageRoute(
-          builder:
-              (_) => LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth > 800) {
-                    return _wrapWithDrawer(const ClothingCustomizer());
-                  } else {
-                    return _wrapWithDrawer(
-                      const ClothingCustomizer(),
-                    ); // Replace with MobileClothingCustomizer() if exists
-                  }
-                },
-              ),
-          settings: settings,
-        );
       case '/login':
         return MaterialPageRoute(
           builder:
@@ -122,8 +106,14 @@ class Routes {
           settings: settings,
         );
       case '/reset-password':
-        return MaterialPageRoute(
-          builder: (_) => const ResetPasswordPage(),
+        // For reset-password route, don't use layout wrapper to avoid nav conflicts
+        return PageRouteBuilder(
+          pageBuilder:
+              (context, animation, secondaryAnimation) => FadeTransition(
+                opacity: animation,
+                child: const ResetPasswordPage(),
+              ),
+          transitionDuration: const Duration(milliseconds: 300),
           settings: settings,
         );
       case '/admin':

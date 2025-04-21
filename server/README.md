@@ -1,22 +1,74 @@
-# Custom Ware Clothes Email Server
+# Email Server for Custom Ware Clothes
 
-A Node.js server that uses Nodemailer to send emails for the Custom Ware Clothes Flutter application, with rate limiting and security features to prevent abuse.
+This is the production-ready email server for the Custom Ware Clothes Flutter application.
 
 ## Features
 
-- Sends contact form emails using Nodemailer
-- Rate limiting to prevent spam
-- Input sanitization and validation
-- Protection against common web vulnerabilities
-- IP-based throttling for email submissions
+- Email notifications for orders and purchases
+- Contact form handling
+- Security features including rate limiting and request sanitization
+- CORS protection for production
+
+## Prerequisites
+
+- Node.js 16.x or higher
+- npm or yarn
+- SMTP server credentials
 
 ## Setup
 
-1. Clone the repository
-2. Navigate to the server directory: `cd server`
-3. Install dependencies: `npm install`
-4. Create a `.env` file based on `.env.example`: `cp .env.example .env`
-5. Start the server: `npm start`
+1. Install dependencies:
+
+   ```bash
+   npm ci --only=production
+   ```
+
+2. Configure environment variables:
+
+   - Create a `.env` file based on `.env.example`
+   - Fill in your SMTP credentials
+   - Adjust rate limiting parameters if needed
+
+3. Start in production mode:
+
+   ```bash
+   ./start-production.sh
+   ```
+
+   Or manually:
+
+   ```bash
+   export NODE_ENV=production
+   node index.js
+   ```
+
+## API Endpoints
+
+- `POST /send-email` - For contact forms
+- `POST /send-purchase-notification` - For order notifications
+- `GET /health` - For server health checks
+
+## Production Deployment
+
+For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Configuration Notes
+
+- In production, the server uses stricter CORS and security settings
+- Rate limiting is enabled to prevent abuse
+- Detailed logs are disabled in production
+
+## Flutter Integration
+
+Make sure your Flutter app's `NodemailerConfig` in `lib/config.dart` points to your deployed server URL:
+
+```dart
+class NodemailerConfig {
+  static const String apiUrl = 'https://your-production-server-url.com';
+  static const String sendEmailEndpoint = '/email/send';
+  static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
+}
+```
 
 ## Security & Rate Limiting
 

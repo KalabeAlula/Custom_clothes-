@@ -18,6 +18,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
 import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
+import 'package:custom_ware_clothes/widgets/LoadingIndicator.dart';
 import 'product_types_selector.dart';
 import 'logo_uploader.dart';
 import 'image_controls.dart';
@@ -57,6 +58,21 @@ class _CustomizableProductPageState
   late ScrollController _rightPanelController;
   bool _isScrolled = false;
 
+  // Loading state variables
+  bool _isLoading = true;
+  String _loadingMessage = 'Loading products...';
+  bool _hasError = false;
+  String _errorMessage = '';
+
+  // Create a list of rotating loading messages
+  final List<String> _loadingMessages = [
+    'Loading your custom products...',
+    'Preparing your personalization options...',
+    'Getting the latest designs ready...',
+    'Loading product catalog...',
+    'Almost there...',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -65,27 +81,65 @@ class _CustomizableProductPageState
     _rightPanelController = ScrollController();
     _scrollController.addListener(_onScroll);
 
+    // Set loading state immediately
+    setState(() {
+      _isLoading = true;
+      _loadingMessage = _loadingMessages[0];
+    });
+
+    // Start a timer to rotate through loading messages
+    int messageIndex = 0;
+    Timer.periodic(const Duration(seconds: 2), (timer) {
+      if (!_isLoading) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        messageIndex = (messageIndex + 1) % _loadingMessages.length;
+        _loadingMessage = _loadingMessages[messageIndex];
+      });
+    });
+
     // Schedule a microtask to invalidate the product provider after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Invalidate and reload products
       ref.invalidate(productListProvider);
 
       // Load products and select the first category by default
-      ref.read(productListProvider.future).then((products) {
-        if (products.isNotEmpty) {
-          final uniqueCategories =
-              products
-                  .map((p) => p.category)
-                  .whereType<String>()
-                  .toSet()
-                  .toList();
+      ref
+          .read(productListProvider.future)
+          .then((products) {
+            if (products.isNotEmpty) {
+              final uniqueCategories =
+                  products
+                      .map((p) => p.category)
+                      .whereType<String>()
+                      .toSet()
+                      .toList();
 
-          if (uniqueCategories.isNotEmpty && _selectedCategories.isEmpty) {
+              if (uniqueCategories.isNotEmpty && _selectedCategories.isEmpty) {
+                setState(() {
+                  _selectedCategories = [uniqueCategories.first];
+                  _isLoading = false;
+                });
+              } else {
+                setState(() {
+                  _isLoading = false;
+                });
+              }
+            } else {
+              setState(() {
+                _isLoading = false;
+              });
+            }
+          })
+          .catchError((error) {
             setState(() {
-              _selectedCategories = [uniqueCategories.first];
+              _isLoading = false;
+              _hasError = true;
+              _errorMessage = 'Failed to load products: ${error.toString()}';
             });
-          }
-        }
-      });
+          });
     });
   }
 
@@ -111,6 +165,53 @@ class _CustomizableProductPageState
     _leftPanelController.dispose();
     _rightPanelController.dispose();
     super.dispose();
+  }
+
+  // Method to retry loading products if there was an error
+  void _retryLoading() {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+      _errorMessage = '';
+      _loadingMessage = 'Retrying product load...';
+    });
+
+    ref.invalidate(productListProvider);
+
+    ref
+        .read(productListProvider.future)
+        .then((products) {
+          if (products.isNotEmpty) {
+            final uniqueCategories =
+                products
+                    .map((p) => p.category)
+                    .whereType<String>()
+                    .toSet()
+                    .toList();
+
+            if (uniqueCategories.isNotEmpty && _selectedCategories.isEmpty) {
+              setState(() {
+                _selectedCategories = [uniqueCategories.first];
+                _isLoading = false;
+              });
+            } else {
+              setState(() {
+                _isLoading = false;
+              });
+            }
+          } else {
+            setState(() {
+              _isLoading = false;
+            });
+          }
+        })
+        .catchError((error) {
+          setState(() {
+            _isLoading = false;
+            _hasError = true;
+            _errorMessage = 'Failed to load products: ${error.toString()}';
+          });
+        });
   }
 
   Future<void> _pickImage() async {
@@ -281,6 +382,9 @@ class _CustomizableProductPageState
   void _showInsufficientStockDialog(Map<String, dynamic> errorInfo) {
     if (!mounted) return;
 
+    final requestedQuantity = errorInfo['requestedQuantity'] ?? 'unknown';
+    final availableStock = errorInfo['availableStock'] ?? 'unknown';
+
     showDialog(
       context: context,
       builder:
@@ -302,11 +406,11 @@ class _CustomizableProductPageState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Available: ${errorInfo['availableStock']}',
+                  'Available: $availableStock',
                   style: const TextStyle(color: Colors.white70),
                 ),
                 Text(
-                  'Requested: ${errorInfo['requestedQuantity']}',
+                  'Requested: $requestedQuantity',
                   style: const TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 16),
@@ -458,15 +562,28 @@ class _CustomizableProductPageState
                     final variantId = matchingVariant.id;
 
                     try {
-                      final errorInfo = await ref
+                      final errorMessage = await ref
                           .read(cartProvider.notifier)
                           .addToCart(product.id, variantId, quantity, null);
 
-                      if (errorInfo != null &&
-                          errorInfo['error'] == 'insufficient_stock') {
-                        hasStockError = true;
-                        lastStockError = errorInfo;
-                        // Don't break, try to add the other items that have sufficient stock
+                      if (errorMessage != null) {
+                        if (errorMessage.contains('Insufficient stock')) {
+                          hasStockError = true;
+                          // Create a map with the error info since we don't get it from the provider
+                          lastStockError = {
+                            'error': 'insufficient_stock',
+                            'productId': product.id,
+                            'variantId': variantId,
+                            'requestedQuantity': quantity,
+                            'availableStock':
+                                0, // We don't have the actual value
+                          };
+                        } else {
+                          // Show generic error message
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(errorMessage)));
+                        }
                       }
                     } catch (e) {
                       print('Error adding variant $variantId to cart: $e');
@@ -775,189 +892,280 @@ class _CustomizableProductPageState
             ),
           ];
         },
-        body: ref
-            .watch(productListProvider)
-            .when(
-              data: (products) {
-                int totalItems = 0;
-                double totalPrice = 0.0;
-                _quantities.forEach((productId, variants) {
-                  final product = products.firstWhere(
-                    (p) => p.id.toString() == productId,
-                  );
-                  variants.forEach((variant, quantity) {
-                    totalItems += quantity;
-                    totalPrice += quantity * product.price;
-                  });
-                });
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 300,
-                      padding: const EdgeInsets.all(16),
-                      child: SingleChildScrollView(
-                        controller: _leftPanelController,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ProductTypesSelector(
-                              products: products,
-                              selectedCategories: _selectedCategories,
-                              onCategorySelected: (category, isSelected) {
-                                setState(() {
-                                  if (isSelected) {
-                                    _selectedCategories.add(category);
-                                  } else {
-                                    _selectedCategories.remove(category);
-                                  }
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 32),
-                            LogoUploader(
-                              onPickImage: _pickImage,
-                              hasUploadedLogo: _imageBytes != null,
-                            ),
-                            if (_imageBytes != null) ...[
-                              const SizedBox(height: 20),
-                              ImageControls(
-                                onMove: _moveImage,
-                                onResize: _resizeImage,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        controller: _rightPanelController,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              ...products
-                                  .where(
-                                    (product) =>
-                                        _selectedCategories.isEmpty ||
-                                        _selectedCategories.contains(
-                                          product.category,
-                                        ),
-                                  )
-                                  .map(
-                                    (product) => ProductCardCustomizable(
-                                      product: product,
-                                      imageBytes: _imageBytes,
-                                      imageTop: _imageTop,
-                                      imageLeft: _imageLeft,
-                                      imageWidth: _imageWidth,
-                                      imageHeight: _imageHeight,
-                                      selectedColors:
-                                          _selectedColors[product.id
-                                              .toString()] ??
-                                          [],
-                                      selectedSizes:
-                                          _selectedSizes[product.id
-                                              .toString()] ??
-                                          [],
-                                      quantities:
-                                          _quantities[product.id.toString()] ??
-                                          {},
-                                      onColorSelected: (color, isSelected) {
-                                        setState(() {
-                                          final updatedColors =
-                                              List<Color>.from(
-                                                _selectedColors[product.id
-                                                        .toString()] ??
-                                                    [],
-                                              );
-                                          if (isSelected) {
-                                            updatedColors.add(color);
-                                          } else {
-                                            updatedColors.remove(color);
-                                          }
-                                          _selectedColors[product.id
-                                                  .toString()] =
-                                              updatedColors;
-                                        });
-                                      },
-                                      onSizeSelected: (size, isSelected) {
-                                        setState(() {
-                                          final updatedSizes =
-                                              List<String>.from(
-                                                _selectedSizes[product.id
-                                                        .toString()] ??
-                                                    [],
-                                              );
-                                          if (isSelected) {
-                                            updatedSizes.add(size);
-                                          } else {
-                                            updatedSizes.remove(size);
-                                          }
-                                          _selectedSizes[product.id
-                                                  .toString()] =
-                                              updatedSizes;
-                                        });
-                                      },
-                                      onQuantityChanged: (
-                                        variantKey,
-                                        quantity,
-                                      ) {
-                                        setState(() {
-                                          final newQuantities = Map<
-                                            String,
-                                            Map<String, int>
-                                          >.from(_quantities);
-                                          newQuantities[product.id
-                                                  .toString()] ??=
-                                              {};
-                                          newQuantities[product.id
-                                                  .toString()]![variantKey] =
-                                              quantity;
-                                          _quantities = newQuantities;
-                                        });
-                                      },
-                                    ),
-                                  )
-                                  .toList(),
-                              const SizedBox(height: 16),
-                              const Divider(color: Colors.white54),
-                              PriceSummary(
-                                totalItems: totalItems,
-                                totalPrice: totalPrice,
-                              ),
-                              const SizedBox(height: 16),
-                              CustomButton(
-                                text: 'Add to Cart',
-                                onTap: () => _addToCart(products),
-                              ),
-                              const SizedBox(height: 40),
-                              // Add product reviews
-                              for (final product in products
-                                  .where(
-                                    (p) => _selectedCategories.contains(
-                                      p.category,
-                                    ),
-                                  )
-                                  .take(
-                                    1,
-                                  )) // Show reviews for the first product in the selected category
-                                ProductReviews(productId: product.id),
-                              const SizedBox(height: 40),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => Center(child: Text('Error: $error')),
-            ),
+        // Body with conditional loading indicator
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 500),
+          child:
+              _isLoading
+                  ? LoadingIndicator(
+                    key: const ValueKey('loading'),
+                    message: _loadingMessage,
+                    showProgressBar: true,
+                    backgroundColor: Colors.white,
+                    isFullScreen: true,
+                  )
+                  : _hasError
+                  ? Container(
+                    key: const ValueKey('error'),
+                    child: _buildErrorContent(),
+                  )
+                  : Container(
+                    key: const ValueKey('content'),
+                    child: _buildProductContent(),
+                  ),
+        ),
       ),
     );
+  }
+
+  // Error content widget
+  Widget _buildErrorContent() {
+    return Container(
+      color: Colors.white,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 80, color: Colors.red),
+            const SizedBox(height: 24),
+            const Text(
+              'Failed to load products',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _errorMessage,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _retryLoading,
+              child: const Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Product content widget
+  Widget _buildProductContent() {
+    return ref
+        .watch(productListProvider)
+        .when(
+          data: (products) {
+            int totalItems = 0;
+            double totalPrice = 0.0;
+            _quantities.forEach((productId, variants) {
+              final product = products.firstWhere(
+                (p) => p.id.toString() == productId,
+              );
+              variants.forEach((variant, quantity) {
+                totalItems += quantity;
+                totalPrice += quantity * product.price;
+              });
+            });
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 300,
+                  padding: const EdgeInsets.all(16),
+                  child: SingleChildScrollView(
+                    controller: _leftPanelController,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ProductTypesSelector(
+                          products: products,
+                          selectedCategories: _selectedCategories,
+                          onCategorySelected: (category, isSelected) {
+                            setState(() {
+                              if (isSelected) {
+                                _selectedCategories.add(category);
+                              } else {
+                                _selectedCategories.remove(category);
+                              }
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 32),
+                        LogoUploader(
+                          onPickImage: _pickImage,
+                          hasUploadedLogo: _imageBytes != null,
+                        ),
+                        if (_imageBytes != null) ...[
+                          const SizedBox(height: 20),
+                          ImageControls(
+                            onMove: _moveImage,
+                            onResize: _resizeImage,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _rightPanelController,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          ...products
+                              .where(
+                                (product) =>
+                                    _selectedCategories.isEmpty ||
+                                    _selectedCategories.contains(
+                                      product.category,
+                                    ),
+                              )
+                              .map(
+                                (product) => ProductCardCustomizable(
+                                  product: product,
+                                  imageBytes: _imageBytes,
+                                  imageTop: _imageTop,
+                                  imageLeft: _imageLeft,
+                                  imageWidth: _imageWidth,
+                                  imageHeight: _imageHeight,
+                                  selectedColors:
+                                      _selectedColors[product.id.toString()] ??
+                                      [],
+                                  selectedSizes:
+                                      _selectedSizes[product.id.toString()] ??
+                                      [],
+                                  quantities:
+                                      _quantities[product.id.toString()] ?? {},
+                                  onColorSelected: (color, isSelected) {
+                                    setState(() {
+                                      final updatedColors = List<Color>.from(
+                                        _selectedColors[product.id
+                                                .toString()] ??
+                                            [],
+                                      );
+                                      if (isSelected) {
+                                        updatedColors.add(color);
+                                      } else {
+                                        updatedColors.remove(color);
+                                      }
+                                      _selectedColors[product.id.toString()] =
+                                          updatedColors;
+                                    });
+                                  },
+                                  onSizeSelected: (size, isSelected) {
+                                    setState(() {
+                                      final updatedSizes = List<String>.from(
+                                        _selectedSizes[product.id.toString()] ??
+                                            [],
+                                      );
+                                      if (isSelected) {
+                                        updatedSizes.add(size);
+                                      } else {
+                                        updatedSizes.remove(size);
+                                      }
+                                      _selectedSizes[product.id.toString()] =
+                                          updatedSizes;
+                                    });
+                                  },
+                                  onQuantityChanged: (variantKey, quantity) {
+                                    setState(() {
+                                      final newQuantities =
+                                          Map<String, Map<String, int>>.from(
+                                            _quantities,
+                                          );
+                                      newQuantities[product.id.toString()] ??=
+                                          {};
+                                      newQuantities[product.id
+                                              .toString()]![variantKey] =
+                                          quantity;
+                                      _quantities = newQuantities;
+                                    });
+                                  },
+                                ),
+                              )
+                              .toList(),
+                          const SizedBox(height: 16),
+                          const Divider(color: Colors.white54),
+                          PriceSummary(
+                            totalItems: totalItems,
+                            totalPrice: totalPrice,
+                          ),
+                          const SizedBox(height: 16),
+                          CustomButton(
+                            text: 'Add to Cart',
+                            onTap: () => _addToCart(products),
+                          ),
+                          const SizedBox(height: 40),
+                          // Add product reviews
+                          for (final product in products
+                              .where(
+                                (p) => _selectedCategories.contains(p.category),
+                              )
+                              .take(
+                                1,
+                              )) // Show reviews for the first product in the selected category
+                            ProductReviews(productId: product.id),
+                          const SizedBox(height: 40),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+          loading:
+              () => LoadingIndicator(
+                message: 'Loading products...',
+                showProgressBar: true,
+                backgroundColor: Colors.white,
+                isFullScreen: true,
+              ),
+          error:
+              (error, stack) => Container(
+                color: Colors.white,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 60,
+                        color: Colors.red,
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Error loading products',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 30),
+                        child: Text(
+                          error.toString(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: () {
+                          ref.invalidate(productListProvider);
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        );
   }
 }

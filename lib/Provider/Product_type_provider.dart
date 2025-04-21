@@ -3,6 +3,7 @@ import 'package:custom_ware_clothes/model/productVarinat.dart';
 import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:custom_ware_clothes/utils/logger.dart';
 
 import '../View/CategoryView.dart'; // For CategoryService
 
@@ -22,7 +23,7 @@ class ProductViewModel {
         return custom.Product.fromJson(productJson);
       }).toList();
     } catch (e) {
-      print('Error fetching products: $e');
+      AppLogger.e('Error fetching products: $e', criticalError: true);
       rethrow;
     }
   }
@@ -41,7 +42,7 @@ class ProductViewModel {
       response['category'] = response['categories']?['name'] as String?;
       return custom.Product.fromJson(response);
     } catch (e) {
-      print('Error fetching product $productId: $e');
+      AppLogger.e('Error fetching product $productId: $e', criticalError: true);
       return null;
     }
   }
@@ -73,7 +74,7 @@ class ProductViewModel {
       response['category'] = response['categories']?['name'] as String?;
       return custom.Product.fromJson(response);
     } catch (e) {
-      print('Error creating product: $e');
+      AppLogger.e('Error creating product: $e', criticalError: true);
       rethrow;
     }
   }
@@ -112,7 +113,7 @@ class ProductViewModel {
       // final oldProduct = await getProductById(product.id);
       // if (oldProduct != null) await _syncProductVariants(product, oldProduct);
     } catch (e) {
-      print('Error updating product: $e');
+      AppLogger.e('Error updating product: $e', criticalError: true);
       rethrow;
     }
   }
@@ -198,7 +199,10 @@ class ProductVariantViewModel {
           .map((json) => ProductVariant.fromJson(json))
           .toList();
     } catch (e) {
-      print('Error fetching product variants for product $productId: $e');
+      AppLogger.e(
+        'Error fetching product variants for product $productId: $e',
+        criticalError: true,
+      );
       rethrow;
     }
   }
@@ -210,7 +214,10 @@ class ProductVariantViewModel {
           .map((json) => ProductVariant.fromJson(json))
           .toList();
     } catch (e) {
-      print('Error fetching all product variants: $e');
+      AppLogger.e(
+        'Error fetching all product variants: $e',
+        criticalError: true,
+      );
       rethrow;
     }
   }
@@ -225,7 +232,7 @@ class ProductVariantViewModel {
               .single();
       return ProductVariant.fromJson(response);
     } catch (e) {
-      print('Error creating product variant: $e');
+      AppLogger.e('Error creating product variant: $e', criticalError: true);
       rethrow;
     }
   }
@@ -237,7 +244,7 @@ class ProductVariantViewModel {
           .update(variant.toJson())
           .eq('id', variant.id);
     } catch (e) {
-      print('Error updating product variant: $e');
+      AppLogger.e('Error updating product variant: $e', criticalError: true);
       rethrow;
     }
   }

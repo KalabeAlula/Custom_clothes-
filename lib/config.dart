@@ -5,20 +5,18 @@ class SupabaseConfig {
 }
 
 class ChapaConfig {
-  // Replace with your actual Chapa secret key from your Chapa dashboard
+  // Chapa secret key for production environment
   static const String secretKey =
-      'CHASECK_TEST-eliEWDDUNUEQ0ChwEl6zfzcyscMhlc7S';
+      'CHASECK-YOUR-PRODUCTION-KEY'; // Replace with actual production key before deployment
 
-  // Callback URL for Chapa to redirect to after payment
-  // This should point to your actual callback URL in production
+  // Production callback URL
   static const String callbackUrl =
-      'https://webhook.site/your-unique-webhook-id';
+      'https://ugalvkgvvczccdgvxbgp.supabase.co/functions/v1/chapa-webhook';
 
   // Currency to use with Chapa (ETB - Ethiopian Birr is the default)
   static const String currency = 'ETB';
 
-  // Use mock response instead of real API calls for testing
-  // Set to true to bypass actual API calls during development
+  // Mock response should be false in production
   static const bool useMockResponse = false;
 }
 
@@ -31,27 +29,8 @@ class EmailConfig {
 }
 
 class NodemailerConfig {
-  // IMPORTANT: Choose one of these options based on your environment
-
-  // DEVELOPMENT OPTIONS
-  // Option 1: For local testing on Android Emulator
-  // static const String apiUrl = 'http://10.0.2.2:3000';
-
-  // Option 2: For physical devices on same WiFi
-  // Using EmailJS API base URL without any endpoints - we'll handle endpoints separately
-  static const String apiUrl = 'https://api.emailjs.com/api/v1.0';
-
-  // BACKUP OPTION: Using localhost for development if running Node.js server locally
-  // Uncomment this line if you're running the server on this machine
-  // static const String apiUrl = 'http://localhost:3000';
-
-  // PRODUCTION OPTIONS
-  // Uncomment and update the URL when deploying to production
-  // static const String apiUrl = 'https://your-deployed-server-url.com';
-  // Examples:
-  // static const String apiUrl = 'https://custom-ware-email.onrender.com';
-  // static const String apiUrl = 'https://custom-ware-email.herokuapp.com';
-  // static const String apiUrl = 'https://custom-ware-email.up.railway.app';
+  // Production API URL - update this with your deployed server URL
+  static const String apiUrl = 'https://custom-ware-email.onrender.com';
 
   // Endpoint for sending emails
   static const String sendEmailEndpoint = '/email/send';

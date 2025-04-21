@@ -9,6 +9,7 @@ import 'package:custom_ware_clothes/model/user.dart' as app_models;
 import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart'; // For colorToHex function
 import 'package:custom_ware_clothes/services/emailjs_service.dart'; // Add EmailJS service
+import 'package:custom_ware_clothes/utils/logger.dart'; // Import the logger
 
 class OrderNotificationService {
   /// Sends an order confirmation email notification to the store admin/owner
@@ -20,14 +21,14 @@ class OrderNotificationService {
     String? adminEmail,
   }) async {
     try {
-      print(
+      AppLogger.d(
         'OrderNotificationService: Preparing to send order notification for order #${order.id}',
       );
 
       // First check if server is reachable
       final isServerReachable = await _checkServerHealth();
       if (!isServerReachable) {
-        print(
+        AppLogger.d(
           'OrderNotificationService: Server is not reachable, trying EmailJS fallback',
         );
         // Use EmailJS as fallback
@@ -114,7 +115,7 @@ class OrderNotificationService {
       }
 
       final url = '${NodemailerConfig.apiUrl}/send-purchase-notification';
-      print('OrderNotificationService: Sending to URL: $url');
+      AppLogger.d('OrderNotificationService: Sending to URL: $url');
 
       // Send the request
       final response = await http
@@ -127,15 +128,18 @@ class OrderNotificationService {
 
       // Check the response
       if (response.statusCode == 200) {
-        print('OrderNotificationService: Order notification sent successfully');
+        AppLogger.d(
+          'OrderNotificationService: Order notification sent successfully',
+        );
         return true;
       } else {
-        print(
+        AppLogger.e(
           'OrderNotificationService: Failed to send order notification. Status: ${response.statusCode}, Response: ${response.body}',
+          criticalError: true,
         );
 
         // Try EmailJS as fallback if primary method fails
-        print(
+        AppLogger.d(
           'OrderNotificationService: Trying EmailJS fallback after primary method failed',
         );
         return await _sendWithEmailJSFallback(
@@ -147,11 +151,16 @@ class OrderNotificationService {
         );
       }
     } catch (e) {
-      print('OrderNotificationService: Error sending order notification - $e');
+      AppLogger.e(
+        'OrderNotificationService: Error sending order notification - $e',
+        criticalError: true,
+      );
 
       // Try EmailJS as a fallback if any other error occurs
       try {
-        print('OrderNotificationService: Trying EmailJS fallback after error');
+        AppLogger.d(
+          'OrderNotificationService: Trying EmailJS fallback after error',
+        );
         return await _sendWithEmailJSFallback(
           order: order,
           user: user,
@@ -160,8 +169,9 @@ class OrderNotificationService {
           adminEmail: adminEmail,
         );
       } catch (fallbackError) {
-        print(
+        AppLogger.e(
           'OrderNotificationService: EmailJS fallback also failed - $fallbackError',
+          criticalError: true,
         );
         return false;
       }
@@ -231,7 +241,10 @@ class OrderNotificationService {
         uploadedLogo: uploadedLogo,
       );
     } catch (e) {
-      print('OrderNotificationService: Error in EmailJS fallback - $e');
+      AppLogger.e(
+        'OrderNotificationService: Error in EmailJS fallback - $e',
+        criticalError: true,
+      );
       return false;
     }
   }
@@ -243,7 +256,9 @@ class OrderNotificationService {
       final isEmailJSApi = NodemailerConfig.apiUrl.contains('emailjs.com');
 
       if (isEmailJSApi) {
-        print('OrderNotificationService: Checking EmailJS API connectivity');
+        AppLogger.d(
+          'OrderNotificationService: Checking EmailJS API connectivity',
+        );
 
         // For EmailJS, first try their API endpoint
         try {
@@ -254,13 +269,13 @@ class OrderNotificationService {
           // Any response means the service is reachable, even if it's a 404
           final isReachable =
               response.statusCode >= 200 && response.statusCode < 600;
-          print(
+          AppLogger.d(
             'OrderNotificationService: EmailJS API ${isReachable ? "is" : "is not"} reachable (status: ${response.statusCode})',
           );
           return isReachable;
         } catch (apiError) {
           // Try their main website as a backup
-          print(
+          AppLogger.d(
             'OrderNotificationService: API check failed, trying main website',
           );
           try {
@@ -269,19 +284,23 @@ class OrderNotificationService {
                 .timeout(const Duration(seconds: 5));
 
             final isReachable = fallbackResponse.statusCode >= 200;
-            print(
+            AppLogger.d(
               'OrderNotificationService: EmailJS website ${isReachable ? "is" : "is not"} reachable',
             );
             return isReachable;
           } catch (fallbackError) {
-            print('OrderNotificationService: All connectivity checks failed');
+            AppLogger.d(
+              'OrderNotificationService: All connectivity checks failed',
+            );
             return false;
           }
         }
       } else {
         // For custom Node.js server, use the health endpoint
         final healthUrl = '${NodemailerConfig.apiUrl}/health';
-        print('OrderNotificationService: Checking server health at $healthUrl');
+        AppLogger.d(
+          'OrderNotificationService: Checking server health at $healthUrl',
+        );
 
         final response = await http
             .get(Uri.parse(healthUrl))
@@ -290,7 +309,10 @@ class OrderNotificationService {
         return response.statusCode == 200;
       }
     } catch (e) {
-      print('OrderNotificationService: Server health check failed - $e');
+      AppLogger.e(
+        'OrderNotificationService: Server health check failed - $e',
+        criticalError: true,
+      );
       return false;
     }
   }
@@ -355,89 +377,17 @@ class OrderNotificationService {
     }
   }
 
-  /// Test method that sends a sample order notification
-  static Future<bool> sendTestOrderNotification() async {
-    try {
-      // Create sample test data
-      final testOrder = Order(
-        id: '12345',
-        userId: 'user-123',
-        email: 'customer@example.com',
-        fullName: 'Test Customer',
-        items: [
-          OrderItem(
-            productId: 1,
-            productVariantId: 101,
-            name: 'Custom T-Shirt',
-            price: 300.00,
-            quantity: 2,
-            color: const Color(0xFF1E88E5), // Blue
-            size: 'XL',
-          ),
-          OrderItem(
-            productId: 2,
-            productVariantId: 202,
-            name: 'Custom Cap',
-            price: 150.00,
-            quantity: 1,
-            color: const Color(0xFF000000), // Black
-            size: 'One Size',
-          ),
-        ],
-        totalPrice: 750.00,
-        status: 'pending',
-        paymentStatus: 'completed',
-        chapaTxRef: 'TX-TEST-${DateTime.now().millisecondsSinceEpoch}',
-        orderDate: DateTime.now(),
-        shippingAddress: 'Sample Address, Addis Ababa, Ethiopia, 1000',
-      );
-
-      final testUser = app_models.User(
-        id: 'user-123',
-        email: 'customer@example.com',
-        fullName: 'Test Customer',
-        phone: '+251912345678',
-        address: 'Sample Address, Addis Ababa, Ethiopia, 1000',
-        createdAt: DateTime.now().subtract(const Duration(days: 30)),
-        role: 'customer',
-      );
-
-      final testPayment = Payment(
-        id: 9876,
-        userId: 'user-123',
-        orderId: '12345',
-        amount: 750.00,
-        orderNumber: 'ORD-12345',
-        status: 'completed',
-        chapaTxRef: 'TX-TEST-${DateTime.now().millisecondsSinceEpoch}',
-        createdAt: DateTime.now(),
-        paymentMethod: 'Chapa',
-      );
-
-      final testLogo = CustomLogo(
-        id: 'logo-123',
-        userId: 'user-123',
-        orderId: '12345',
-        fileName: 'test_company_logo.png',
-        publicUrl: 'https://via.placeholder.com/300x200?text=Test+Logo',
-        isPaid: true,
-        createdAt: DateTime.now(),
-        positionX: 50,
-        positionY: 50,
-        width: 100,
-        height: 100,
-      );
-
-      // Send test notification
-      return await sendOrderNotification(
-        order: testOrder,
-        user: testUser,
-        payment: testPayment,
-        customLogo: testLogo,
-      );
-    } catch (e) {
-      print('OrderNotificationService: Error sending test notification - $e');
-      return false;
-    }
+  /// Send an order notification for an order without a logo
+  static Future<bool> sendOrderNotificationWithoutLogo({
+    required Order order,
+    required app_models.User user,
+    required Payment payment,
+  }) async {
+    return await sendOrderNotification(
+      order: order,
+      user: user,
+      payment: payment,
+      customLogo: null,
+    );
   }
 }

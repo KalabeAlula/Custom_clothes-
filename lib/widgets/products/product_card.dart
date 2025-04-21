@@ -1,4 +1,4 @@
-import 'package:custom_ware_clothes/model/product_exmple.dart';
+import 'package:custom_ware_clothes/model/product.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 

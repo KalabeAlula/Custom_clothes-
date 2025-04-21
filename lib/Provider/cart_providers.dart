@@ -1,6 +1,7 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart' as custom;
+import 'package:custom_ware_clothes/utils/logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final quantityProvider = StateProvider<int>((ref) => 1);
@@ -24,9 +25,9 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
       final cartItems = await cartViewModel.getUserCartItems(user.id);
 
       // Print debug info
-      print('Fetched ${cartItems.length} cart items for user ${user.id}');
+      AppLogger.d('Fetched ${cartItems.length} cart items for user ${user.id}');
       for (var item in cartItems) {
-        print(
+        AppLogger.d(
           'Cart item: ${item.id} - ${item.product.name} - ${item.quantity}',
         );
       }
@@ -34,12 +35,12 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
       // Update the state with the fetched items
       state = List.from(cartItems);
     } catch (e) {
-      print('Error fetching cart: $e');
+      AppLogger.e('Error fetching cart: $e', criticalError: true);
       // Don't modify state on error to prevent clearing existing items
     }
   }
 
-  Future<Map<String, dynamic>?> addToCart(
+  Future<String?> addToCart(
     int productId,
     int variantId,
     int quantity,
@@ -65,43 +66,50 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
 
       return null; // Success - no error
     } catch (e) {
-      print('Error in CartNotifier.addToCart: $e');
+      AppLogger.e('Error in CartNotifier.addToCart: $e', criticalError: true);
 
       // Check if this is an insufficient stock error
-      if (e is Map<String, dynamic> && e['error'] == 'insufficient_stock') {
-        return e; // Return the error info to be handled by the UI
+      if (e.toString().contains('insufficient stock')) {
+        return 'Insufficient stock available for this product.';
       }
-
-      // For other errors, rethrow them
-      rethrow;
+      return 'Could not add item to cart. Please try again.';
     }
   }
 
   Future<void> removeFromCart(int cartItemId) async {
+    final userAsync = ref.read(currentUserProvider);
+    final user = userAsync.value;
+    if (user == null) return;
+
     final cartViewModel = ref.read(cartViewModelProvider);
+    final cartItems = await cartViewModel.getUserCartItems(user.id);
     await cartViewModel.removeFromCart(cartItemId);
-    state = state.where((item) => item.id != cartItemId).toList();
+    state = cartItems.where((item) => item.id != cartItemId).toList();
   }
 
   Future<void> updateQuantity(int cartItemId, int newQuantity) async {
-    final itemIndex = state.indexWhere((item) => item.id == cartItemId);
-    if (itemIndex == -1) return;
+    final userAsync = ref.read(currentUserProvider);
+    final user = userAsync.value;
+    if (user == null) return;
+
     final cartViewModel = ref.read(cartViewModelProvider);
-    final updatedItem = state[itemIndex].copyWith(quantity: newQuantity);
+    final cartItems = await cartViewModel.getUserCartItems(user.id);
+    final itemIndex = cartItems.indexWhere((item) => item.id == cartItemId);
+    if (itemIndex == -1) return;
+    final updatedItem = cartItems[itemIndex].copyWith(quantity: newQuantity);
     await cartViewModel.updateCartItem(updatedItem);
     state = [
-      for (int i = 0; i < state.length; i++)
-        i == itemIndex ? updatedItem : state[i],
+      ...cartItems.sublist(0, itemIndex),
+      updatedItem,
+      ...cartItems.sublist(itemIndex + 1),
     ];
   }
 
   Future<void> clearCart() async {
     final userAsync = ref.read(currentUserProvider);
     final user = userAsync.value;
-    if (user == null) {
-      state = [];
-      return;
-    }
+    if (user == null) return;
+
     final cartViewModel = ref.read(cartViewModelProvider);
     await cartViewModel.clearCart(user.id);
     state = [];
@@ -113,5 +121,19 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
 }
 
 final cartProvider = StateNotifierProvider<CartNotifier, List<custom.CartItem>>(
-  (ref) => CartNotifier(ref),
+  (ref) {
+    final cartNotifier = CartNotifier(ref);
+
+    ref.listen<AsyncValue<dynamic>>(authStateProvider, (previous, next) {
+      next.whenData((user) {
+        if (user != null) {
+          cartNotifier.fetchCart();
+        } else {
+          cartNotifier.clearCart();
+        }
+      });
+    });
+
+    return cartNotifier;
+  },
 );

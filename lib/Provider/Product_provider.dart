@@ -2,11 +2,12 @@ import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 import 'package:custom_ware_clothes/model/productVarinat.dart' as custom;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:custom_ware_clothes/utils/logger.dart';
 
 final productListProvider = FutureProvider<List<custom.Product>>((ref) async {
   final productViewModel = ref.read(productViewModelProvider);
   final products = await productViewModel.getAllProducts();
-  print('Fetched products: $products');
+  AppLogger.d('Fetched products: $products');
   return products;
 });
 

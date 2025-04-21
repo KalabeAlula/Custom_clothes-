@@ -103,7 +103,7 @@ class _ProductVariantSelectorState
       }
 
       try {
-        final errorInfo = await ref
+        final errorMessage = await ref
             .read(cartProvider.notifier)
             .addToCart(
               widget.product.id,
@@ -113,68 +113,84 @@ class _ProductVariantSelectorState
             );
 
         // Check if there was an insufficient stock error
-        if (errorInfo != null && errorInfo['error'] == 'insufficient_stock') {
-          // Show insufficient stock dialog
-          if (mounted) {
-            showDialog(
-              context: context,
-              builder:
-                  (context) => AlertDialog(
-                    title: Text(
-                      'Insufficient Stock',
-                      style: TextStyle(
-                        color: Colors.red[200],
-                        fontWeight: FontWeight.bold,
+        if (errorMessage != null) {
+          if (errorMessage.contains('Insufficient stock')) {
+            // Create error info map
+            final errorInfo = {
+              'error': 'insufficient_stock',
+              'productId': widget.product.id,
+              'variantId': selectedVariant.id,
+              'requestedQuantity': quantity,
+              'availableStock': 0, // We don't have the actual value
+            };
+
+            // Show insufficient stock dialog
+            if (mounted) {
+              showDialog(
+                context: context,
+                builder:
+                    (context) => AlertDialog(
+                      title: Text(
+                        'Insufficient Stock',
+                        style: TextStyle(
+                          color: Colors.red[200],
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Sorry, we don\'t have enough stock to fulfill your request.',
-                          style: const TextStyle(color: Colors.white),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sorry, we don\'t have enough stock to fulfill your request.',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Available: ${errorInfo['availableStock']}',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          Text(
+                            'Requested: ${errorInfo['requestedQuantity']}',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Would you like us to notify you when more stock becomes available?',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Maybe Later'),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Available: ${errorInfo['availableStock']}',
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                        Text(
-                          'Requested: ${errorInfo['requestedQuantity']}',
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Would you like us to notify you when more stock becomes available?',
-                          style: const TextStyle(color: Colors.white),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            // Redirect to contact page
+                            Navigator.pushNamed(context, '/contact');
+                          },
+                          child: const Text('Contact Us'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red[200],
+                          ),
                         ),
                       ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Maybe Later'),
+                      backgroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: Colors.red[200]!, width: 2),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          // Redirect to contact page
-                          Navigator.pushNamed(context, '/contact');
-                        },
-                        child: const Text('Contact Us'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.red[200],
-                        ),
-                      ),
-                    ],
-                    backgroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: Colors.red[200]!, width: 2),
                     ),
-                  ),
-            );
+              );
+            }
+          } else {
+            // Show generic error message
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(errorMessage)));
           }
           return;
         }

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:custom_ware_clothes/utils/logger.dart'; // Import the logger
 
 class Product {
   final int id;
@@ -74,7 +75,7 @@ class Product {
   }
 
   static List<Color> _parseColors(dynamic colorsData) {
-    print('Raw colors data: $colorsData'); // Debug
+    AppLogger.d('Raw colors data: $colorsData'); // Debug
     if (colorsData is List) {
       return colorsData.map((color) {
         if (color is String) {
@@ -133,11 +134,11 @@ class Product {
               return materialColors[color] ?? Colors.grey;
             }
           } catch (e) {
-            print('Skipping invalid color: $color - Error: $e');
+            AppLogger.e('Skipping invalid color: $color - Error: $e');
             return Colors.grey; // Fallback color
           }
         }
-        print('Invalid color format (not a string): $color');
+        AppLogger.d('Invalid color format (not a string): $color');
         return Colors.grey; // Fallback for non-string values
       }).toList();
     } else if (colorsData is Map) {
@@ -177,31 +178,31 @@ class Product {
               return materialColors[color] ?? Colors.grey;
             }
           } catch (e) {
-            print('Skipping invalid color: $color - Error: $e');
+            AppLogger.e('Skipping invalid color: $color - Error: $e');
             return Colors.grey; // Fallback color
           }
         }
-        print('Invalid color format (not a string): $color');
+        AppLogger.d('Invalid color format (not a string): $color');
         return Colors.grey; // Fallback for non-string values
       }).toList();
     }
-    print('No colors provided, returning empty list');
+    AppLogger.d('No colors provided, returning empty list');
     return [];
   }
 
   static Color _parseColorFromHex(String hex) {
     try {
-      print('Parsing color hex: $hex'); // Debug
+      AppLogger.d('Parsing color hex: $hex'); // Debug
       final hexCode = hex.replaceFirst('#', '').padLeft(8, 'f');
       return Color(int.parse(hexCode, radix: 16));
     } catch (e) {
-      print('Failed to parse color hex: $hex - Error: $e');
+      AppLogger.e('Failed to parse color hex: $hex - Error: $e');
       throw FormatException('Invalid color hex: $hex');
     }
   }
 
   static List<String> _parseSizes(dynamic sizesData) {
-    print('Raw sizes data: $sizesData'); // Debug log
+    AppLogger.d('Raw sizes data: $sizesData');
     if (sizesData is List) {
       return sizesData.map((size) => size.toString()).toList();
     } else if (sizesData is String) {
@@ -220,7 +221,7 @@ class Product {
         // If it's not a JSON array string, return it as a single element
         return [sizesData];
       } catch (e) {
-        print('Error parsing sizes string: $e');
+        AppLogger.e('Error parsing sizes string: $e');
         return [sizesData];
       }
     } else if (sizesData != null) {

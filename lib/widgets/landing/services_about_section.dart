@@ -130,11 +130,11 @@ class ServicesAboutSection extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       onPressed: () {
-                        print("Tapped Email Us");
+                        Navigator.pushNamed(context, '/about');
                       },
                       icon: Icon(Icons.email, color: Colors.red[200]),
                       label: Text(
-                        "Email Us",
+                        "Learn More",
                         style: TextStyle(color: Colors.red[200]),
                       ),
                       style: OutlinedButton.styleFrom(

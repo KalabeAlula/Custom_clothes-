@@ -7,6 +7,7 @@ import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart'
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
 import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
 import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -421,6 +422,42 @@ class _LandingPageWebState extends State<LandingPageWeb>
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 40)),
+              // Animated Text Widget
+              SliverToBoxAdapter(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20.0),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Wear Your',
+                              style: GoogleFonts.roboto(
+                                fontSize: 64,
+                                fontWeight: FontWeight.normal,
+                                color: Colors.red[200],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            AnimatedTextWidget(
+                              words: _animatedWords,
+                              textStyle: GoogleFonts.roboto(
+                                fontSize: 64,
+                                fontWeight: FontWeight.normal,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
               // Horizontal Wheel Scroll
               SliverToBoxAdapter(
                 child: SizedBox(

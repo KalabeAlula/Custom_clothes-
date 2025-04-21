@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:custom_ware_clothes/config.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 // State provider for the reset password form
 final newPasswordProvider = StateProvider<String>((ref) => '');
@@ -33,66 +36,115 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     final uri = Uri.base;
     print('Reset password URL: ${uri.toString()}');
 
-    // Check for error parameters first
-    bool hasError =
-        uri.toString().contains('error=access_denied') ||
-        uri.fragment.contains('error=access_denied') ||
-        uri.toString().contains('error_code=otp_expired') ||
-        uri.fragment.contains('error_code=otp_expired');
-
-    if (hasError) {
-      // Set detailed error message for expired link
-      ref.read(resetPasswordTokenValidProvider.notifier).state = false;
-      ref.read(resetPasswordErrorProvider.notifier).state =
-          'Your password reset link has expired. Please request a new one.';
-      return;
+    // Special case: Look for hash parameters in full URL string
+    final fullUrl = uri.toString();
+    String? hashPart;
+    if (fullUrl.contains('#')) {
+      hashPart = fullUrl.split('#').last;
+      print('Found hash part in URL: $hashPart');
     }
 
-    // Store the reset token if available
-    if (uri.queryParameters.containsKey('code')) {
-      final code = uri.queryParameters['code']!;
+    // Look for reset token in query parameters or fragment
+    final queryParams = uri.queryParameters;
+    final fragment = uri.fragment;
+
+    // Different ways tokens might be encoded in URL
+    // 1. Check query parameters (code parameter)
+    if (queryParams.containsKey('code')) {
+      final code = queryParams['code']!;
       ref.read(resetTokenProvider.notifier).state = code;
-      print('Found reset token in URL: $code');
-    }
-
-    // Check if there's any sign of the auth parameters in the URL
-    bool hasAuthParams =
-        uri.toString().contains('access_token=') ||
-        uri.fragment.contains('access_token=') ||
-        uri.toString().contains('type=recovery') ||
-        uri.fragment.contains('type=recovery') ||
-        uri.queryParameters.containsKey(
-          'code',
-        ); // Also check for code parameter
-
-    if (!hasAuthParams) {
-      // If no auth parameters, mark token as invalid
-      ref.read(resetPasswordTokenValidProvider.notifier).state = false;
-      ref.read(resetPasswordErrorProvider.notifier).state =
-          'Invalid or expired reset link. Please request a new password reset.';
+      print('Found reset token in URL query parameters as "code": $code');
       return;
     }
 
-    // If we have a code parameter, try to verify it immediately
-    if (uri.queryParameters.containsKey('code')) {
-      try {
-        final code = uri.queryParameters['code']!;
-        print('Attempting to verify reset code: $code');
+    // 2. Check for special hash formats
+    if (hashPart != null) {
+      // Try to extract token from hash part
+      if (hashPart.contains('token=')) {
+        final tokenValue = hashPart.split('token=').last.split('&').first;
+        ref.read(resetTokenProvider.notifier).state = tokenValue;
+        print('Found token in hash part: $tokenValue');
+        return;
+      }
 
-        // Try verifying the OTP code
-        final response = await Supabase.instance.client.auth.verifyOTP(
-          token: code,
-          type: OtpType.recovery,
-        );
-
-        print('OTP verification successful: ${response.session != null}');
-        // Session should now be authenticated if code was valid
-      } catch (e) {
-        print('Error pre-verifying reset code: $e');
-        // Don't set error yet, let the user try to reset password anyway
-        // since some errors might be resolvable during the actual password reset
+      // Check if hash part itself might be a token
+      if (hashPart.length > 20 && !hashPart.contains('=')) {
+        ref.read(resetTokenProvider.notifier).state = hashPart;
+        print('Using hash part as raw token: $hashPart');
+        return;
       }
     }
+
+    // 3. Parse fragment as query string
+    Map<String, String> fragmentParams = {};
+    if (fragment.isNotEmpty) {
+      try {
+        // Try parsing as query string first
+        fragmentParams = Uri.splitQueryString(fragment);
+      } catch (e) {
+        print('Error parsing fragment: $e');
+        try {
+          // Try alternate format
+          fragmentParams = Uri.parse('?$fragment').queryParameters;
+        } catch (e2) {
+          print('Error parsing fragment with prefix: $e2');
+        }
+      }
+    }
+
+    print('Parsed fragment parameters: $fragmentParams');
+
+    // 4. Check for code in fragment parameters
+    if (fragmentParams.containsKey('code')) {
+      final code = fragmentParams['code']!;
+      ref.read(resetTokenProvider.notifier).state = code;
+      print('Found reset token in URL fragment parameters as "code": $code');
+      return;
+    }
+
+    // 5. Check for access_token in fragment (alternate auth flow)
+    if (fragmentParams.containsKey('access_token')) {
+      final accessToken = fragmentParams['access_token']!;
+      ref.read(resetTokenProvider.notifier).state = accessToken;
+      print('Found access token in fragment: $accessToken');
+      return;
+    }
+
+    // 6. Check for direct token parameter
+    if (fragmentParams.containsKey('token')) {
+      final token = fragmentParams['token']!;
+      ref.read(resetTokenProvider.notifier).state = token;
+      print('Found direct token parameter in fragment: $token');
+      return;
+    }
+
+    // 7. Check if fragment itself might be a token
+    if (fragment.length > 20 && !fragment.contains('=')) {
+      ref.read(resetTokenProvider.notifier).state = fragment;
+      print('Using raw fragment as potential token: $fragment');
+      return;
+    }
+
+    // 8. Check full URL for any token-like strings as last resort
+    final tokenPattern = RegExp(r'[A-Za-z0-9_-]{20,}');
+    final matches = tokenPattern.allMatches(fullUrl);
+    for (final match in matches) {
+      final potentialToken = match.group(0);
+      if (potentialToken != null &&
+          !potentialToken.contains('/') &&
+          !potentialToken.contains('\\')) {
+        ref.read(resetTokenProvider.notifier).state = potentialToken;
+        print(
+          'Found potential token in URL using pattern matching: $potentialToken',
+        );
+        return;
+      }
+    }
+
+    // If we got here without finding auth params, mark token as invalid
+    ref.read(resetPasswordTokenValidProvider.notifier).state = false;
+    ref.read(resetPasswordErrorProvider.notifier).state =
+        'We couldn\'t find a valid reset token. Please request a new password reset link.';
   }
 
   // Direct link handler for simple verification
@@ -100,6 +152,8 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     final token = ref.read(resetTokenProvider);
     if (token == null) {
       print('No token available for direct reset');
+      ref.read(resetPasswordErrorProvider.notifier).state =
+          'No reset token found. Please request a new password reset link.';
       return;
     }
 
@@ -107,18 +161,81 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
 
     try {
       print('Attempting direct reset with token: $token');
-      final response = await Supabase.instance.client.auth.verifyOTP(
-        token: token,
-        type: OtpType.recovery,
-      );
+      final client = Supabase.instance.client;
+      bool verified = false;
 
-      if (response.session != null) {
-        print('Direct verification successful');
+      // First approach: Try to verify the token directly with OTP
+      try {
+        final response = await client.auth.verifyOTP(
+          token: token,
+          type: OtpType.recovery,
+        );
+
+        if (response.session != null) {
+          print('OTP verification successful, session established');
+          verified = true;
+        } else {
+          print('OTP verification returned null session');
+        }
+      } catch (otpError) {
+        print('Error in OTP verification: $otpError');
+      }
+
+      // Second approach: Try to set the session directly if first approach failed
+      if (!verified) {
+        try {
+          await client.auth.setSession(token);
+          print('Set session directly with token');
+          verified = true;
+        } catch (sessionError) {
+          print('Error setting session directly: $sessionError');
+        }
+      }
+
+      // Third approach: Try to refresh the session if previous approaches failed
+      if (!verified) {
+        try {
+          await client.auth.refreshSession();
+          print('Refreshed session');
+
+          // Check if we have a valid session now
+          final session = client.auth.currentSession;
+          if (session != null) {
+            print('Session valid after refresh');
+            verified = true;
+          } else {
+            print('Session still null after refresh');
+          }
+        } catch (refreshError) {
+          print('Error refreshing session: $refreshError');
+        }
+      }
+
+      // Set UI state based on verification result
+      if (verified) {
+        ref.read(resetPasswordErrorProvider.notifier).state = null;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Verification successful. You can now update your password.',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: Colors.green[400],
+            duration: Duration(seconds: 3),
+          ),
+        );
       } else {
-        print('Direct verification returned null session');
+        print(
+          'All verification methods failed, but allowing password reset attempt',
+        );
+        ref.read(resetPasswordErrorProvider.notifier).state =
+            'Your link may be expired, but you can still try to reset your password.';
       }
     } catch (e) {
-      print('Error in direct reset: $e');
+      print('Error in direct reset verification: $e');
+      ref.read(resetPasswordErrorProvider.notifier).state =
+          'Verification failed. You may need to request a new reset link, but you can still try updating your password.';
     } finally {
       ref.read(resetPasswordLoadingProvider.notifier).state = false;
     }
@@ -356,43 +473,157 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     ref.read(resetPasswordErrorProvider.notifier).state = null;
 
     try {
-      // If we have a token, verify it first
-      if (token != null) {
-        print('Verifying recovery code during password update: $token');
+      // Check if we're currently authenticated
+      final client = Supabase.instance.client;
+      final currentSession = client.auth.currentSession;
+
+      print(
+        'Current session at password reset: ${currentSession != null ? 'exists' : 'null'}',
+      );
+
+      // If no session but we have a token, try to sign in manually
+      if (currentSession == null && token != null) {
+        print('No current session. Attempting to sign in with token: $token');
 
         try {
-          // This should establish a session with Supabase
-          final response = await Supabase.instance.client.auth.verifyOTP(
+          // First try direct OTP verification
+          final verifyResponse = await client.auth.verifyOTP(
             token: token,
             type: OtpType.recovery,
           );
 
-          print('Recovery verification response: ${response.session != null}');
+          if (verifyResponse.session != null) {
+            print('Successfully established session via OTP verification');
+          } else {
+            print(
+              'OTP verification didn\'t return a session, trying URL sign-in fallback',
+            );
 
-          if (response.session == null) {
-            throw Exception('Session is null after verification');
+            // As a fallback, try a URL sign-in method with the token
+            final baseUrl = Uri.base.origin;
+            final redirectUrl = '$baseUrl/reset-password';
+
+            // Create a URL with the token
+            final resetUrl = '$baseUrl/reset-password#token=$token';
+            print('Constructed reset URL: $resetUrl');
+
+            try {
+              // Try session refresh as another fallback
+              await client.auth.refreshSession();
+              print('Session refreshed successfully');
+            } catch (refreshError) {
+              print('Error refreshing session: $refreshError');
+            }
           }
         } catch (verifyError) {
-          print('Error verifying recovery code: $verifyError');
-          // Continue with password update attempt anyway, as the session might still be valid
+          print('Error during manual session setup: $verifyError');
+          // Continue anyway - we'll try updating the password directly
         }
       }
 
-      // Now update the password
-      print('Attempting to update password');
-      final updateResponse = await Supabase.instance.client.auth.updateUser(
-        UserAttributes(password: newPassword),
+      // Check again if we have a session now
+      final sessionAfterVerify = client.auth.currentSession;
+      print(
+        'Session after verification attempt: ${sessionAfterVerify != null ? 'exists' : 'null'}',
       );
 
-      print('Password update successful: ${updateResponse.user != null}');
+      // Try a direct user update regardless of session status
+      print('Attempting to update password directly');
+      try {
+        final updateResponse = await client.auth.updateUser(
+          UserAttributes(password: newPassword),
+        );
 
-      // Set success state
-      ref.read(resetPasswordSuccessProvider.notifier).state = true;
+        if (updateResponse.user != null) {
+          print('Password update successful via direct updateUser');
+          ref.read(resetPasswordSuccessProvider.notifier).state = true;
+          return;
+        } else {
+          print('updateUser returned null user');
+        }
+      } catch (updateError) {
+        print('Error in direct updateUser: $updateError');
+      }
+
+      // If direct update failed and we have a token, try API fallback approach
+      if (token != null) {
+        print('Attempting API fallback approach with token');
+        try {
+          // First try to set the auth cookie with the token
+          await client.auth.setSession(token);
+          print('Set session with token');
+
+          // Then try to update password again
+          final secondUpdateResponse = await client.auth.updateUser(
+            UserAttributes(password: newPassword),
+          );
+
+          if (secondUpdateResponse.user != null) {
+            print('Password update successful via setSession + updateUser');
+            ref.read(resetPasswordSuccessProvider.notifier).state = true;
+            return;
+          }
+        } catch (apiError) {
+          print('Error in API fallback approach: $apiError');
+        }
+      }
+
+      // Final fallback: Try direct API call to reset password
+      if (token != null) {
+        print('Attempting direct API call to reset password');
+        try {
+          // Create the URL for the direct API call
+          final apiEndpoint = '${SupabaseConfig.url}/auth/v1/recover';
+
+          // Make a POST request to the Supabase API
+          final headers = {
+            'Content-Type': 'application/json',
+            'apikey': SupabaseConfig.anonKey,
+            'Authorization': 'Bearer ${SupabaseConfig.anonKey}',
+          };
+
+          final body = {'token': token, 'password': newPassword};
+
+          // Use the built-in http client from Supabase
+          final response = await http.post(
+            Uri.parse(apiEndpoint),
+            headers: headers,
+            body: jsonEncode(body),
+          );
+
+          print('Direct API response: ${response.statusCode}');
+
+          if (response.statusCode >= 200 && response.statusCode < 300) {
+            print('Password reset successful via direct API call');
+            ref.read(resetPasswordSuccessProvider.notifier).state = true;
+            return;
+          } else {
+            print('API call failed with status: ${response.statusCode}');
+            print('Response body: ${response.body}');
+          }
+        } catch (apiError) {
+          print('Error in direct API call: $apiError');
+        }
+      }
+
+      // If we've reached this point, none of our approaches worked
+      throw Exception('None of the password reset approaches worked');
     } catch (error) {
       // Set error state
       print('Error during password reset process: $error');
-      ref.read(resetPasswordErrorProvider.notifier).state =
-          'An error occurred. Please try again later or request a new reset link.';
+
+      String errorMessage;
+      if (error.toString().contains('unauthorized') ||
+          error.toString().contains('expired')) {
+        errorMessage = 'Your reset link has expired. Please request a new one.';
+      } else if (error.toString().contains('rate limit')) {
+        errorMessage = 'Too many attempts. Please wait a moment and try again.';
+      } else {
+        errorMessage =
+            'An error occurred. Please try again or request a new reset link.';
+      }
+
+      ref.read(resetPasswordErrorProvider.notifier).state = errorMessage;
     } finally {
       // Clear loading state
       ref.read(resetPasswordLoadingProvider.notifier).state = false;

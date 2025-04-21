@@ -84,6 +84,15 @@ class SocialSection extends StatelessWidget {
               height: 1.6,
             ),
           ),
+          const SizedBox(height: 12),
+          Text(
+            'Phone: +251-942-120-480',
+            style: GoogleFonts.roboto(
+              fontSize: 16,
+              color: Colors.grey[400],
+              height: 1.6,
+            ),
+          ),
         ],
       ),
     );

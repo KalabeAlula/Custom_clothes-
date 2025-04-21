@@ -36,14 +36,42 @@ const contactFormLimiter = rateLimit({
 app.use(globalLimiter);
 
 // Middleware
-// In production, replace this with specific CORS configuration
-// Example: app.use(cors({ origin: 'https://your-app-domain.com', methods: ['POST', 'GET'] }));
-app.use(cors());
+// Production CORS configuration - restrict to app domain and specific methods
+const allowedOrigins = [
+  'https://custom-ware-clothes.netlify.app', // Production domain
+  'https://custom-ware-clothes.vercel.app',  // Alternative hosting
+  'http://localhost:3000',                   // Local development
+  'http://localhost:8080'                    // Local Flutter web
+];
+
+app.use(cors({
+  origin: function(origin, callback) {
+    // Allow requests with no origin (like mobile apps)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  methods: ['POST', 'GET', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(bodyParser.json({ limit: '1mb' }));
 
-// Basic request logging for production debugging
+// Production logging - minimal in production to avoid log spam
 app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  // Only log errors and important events in production
+  if (process.env.NODE_ENV === 'production') {
+    // Only log errors (will be logged in error handlers)
+    next();
+    return;
+  }
+  
+  // More detailed logging in development
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path} - IP: ${req.headers['x-forwarded-for'] || req.socket.remoteAddress}`);
   next();
 });
 
@@ -524,8 +552,18 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(500).json({ success: false, message: 'Internal server error' });
+  console.error(`${new Date().toISOString()} - ERROR: ${err.message}`);
+  
+  // Don't expose error details in production
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+  
+  res.status(500).json({ 
+    success: false, 
+    message: err.message,
+    stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
+  });
 });
 
 // Start server

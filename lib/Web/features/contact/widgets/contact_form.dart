@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/model/contact_message.dart';
 import 'package:custom_ware_clothes/View/ContactMessageView.dart';
+import 'package:custom_ware_clothes/widgets/LoadingIndicator.dart';
 
 class ContactForm extends StatefulWidget {
   const ContactForm({Key? key}) : super(key: key);
@@ -18,6 +19,13 @@ class _ContactFormState extends State<ContactForm> {
   final TextEditingController _messageController = TextEditingController();
   bool _isSubmitting = false;
   final ContactMessageView _contactView = ContactMessageView();
+  bool _isLoggedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isLoggedIn = false;
+  }
 
   @override
   void dispose() {
@@ -29,13 +37,17 @@ class _ContactFormState extends State<ContactForm> {
   }
 
   void _submitForm() async {
+    if (!_isLoggedIn) {
+      _showLoginRequiredDialog();
+      return;
+    }
+
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isSubmitting = true;
       });
 
       try {
-        // Create a ContactMessage object from form data
         final contactMessage = ContactMessage(
           name: _nameController.text,
           email: _emailController.text,
@@ -43,7 +55,6 @@ class _ContactFormState extends State<ContactForm> {
           message: _messageController.text,
         );
 
-        // Save to Supabase and attempt to send email via Nodemailer
         final result = await _contactView.createContactMessage(contactMessage);
 
         if (mounted) {
@@ -52,7 +63,6 @@ class _ContactFormState extends State<ContactForm> {
           });
 
           if (result != null) {
-            // Show success message
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text(
@@ -62,21 +72,17 @@ class _ContactFormState extends State<ContactForm> {
               ),
             );
 
-            // Clear form
             _nameController.clear();
             _emailController.clear();
             _subjectController.clear();
             _messageController.clear();
           } else {
-            // Get the error message from the view if available
             final errorMsg =
                 _contactView.lastErrorMessage ??
                 'There was a problem sending your message. Please try again.';
 
-            // Check if this is a rate limiting error
             final bool isRateLimited = _contactView.isRateLimited;
 
-            // Show error message
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(errorMsg),
@@ -95,7 +101,6 @@ class _ContactFormState extends State<ContactForm> {
             _isSubmitting = false;
           });
 
-          // Show error message
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Error: ${e.toString()}'),
@@ -105,6 +110,59 @@ class _ContactFormState extends State<ContactForm> {
         }
       }
     }
+  }
+
+  void _showLoginRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.grey[900],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Login Required',
+            style: GoogleFonts.roboto(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          content: Text(
+            'You need to be logged in to send a message. Please login to continue.',
+            style: GoogleFonts.roboto(fontSize: 16, color: Colors.grey[300]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.roboto(color: Colors.grey[400]),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red[200],
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Login',
+                style: GoogleFonts.roboto(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -131,6 +189,18 @@ class _ContactFormState extends State<ContactForm> {
                 color: Colors.white,
               ),
             ),
+            if (!_isLoggedIn)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  'You need to be logged in to send a message',
+                  style: GoogleFonts.roboto(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: Colors.red[200],
+                  ),
+                ),
+              ),
             const SizedBox(height: 24),
             TextFormField(
               controller: _nameController,
@@ -268,12 +338,12 @@ class _ContactFormState extends State<ContactForm> {
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 50,
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submitForm,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red[200],
                   foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -281,9 +351,20 @@ class _ContactFormState extends State<ContactForm> {
                 ),
                 child:
                     _isSubmitting
-                        ? const CircularProgressIndicator(color: Colors.black)
+                        ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.black54,
+                            ),
+                          ),
+                        )
                         : Text(
-                          'Submit',
+                          _isLoggedIn
+                              ? 'Send Message'
+                              : 'Login to Send Message',
                           style: GoogleFonts.roboto(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

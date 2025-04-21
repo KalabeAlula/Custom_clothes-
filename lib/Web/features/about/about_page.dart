@@ -335,7 +335,7 @@ class AboutPage extends StatelessWidget {
                       paragraph2,
                       style: GoogleFonts.roboto(
                         fontSize: 16,
-                        color: Colors.grey[700],
+                        color: Colors.grey[800],
                         height: 1.6,
                       ),
                     ),
