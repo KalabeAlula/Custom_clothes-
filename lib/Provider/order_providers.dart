@@ -62,7 +62,7 @@ class OrderCreationNotifier extends StateNotifier<OrderCreationState> {
                 }
                 return OrderItem(
                   productId: item.product.id,
-                  productVariantId: item.productVariantId!,
+                  productVariantId: item.productVariantId,
                   name: item.product.name,
                   price: item.price,
                   quantity: item.quantity,
@@ -79,6 +79,8 @@ class OrderCreationNotifier extends StateNotifier<OrderCreationState> {
           final order = custom.Order(
             id: '0',
             chapaTxRef: '',
+            teleBirrTxRef: null,
+            paymentMethod: 'Chapa', // Default to Chapa for this provider
             userId: currentUser.id,
             email: currentUser.email ?? '',
             fullName: currentUser.fullName ?? '',

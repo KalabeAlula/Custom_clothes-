@@ -1,11 +1,10 @@
 import 'package:custom_ware_clothes/Core/chapa_service.dart';
+import 'package:custom_ware_clothes/Core/telebirr_service.dart';
 import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
-import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/View/paymentView.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'package:custom_ware_clothes/model/payment.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class LogoPaymentProcessor {
   final LogoStorageService _logoStorageService;
@@ -26,10 +25,16 @@ class LogoPaymentProcessor {
     required String logoId,
     required String userId,
     required String orderId,
+    required String paymentMethod,
   }) async {
     try {
-      // 1. Verify payment status with Chapa
-      final verificationResult = await ChapaService.verifyPayment(txRef);
+      // 1. Verify payment status
+      Map<String, dynamic> verificationResult;
+      if (paymentMethod == 'Telebirr') {
+        verificationResult = await TelebirrService.verifyPayment(txRef);
+      } else {
+        verificationResult = await ChapaService.verifyPayment(txRef);
+      }
 
       if (!verificationResult['success']) {
         print('Payment verification failed: ${verificationResult['message']}');
@@ -68,9 +73,10 @@ class LogoPaymentProcessor {
         amount: verificationResult['data']['amount'] as double,
         orderNumber: orderId.toString(),
         status: 'completed',
-        chapaTxRef: txRef,
+        chapaTxRef: paymentMethod == 'Chapa' ? txRef : null,
+        teleBirrTxRef: paymentMethod == 'Telebirr' ? txRef : null,
         createdAt: DateTime.now(),
-        paymentMethod: 'Chapa',
+        paymentMethod: paymentMethod,
       );
 
       await _paymentView.createPayment(payment);

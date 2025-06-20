@@ -1,4 +1,4 @@
-import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/Landing/LandingPageWeb.dart';
 import 'package:custom_ware_clothes/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:animated_text_kit/animated_text_kit.dart';

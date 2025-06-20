@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-// State provider for the forgot password form
+// State providers for the forgot password form
 final forgotPasswordEmailProvider = StateProvider<String>((ref) => '');
 final forgotPasswordLoadingProvider = StateProvider<bool>((ref) => false);
 final forgotPasswordErrorProvider = StateProvider<String?>((ref) => null);
@@ -176,10 +176,11 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   }
 
   Future<void> _sendResetPasswordEmail(BuildContext context) async {
-    final email = ref.read(forgotPasswordEmailProvider);
+    final email = ref.read(forgotPasswordEmailProvider).trim();
 
-    // Basic validation
-    if (email.isEmpty || !email.contains('@')) {
+    // Enhanced email validation with regex
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (email.isEmpty || !emailRegex.hasMatch(email)) {
       ref.read(forgotPasswordErrorProvider.notifier).state =
           'Please enter a valid email address';
       return;
@@ -190,42 +191,39 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     ref.read(forgotPasswordErrorProvider.notifier).state = null;
 
     try {
-      // Get the base URL and ensure the path is properly formatted for web
-      // Make sure there are no trailing slashes on the base URL
-      final baseUrl =
-          Uri.base.origin.endsWith('/')
-              ? Uri.base.origin.substring(0, Uri.base.origin.length - 1)
-              : Uri.base.origin;
+      // Construct the redirect URL for the password reset link
+      // This URL should match the route where ResetPassword widget is rendered
+      final baseUrl = Uri.base.origin.endsWith('/')
+          ? Uri.base.origin.substring(0, Uri.base.origin.length - 1)
+          : Uri.base.origin;
 
-      // Ensure the redirect path starts with a slash
       final redirectUrl = '$baseUrl/reset-password';
       print('Setting reset password redirect to: $redirectUrl');
 
-      // Send reset password email
+      // Send reset password email through Supabase
       await Supabase.instance.client.auth.resetPasswordForEmail(
-        email.trim(), // Trim email to avoid whitespace issues
+        email,
         redirectTo: redirectUrl,
       );
 
-      // Start cooldown timer
+      // Start cooldown timer to prevent abuse
       _startCooldownTimer();
 
-      // Set success state
+      // Set success state to update UI
       ref.read(forgotPasswordSuccessProvider.notifier).state = true;
     } catch (error) {
-      // Set error state based on the specific error type
       print('Error sending reset password email: $error');
+      final errorMsg = error.toString().toLowerCase();
 
-      // Handle rate limiting specifically
-      if (error.toString().contains('over_email_send_rate_limit') ||
-          error.toString().contains('429')) {
+      // Handle specific error cases with user-friendly messages
+      if (errorMsg.contains('over_email_send_rate_limit') || errorMsg.contains('429')) {
         ref.read(forgotPasswordErrorProvider.notifier).state =
             'Please wait a few seconds before requesting another email.';
         _startCooldownTimer();
-      } else if (error.toString().contains('User not found')) {
+      } else if (errorMsg.contains('user not found')) {
         ref.read(forgotPasswordErrorProvider.notifier).state =
             'Email address not found. Please check and try again.';
-      } else if (error.toString().contains('Invalid email')) {
+      } else if (errorMsg.contains('invalid email')) {
         ref.read(forgotPasswordErrorProvider.notifier).state =
             'Please enter a valid email address.';
       } else {

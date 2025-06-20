@@ -1,7 +1,7 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
-import 'package:custom_ware_clothes/Web/features/profile/change_password_widget.dart';
+import 'package:custom_ware_clothes/Web/Screens/profile/change_password_widget.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

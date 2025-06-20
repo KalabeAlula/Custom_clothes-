@@ -1,8 +1,8 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
-import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';

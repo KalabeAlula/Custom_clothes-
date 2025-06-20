@@ -53,6 +53,7 @@ class Paymentview {
                 'order_number': payment.orderNumber,
                 'status': payment.status,
                 'chapa_tx_ref': payment.chapaTxRef,
+                'tele_birr_tx_ref': payment.teleBirrTxRef,
                 'payment_method': payment.paymentMethod,
               })
               .select()

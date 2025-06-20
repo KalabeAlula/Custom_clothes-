@@ -6,7 +6,6 @@ import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'stock_table.dart';
 
 // Define the search term provider
 final searchTermProvider = StateProvider<String>((ref) => '');

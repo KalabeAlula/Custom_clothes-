@@ -5,10 +5,10 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
     as viewModel;
 import 'package:custom_ware_clothes/model/product.dart' as custom;
-import 'package:custom_ware_clothes/model/productVarinat.dart';
+
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
-import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
+
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/products/product_reviews.dart';
 import 'package:flutter/material.dart';
@@ -970,154 +970,14 @@ class _CustomizableProductPageState
               });
             });
 
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 300,
-                  padding: const EdgeInsets.all(16),
-                  child: SingleChildScrollView(
-                    controller: _leftPanelController,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ProductTypesSelector(
-                          products: products,
-                          selectedCategories: _selectedCategories,
-                          onCategorySelected: (category, isSelected) {
-                            setState(() {
-                              if (isSelected) {
-                                _selectedCategories.add(category);
-                              } else {
-                                _selectedCategories.remove(category);
-                              }
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 32),
-                        LogoUploader(
-                          onPickImage: _pickImage,
-                          hasUploadedLogo: _imageBytes != null,
-                        ),
-                        if (_imageBytes != null) ...[
-                          const SizedBox(height: 20),
-                          ImageControls(
-                            onMove: _moveImage,
-                            onResize: _resizeImage,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _rightPanelController,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          ...products
-                              .where(
-                                (product) =>
-                                    _selectedCategories.isEmpty ||
-                                    _selectedCategories.contains(
-                                      product.category,
-                                    ),
-                              )
-                              .map(
-                                (product) => ProductCardCustomizable(
-                                  product: product,
-                                  imageBytes: _imageBytes,
-                                  imageTop: _imageTop,
-                                  imageLeft: _imageLeft,
-                                  imageWidth: _imageWidth,
-                                  imageHeight: _imageHeight,
-                                  selectedColors:
-                                      _selectedColors[product.id.toString()] ??
-                                      [],
-                                  selectedSizes:
-                                      _selectedSizes[product.id.toString()] ??
-                                      [],
-                                  quantities:
-                                      _quantities[product.id.toString()] ?? {},
-                                  onColorSelected: (color, isSelected) {
-                                    setState(() {
-                                      final updatedColors = List<Color>.from(
-                                        _selectedColors[product.id
-                                                .toString()] ??
-                                            [],
-                                      );
-                                      if (isSelected) {
-                                        updatedColors.add(color);
-                                      } else {
-                                        updatedColors.remove(color);
-                                      }
-                                      _selectedColors[product.id.toString()] =
-                                          updatedColors;
-                                    });
-                                  },
-                                  onSizeSelected: (size, isSelected) {
-                                    setState(() {
-                                      final updatedSizes = List<String>.from(
-                                        _selectedSizes[product.id.toString()] ??
-                                            [],
-                                      );
-                                      if (isSelected) {
-                                        updatedSizes.add(size);
-                                      } else {
-                                        updatedSizes.remove(size);
-                                      }
-                                      _selectedSizes[product.id.toString()] =
-                                          updatedSizes;
-                                    });
-                                  },
-                                  onQuantityChanged: (variantKey, quantity) {
-                                    setState(() {
-                                      final newQuantities =
-                                          Map<String, Map<String, int>>.from(
-                                            _quantities,
-                                          );
-                                      newQuantities[product.id.toString()] ??=
-                                          {};
-                                      newQuantities[product.id
-                                              .toString()]![variantKey] =
-                                          quantity;
-                                      _quantities = newQuantities;
-                                    });
-                                  },
-                                ),
-                              )
-                              .toList(),
-                          const SizedBox(height: 16),
-                          const Divider(color: Colors.white54),
-                          PriceSummary(
-                            totalItems: totalItems,
-                            totalPrice: totalPrice,
-                          ),
-                          const SizedBox(height: 16),
-                          CustomButton(
-                            text: 'Add to Cart',
-                            onTap: () => _addToCart(products),
-                          ),
-                          const SizedBox(height: 40),
-                          // Add product reviews
-                          for (final product in products
-                              .where(
-                                (p) => _selectedCategories.contains(p.category),
-                              )
-                              .take(
-                                1,
-                              )) // Show reviews for the first product in the selected category
-                            ProductReviews(productId: product.id),
-                          const SizedBox(height: 40),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
+            // Get screen width to determine layout
+            final screenWidth = MediaQuery.of(context).size.width;
+            final isMobile = screenWidth < 800; // Threshold for mobile layout
+
+            // Use Column for mobile, Row for desktop
+            return isMobile
+                ? _buildMobileLayout(products, totalItems, totalPrice)
+                : _buildDesktopLayout(products, totalItems, totalPrice);
           },
           loading:
               () => LoadingIndicator(
@@ -1167,5 +1027,299 @@ class _CustomizableProductPageState
                 ),
               ),
         );
+  }
+
+  // Mobile layout (stacked vertically)
+  Widget _buildMobileLayout(
+    List<custom.Product> products,
+    int totalItems,
+    double totalPrice,
+  ) {
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Categories and Logo section
+            Card(
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ProductTypesSelector(
+                      products: products,
+                      selectedCategories: _selectedCategories,
+                      onCategorySelected: (category, isSelected) {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedCategories.add(category);
+                          } else {
+                            _selectedCategories.remove(category);
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    LogoUploader(
+                      onPickImage: _pickImage,
+                      hasUploadedLogo: _imageBytes != null,
+                    ),
+                    if (_imageBytes != null) ...[
+                      const SizedBox(height: 20),
+                      ImageControls(onMove: _moveImage, onResize: _resizeImage),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Products section
+            ...products
+                .where(
+                  (product) =>
+                      _selectedCategories.isEmpty ||
+                      _selectedCategories.contains(product.category),
+                )
+                .map(
+                  (product) => ProductCardCustomizable(
+                    product: product,
+                    imageBytes: _imageBytes,
+                    imageTop: _imageTop,
+                    imageLeft: _imageLeft,
+                    imageWidth: _imageWidth,
+                    imageHeight: _imageHeight,
+                    selectedColors:
+                        _selectedColors[product.id.toString()] ?? [],
+                    selectedSizes: _selectedSizes[product.id.toString()] ?? [],
+                    quantities: _quantities[product.id.toString()] ?? {},
+                    logoScale: 1.0, // Added missing parameter
+                    logoOffsetX: 0.0, // Added missing parameter
+                    logoOffsetY: 0.0, // Added missing parameter
+                    isPreview: false, // Added missing parameter
+                    onColorSelected: (color, isSelected) {
+                      setState(() {
+                        final updatedColors = List<Color>.from(
+                          _selectedColors[product.id.toString()] ?? [],
+                        );
+                        if (isSelected) {
+                          updatedColors.add(color);
+                        } else {
+                          updatedColors.remove(color);
+                        }
+                        _selectedColors[product.id.toString()] = updatedColors;
+                      });
+                    },
+                    onSizeSelected: (size, isSelected) {
+                      setState(() {
+                        final updatedSizes = List<String>.from(
+                          _selectedSizes[product.id.toString()] ?? [],
+                        );
+                        if (isSelected) {
+                          updatedSizes.add(size);
+                        } else {
+                          updatedSizes.remove(size);
+                        }
+                        _selectedSizes[product.id.toString()] = updatedSizes;
+                      });
+                    },
+                    onQuantityChanged: (variantKey, quantity) {
+                      setState(() {
+                        final newQuantities =
+                            Map<String, Map<String, int>>.from(_quantities);
+                        newQuantities[product.id.toString()] ??= {};
+                        newQuantities[product.id.toString()]![variantKey] =
+                            quantity;
+                        _quantities = newQuantities;
+                      });
+                    },
+                  ),
+                )
+                .toList(),
+
+            const SizedBox(height: 16),
+            const Divider(color: Colors.grey),
+
+            // Summary and checkout
+            Card(
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    PriceSummary(
+                      totalItems: totalItems,
+                      totalPrice: totalPrice,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CustomButton(
+                        text: 'Add to Cart',
+                        onTap:
+                            () => _addToCart(products.cast<custom.Product>()),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Desktop layout (side-by-side)
+  Widget _buildDesktopLayout(
+    List<custom.Product> products,
+    int totalItems,
+    double totalPrice,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 300,
+          padding: const EdgeInsets.all(16),
+          child: SingleChildScrollView(
+            controller: _leftPanelController,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ProductTypesSelector(
+                  products: products,
+                  selectedCategories: _selectedCategories,
+                  onCategorySelected: (category, isSelected) {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedCategories.add(category);
+                      } else {
+                        _selectedCategories.remove(category);
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 32),
+                LogoUploader(
+                  onPickImage: _pickImage,
+                  hasUploadedLogo: _imageBytes != null,
+                ),
+                if (_imageBytes != null) ...[
+                  const SizedBox(height: 20),
+                  ImageControls(onMove: _moveImage, onResize: _resizeImage),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            controller: _rightPanelController,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  ...products
+                      .where(
+                        (product) =>
+                            _selectedCategories.isEmpty ||
+                            _selectedCategories.contains(product.category),
+                      )
+                      .map(
+                        (product) => ProductCardCustomizable(
+                          product: product,
+                          imageBytes: _imageBytes,
+                          imageTop: _imageTop,
+                          imageLeft: _imageLeft,
+                          imageWidth: _imageWidth,
+                          imageHeight: _imageHeight,
+                          selectedColors:
+                              _selectedColors[product.id.toString()] ?? [],
+                          selectedSizes:
+                              _selectedSizes[product.id.toString()] ?? [],
+                          quantities: _quantities[product.id.toString()] ?? {},
+                          logoScale: 1.0, // Added missing parameter
+                          logoOffsetX: 0.0, // Added missing parameter
+                          logoOffsetY: 0.0, // Added missing parameter
+                          isPreview: false, // Added missing parameter
+                          onColorSelected: (color, isSelected) {
+                            setState(() {
+                              final updatedColors = List<Color>.from(
+                                _selectedColors[product.id.toString()] ?? [],
+                              );
+                              if (isSelected) {
+                                updatedColors.add(color);
+                              } else {
+                                updatedColors.remove(color);
+                              }
+                              _selectedColors[product.id.toString()] =
+                                  updatedColors;
+                            });
+                          },
+                          onSizeSelected: (size, isSelected) {
+                            setState(() {
+                              final updatedSizes = List<String>.from(
+                                _selectedSizes[product.id.toString()] ?? [],
+                              );
+                              if (isSelected) {
+                                updatedSizes.add(size);
+                              } else {
+                                updatedSizes.remove(size);
+                              }
+                              _selectedSizes[product.id.toString()] =
+                                  updatedSizes;
+                            });
+                          },
+                          onQuantityChanged: (variantKey, quantity) {
+                            setState(() {
+                              final newQuantities =
+                                  Map<String, Map<String, int>>.from(
+                                    _quantities,
+                                  );
+                              newQuantities[product.id.toString()] ??= {};
+                              newQuantities[product.id
+                                      .toString()]![variantKey] =
+                                  quantity;
+                              _quantities = newQuantities;
+                            });
+                          },
+                        ),
+                      )
+                      .toList(),
+                  const SizedBox(height: 16),
+                  const Divider(color: Colors.white54),
+                  PriceSummary(totalItems: totalItems, totalPrice: totalPrice),
+                  const SizedBox(height: 16),
+                  CustomButton(
+                    text: 'Add to Cart',
+                    onTap: () => _addToCart(products.cast<custom.Product>()),
+                  ),
+                  const SizedBox(height: 40),
+                  // Add product reviews
+                  for (final product in products
+                      .where((p) => _selectedCategories.contains(p.category))
+                      .take(
+                        1,
+                      )) // Show reviews for the first product in the selected category
+                    ProductReviews(productId: product.id),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -124,14 +124,32 @@ final cartProvider = StateNotifierProvider<CartNotifier, List<custom.CartItem>>(
   (ref) {
     final cartNotifier = CartNotifier(ref);
 
-    ref.listen<AsyncValue<dynamic>>(authStateProvider, (previous, next) {
-      next.whenData((user) {
-        if (user != null) {
-          cartNotifier.fetchCart();
-        } else {
-          cartNotifier.clearCart();
-        }
-      });
+    // Fix the listener implementation to properly handle the StreamProvider
+    ref.listen(authStateProvider, (previous, next) {
+      // Handle all AsyncValue states properly
+      if (next.hasError) {
+        // Log the error but don't crash
+        AppLogger.e('Error in authStateProvider: ${next.error}', criticalError: false);
+        return;
+      }
+      
+      // Use when instead of whenData to handle all states
+      next.when(
+        data: (user) {
+          if (user != null) {
+            cartNotifier.fetchCart();
+          } else {
+            cartNotifier.clearCart();
+          }
+        },
+        error: (error, stackTrace) {
+          // Log the error but don't crash
+          AppLogger.e('Error in authStateProvider: $error', criticalError: false);
+        },
+        loading: () {
+          // Do nothing while loading
+        },
+      );
     });
 
     return cartNotifier;

@@ -20,12 +20,17 @@ class ServicesAboutSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Check if we're on a mobile screen (width less than 600)
+              final isMobile = MediaQuery.of(context).size.width < 600;
+              
+              // For mobile, use a Column layout
+              if (isMobile) {
+                return Column(
+                  children: [
                 _buildServiceCard(
+                   context: context,
                   icon: Icons.print,
                   title: "Custom T-Shirt Printing",
                   description:
@@ -34,8 +39,9 @@ class ServicesAboutSection extends StatelessWidget {
                     print("Tapped Custom T-Shirt Printing");
                   },
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(height: 16),
                 _buildServiceCard(
+                   context: context,
                   icon: Icons.support_agent,
                   title: "Customer Services",
                   description:
@@ -46,6 +52,7 @@ class ServicesAboutSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 _buildServiceCard(
+                   context: context,
                   icon: Icons.inventory,
                   title: "Bulk Orders",
                   description:
@@ -56,6 +63,7 @@ class ServicesAboutSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 _buildServiceCard(
+                   context: context,
                   icon: Icons.table_chart,
                   title: "Online Comfort",
                   description:
@@ -65,7 +73,62 @@ class ServicesAboutSection extends StatelessWidget {
                   },
                 ),
               ],
-            ),
+                );
+              } else {
+                // For larger screens, keep the horizontal scrolling layout
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildServiceCard(
+                         context: context,
+                        icon: Icons.print,
+                        title: "Custom T-Shirt Printing",
+                        description:
+                            "High-quality digital and screen printing for your custom designs",
+                        onTap: () {
+                          print("Tapped Custom T-Shirt Printing");
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      _buildServiceCard(
+                         context: context,
+                        icon: Icons.support_agent,
+                        title: "Customer Services",
+                        description:
+                            "Dedicated support to ensure your complete satisfaction",
+                        onTap: () {
+                          print("Tapped Customer Services");
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      _buildServiceCard(
+                         context: context,
+                        icon: Icons.inventory,
+                        title: "Bulk Orders",
+                        description:
+                            "Special rates for bulk orders and business merchandise",
+                        onTap: () {
+                          print("Tapped Bulk Orders");
+                        },
+                      ),
+                      const SizedBox(width: 16),
+                      _buildServiceCard(
+                         context: context,
+                        icon: Icons.table_chart,
+                        title: "Online Comfort",
+                        description:
+                            "All the work is done online, so you can order from anywhere",
+                        onTap: () {
+                          print("Tapped Online Comfort Table");
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              }
+            },
           ),
           const SizedBox(height: 48),
           Container(
@@ -159,13 +222,14 @@ class ServicesAboutSection extends StatelessWidget {
   }
 
   Widget _buildServiceCard({
+      required BuildContext context,
     required IconData icon,
     required String title,
     required String description,
     required VoidCallback onTap,
   }) {
     return Container(
-      width: 300,
+      width: MediaQuery.of(context).size.width < 600 ? double.infinity : 300,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(

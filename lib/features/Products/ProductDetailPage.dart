@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/utils/loading_state.dart';
 import 'package:custom_ware_clothes/utils/logger.dart';
-import 'package:custom_ware_clothes/widgets/LoadingIndicator.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final String productId;

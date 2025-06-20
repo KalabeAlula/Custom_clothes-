@@ -1,11 +1,11 @@
 import 'package:custom_ware_clothes/Core/chapa_service.dart';
+import 'package:custom_ware_clothes/Core/telebirr_service.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
-import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
-import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
+
 import 'package:custom_ware_clothes/View/orderView.dart';
 import 'package:custom_ware_clothes/config.dart';
-import 'package:custom_ware_clothes/model/cartItem.dart';
+
 import 'package:custom_ware_clothes/model/order.dart' as custom;
 import 'package:custom_ware_clothes/model/orderItem.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_logo_info.dart';
 import 'package:custom_ware_clothes/widgets/utils/currency_formatter.dart';
-import 'package:custom_ware_clothes/widgets/cart/cart_item_row.dart';
+
 import 'package:custom_ware_clothes/widgets/cart/large_order_disclaimer.dart';
 import 'package:custom_ware_clothes/widgets/cart/order_summary_card.dart';
 import 'package:custom_ware_clothes/widgets/cart/checkout_form.dart';
@@ -85,6 +85,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _formKey = GlobalKey<FormState>();
   bool _isProcessing = false;
   String? _errorMessage;
+  String _selectedPaymentMethod = 'Chapa'; // Default payment method
 
   // Form fields
   final TextEditingController _emailController = TextEditingController();
@@ -140,7 +141,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     return 'tx-$randomString-${DateTime.now().millisecondsSinceEpoch}';
   }
 
-  // Process payment using Chapa
+  // Process payment using Chapa or Telebirr
   Future<void> _processPayment() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -216,9 +217,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             isLargeOrder
                 ? 'partial'
                 : 'pending', // Mark as partial payment for large orders
-        chapaTxRef: txRef,
+        chapaTxRef: _selectedPaymentMethod == 'Chapa' ? txRef : null,
+        teleBirrTxRef: _selectedPaymentMethod == 'Telebirr' ? txRef : null,
         orderDate: DateTime.now(),
         shippingAddress: shippingAddress,
+        paymentMethod: _selectedPaymentMethod,
       );
 
       // Create the order in the database
@@ -233,28 +236,51 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
       // Show debug info in the UI during development
       print('Starting payment process with txRef: $txRef');
+      print('Payment Method: $_selectedPaymentMethod');
       print('Total amount: $totalAmount');
-      print('Currency: ${ChapaConfig.currency}');
-      print('Callback URL: ${ChapaConfig.callbackUrl}');
-      print('Using Chapa key: ${ChapaConfig.secretKey.substring(0, 10)}...');
-      print('Created order with ID: ${createdOrder.id}');
 
-      final result = await ChapaService.initializePayment(
-        amount: totalAmount.toString(),
-        currency: ChapaConfig.currency,
-        email: _emailController.text,
-        firstName: _fullNameController.text,
-        lastName: "", // Passing empty string as we're now using full name
-        txRef: txRef,
-        callbackUrl: ChapaConfig.callbackUrl,
-        title: 'Custom Ware Clothes - Birr Payment',
-        description:
-            isLargeOrder
-                ? 'Initial 50% payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for large order (${totalItems} items) from Custom Ware Clothes. Remaining balance due on delivery: ${CurrencyFormatter.formatCurrency(totalCartAmount - totalAmount)}'
-                : 'Payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for ${cartItems.length} items from Custom Ware Clothes',
-      );
+      Map<String, dynamic> result;
 
-      print('Chapa result: $result');
+      if (_selectedPaymentMethod == 'Chapa') {
+        // Process with Chapa payment
+        print('Currency: ${ChapaConfig.currency}');
+        print('Callback URL: ${ChapaConfig.callbackUrl}');
+        print('Using Chapa key: ${ChapaConfig.secretKey.substring(0, 10)}...');
+
+        result = await ChapaService.initializePayment(
+          amount: totalAmount.toString(),
+          currency: ChapaConfig.currency,
+          email: _emailController.text,
+          firstName: _fullNameController.text,
+          lastName: "", // Passing empty string as we're now using full name
+          txRef: txRef,
+          callbackUrl: ChapaConfig.callbackUrl,
+          title: 'Custom Ware Clothes - Birr Payment',
+          description:
+              isLargeOrder
+                  ? 'Initial 50% payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for large order (${totalItems} items) from Custom Ware Clothes. Remaining balance due on delivery: ${CurrencyFormatter.formatCurrency(totalCartAmount - totalAmount)}'
+                  : 'Payment of ${CurrencyFormatter.formatCurrency(totalAmount)} for ${cartItems.length} items from Custom Ware Clothes',
+        );
+
+        print('Chapa result: $result');
+      } else {
+        // Process with Telebirr payment
+        print('Currency: ${TelebirrConfig.currency}');
+        print('Using Telebirr credentials');
+
+        result = await TelebirrService.initializePayment(
+          amount: totalAmount.toString(),
+          currency: TelebirrConfig.currency,
+          phoneNumber: _phoneController.text,
+          txRef: txRef,
+          description:
+              isLargeOrder
+                  ? 'Initial 50% payment for large order (${totalItems} items) from Custom Ware Clothes'
+                  : 'Payment for ${cartItems.length} items from Custom Ware Clothes',
+        );
+
+        print('Telebirr result: $result');
+      }
 
       if (result['success']) {
         // Open the checkout URL
@@ -262,11 +288,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Opening payment page: $checkoutUrl')),
+            SnackBar(
+              content: Text('Opening payment page for $_selectedPaymentMethod'),
+            ),
           );
         }
 
-        await ChapaService.openCheckoutUrl(checkoutUrl);
+        if (_selectedPaymentMethod == 'Chapa') {
+          await ChapaService.openCheckoutUrl(checkoutUrl);
+        } else {
+          await TelebirrService.openCheckoutUrl(checkoutUrl);
+        }
 
         // Navigate to success page or show success message
         if (mounted) {
@@ -277,6 +309,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               'items': cartItems,
               'total': totalAmount,
               'orderId': createdOrder.id,
+              'paymentMethod': _selectedPaymentMethod,
             },
           );
         }
@@ -286,7 +319,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         });
 
         // For development purposes in case you need to bypass the error
-        if (ChapaConfig.useMockResponse) {
+        if ((_selectedPaymentMethod == 'Chapa' &&
+                ChapaConfig.useMockResponse) ||
+            (_selectedPaymentMethod == 'Telebirr' &&
+                TelebirrConfig.useMockResponse)) {
           Future.delayed(Duration(seconds: 3), () {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -302,6 +338,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   'items': cartItems,
                   'total': totalAmount,
                   'orderId': createdOrder.id,
+                  'paymentMethod': _selectedPaymentMethod,
                 },
               );
             }
@@ -310,9 +347,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       }
     } catch (e) {
       setState(() {
+        _isProcessing = false;
         _errorMessage = 'An error occurred: $e';
       });
-      print('Exception in checkout: $e');
+      print('Payment processing error: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -383,6 +421,57 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                           ),
                           const SizedBox(height: 24),
 
+                          // Payment method selection
+                          Card(
+                            color: Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Payment Method',
+                                    style: GoogleFonts.oswald(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+
+                                  // Radio buttons for payment methods
+                                  RadioListTile<String>(
+                                    title: const Text(
+                                      'Pay with Chapa (Credit/Debit Card)',
+                                    ),
+                                    value: 'Chapa',
+                                    groupValue: _selectedPaymentMethod,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedPaymentMethod = value!;
+                                      });
+                                    },
+                                    activeColor: Colors.blue,
+                                  ),
+                                  RadioListTile<String>(
+                                    title: const Text(
+                                      'Pay with Telebirr (Mobile Money)',
+                                    ),
+                                    value: 'Telebirr',
+                                    groupValue: _selectedPaymentMethod,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedPaymentMethod = value!;
+                                      });
+                                    },
+                                    activeColor: Colors.blue,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
                           // Display custom logo information if applicable
                           const CustomLogoInfo(),
 
@@ -399,7 +488,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               ),
                             ),
 
-                          // Pay with Birr button
+                          // Payment button
                           SizedBox(
                             width: double.infinity,
                             height: 50,
@@ -409,12 +498,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       child: CircularProgressIndicator(
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                              Colors.black,
+                                              Colors.blue,
                                             ),
                                       ),
                                     )
                                     : CustomButton(
-                                      text: 'Purchase',
+                                      text:
+                                          'Purchase with ${_selectedPaymentMethod}',
                                       onTap: _processPayment,
                                     ),
                           ),

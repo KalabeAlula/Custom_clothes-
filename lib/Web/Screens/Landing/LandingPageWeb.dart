@@ -1,17 +1,17 @@
 import 'package:custom_ware_clothes/model/example_data.dart';
-import 'package:custom_ware_clothes/widgets/grid/custom_animated_grid.dart';
-import 'package:custom_ware_clothes/widgets/landing/hero_section.dart';
+
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/landing/promo_section.dart';
 import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart';
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
-import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
+import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
+import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final List<ExampleData> _exampleData = [
   ExampleData(
@@ -219,6 +219,84 @@ class _LandingPageWebState extends State<LandingPageWeb>
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
+
+        drawer: Drawer(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(color: Colors.red[200]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Image.asset('assets/logo-transparent.png', height: 60),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Custom Ware Clothes',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.home),
+                title: const Text('Home'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context, rootNavigator: true).pushNamed('/');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.shopping_bag),
+                title: const Text('Products'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/Products');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.star),
+                title: const Text('Reviews'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/reviews');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.contact_mail),
+                title: const Text('Contacts'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/contacts');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.info),
+                title: const Text('About'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pushNamed('/about');
+                },
+              ),
+            ],
+          ),
+        ),
         body: NestedScrollView(
           controller: _scrollController,
           headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
@@ -429,27 +507,61 @@ class _LandingPageWebState extends State<LandingPageWeb>
                     padding: const EdgeInsets.symmetric(vertical: 20.0),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Wear Your',
-                              style: GoogleFonts.roboto(
-                                fontSize: 64,
-                                fontWeight: FontWeight.normal,
-                                color: Colors.red[200],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            AnimatedTextWidget(
-                              words: _animatedWords,
-                              textStyle: GoogleFonts.roboto(
-                                fontSize: 64,
-                                fontWeight: FontWeight.normal,
-                                color: Colors.black,
-                              ),
-                            ),
-                          ],
+                        Container(
+                          width: double.infinity,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isSmallScreen =
+                                  MediaQuery.of(context).size.width < 600;
+                              final fontSize = isSmallScreen ? 36.0 : 64.0;
+
+                              return isSmallScreen
+                                  ? Column(
+                                    children: [
+                                      Text(
+                                        'Wear Your',
+                                        style: GoogleFonts.roboto(
+                                          fontSize: fontSize,
+                                          fontWeight: FontWeight.w400,
+                                          color: Colors.red[200],
+                                        ),
+                                      ),
+                                      AnimatedTextWidget(
+                                        words: _animatedWords,
+                                        textStyle: GoogleFonts.roboto(
+                                          fontSize: fontSize,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                  : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Wear Your',
+                                        style: GoogleFonts.roboto(
+                                          fontSize: fontSize,
+                                          fontWeight: FontWeight.w400,
+                                          color: Colors.red[200],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Flexible(
+                                        child: AnimatedTextWidget(
+                                          words: _animatedWords,
+                                          textStyle: GoogleFonts.roboto(
+                                            fontSize: fontSize,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.black,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                            },
+                          ),
                         ),
                         const SizedBox(height: 20),
                       ],

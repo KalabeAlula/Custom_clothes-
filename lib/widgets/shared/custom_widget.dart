@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 
 class TabsWeb extends StatelessWidget {
   final String title;

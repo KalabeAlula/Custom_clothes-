@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 class CustomLogo {
   final String id;
   final String userId;

@@ -3,7 +3,6 @@ import 'package:custom_ware_clothes/model/user.dart' as app_models;
 import 'package:custom_ware_clothes/model/payment.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'package:custom_ware_clothes/services/order_completion_service.dart';
-import 'package:custom_ware_clothes/services/order_notification_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Service for handling checkout process including order notification

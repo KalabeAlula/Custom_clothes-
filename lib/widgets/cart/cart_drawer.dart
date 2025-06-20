@@ -479,7 +479,12 @@ class _CartDrawerWrapperState extends ConsumerState<CartDrawerWrapper> {
     super.didChangeDependencies();
     // Refetch cart data when dependencies change (like user state)
     if (mounted && !_isDisposed) {
-      ref.read(cartProvider.notifier).fetchCart();
+      // Use addPostFrameCallback to schedule the update after the current build cycle
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isDisposed) {
+          ref.read(cartProvider.notifier).fetchCart();
+        }
+      });
     }
   }
 

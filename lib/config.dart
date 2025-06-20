@@ -5,18 +5,10 @@ class SupabaseConfig {
 }
 
 class ChapaConfig {
-  // Chapa secret key for production environment
-  static const String secretKey =
-      'CHASECK-YOUR-PRODUCTION-KEY'; // Replace with actual production key before deployment
-
-  // Production callback URL
+  static const String secretKey = 'CHASECK-YOUR-PRODUCTION-KEY';
   static const String callbackUrl =
       'https://ugalvkgvvczccdgvxbgp.supabase.co/functions/v1/chapa-webhook';
-
-  // Currency to use with Chapa (ETB - Ethiopian Birr is the default)
   static const String currency = 'ETB';
-
-  // Mock response should be false in production
   static const bool useMockResponse = false;
 }
 
@@ -29,12 +21,22 @@ class EmailConfig {
 }
 
 class NodemailerConfig {
-  // Production API URL - update this with your deployed server URL
   static const String apiUrl = 'https://custom-ware-email.onrender.com';
-
-  // Endpoint for sending emails
   static const String sendEmailEndpoint = '/email/send';
-
-  // Get the full URL for sending emails
   static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
+}
+
+class TelebirrConfig {
+  static const String appKey = 'YOUR_TELEBIRR_APP_KEY';
+  static const String appId = 'YOUR_TELEBIRR_APP_ID';
+  static const String merchantId = 'YOUR_TELEBIRR_MERCHANT_ID';
+  static const String baseUrl = 'https://api.telebirr.com/api/v1';
+  static const String notifyUrl =
+      'https://ugalvkgvvczccdgvxbgp.supabase.co/functions/v1/telebirr-webhook';
+  static const String returnUrl =
+      'https://customwareclothes.com/payment/return';
+  static const String currency = 'ETB';
+  static const String timeoutExpress = '30';
+  static const bool useMockResponse = false;
+  static const bool enableDetailedLogging = true;
 }

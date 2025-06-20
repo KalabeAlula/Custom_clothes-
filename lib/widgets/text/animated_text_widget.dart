@@ -135,7 +135,7 @@ class _AnimatedTextWidgetState extends State<AnimatedTextWidget>
       return const SizedBox.shrink();
     }
 
-    final color1 = Colors.black;
+    final color1 = Colors.red[800];
     final color2 = Colors.red[200];
 
     return AnimatedBuilder(

@@ -1,9 +1,9 @@
 import 'package:custom_ware_clothes/Provider/auth_provider.dart';
-import 'package:custom_ware_clothes/Web/features/admin/edit_products_tab.dart';
-import 'package:custom_ware_clothes/Web/features/admin/product_tab.dart';
-import 'package:custom_ware_clothes/Web/features/admin/stock_management_tab.dart';
-import 'package:custom_ware_clothes/Web/features/admin/transactions_tab.dart';
-import 'package:custom_ware_clothes/Web/features/admin/color_management_tab.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/edit_products_tab.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/product_tab.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/stock_management_tab.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/transactions_tab.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/color_management_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';

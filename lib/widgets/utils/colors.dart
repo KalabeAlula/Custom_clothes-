@@ -53,27 +53,27 @@ extension ColorExtensions on Color {
       Colors.white.value: 'White',
     };
 
-    // Add material color shades
+    // Add material color shades without the numbers
     for (int i = 1; i <= 9; i++) {
-      materialColors[Colors.red[i * 100]!.value] = 'Red ${i}00';
-      materialColors[Colors.pink[i * 100]!.value] = 'Pink ${i}00';
-      materialColors[Colors.purple[i * 100]!.value] = 'Purple ${i}00';
-      materialColors[Colors.deepPurple[i * 100]!.value] = 'Deep Purple ${i}00';
-      materialColors[Colors.indigo[i * 100]!.value] = 'Indigo ${i}00';
-      materialColors[Colors.blue[i * 100]!.value] = 'Blue ${i}00';
-      materialColors[Colors.lightBlue[i * 100]!.value] = 'Light Blue ${i}00';
-      materialColors[Colors.cyan[i * 100]!.value] = 'Cyan ${i}00';
-      materialColors[Colors.teal[i * 100]!.value] = 'Teal ${i}00';
-      materialColors[Colors.green[i * 100]!.value] = 'Green ${i}00';
-      materialColors[Colors.lightGreen[i * 100]!.value] = 'Light Green ${i}00';
-      materialColors[Colors.lime[i * 100]!.value] = 'Lime ${i}00';
-      materialColors[Colors.yellow[i * 100]!.value] = 'Yellow ${i}00';
-      materialColors[Colors.amber[i * 100]!.value] = 'Amber ${i}00';
-      materialColors[Colors.orange[i * 100]!.value] = 'Orange ${i}00';
-      materialColors[Colors.deepOrange[i * 100]!.value] = 'Deep Orange ${i}00';
-      materialColors[Colors.brown[i * 100]!.value] = 'Brown ${i}00';
-      materialColors[Colors.grey[i * 100]!.value] = 'Grey ${i}00';
-      materialColors[Colors.blueGrey[i * 100]!.value] = 'Blue Grey ${i}00';
+      materialColors[Colors.red[i * 100]!.value] = 'Red';
+      materialColors[Colors.pink[i * 100]!.value] = 'Pink';
+      materialColors[Colors.purple[i * 100]!.value] = 'Purple';
+      materialColors[Colors.deepPurple[i * 100]!.value] = 'Deep Purple';
+      materialColors[Colors.indigo[i * 100]!.value] = 'Indigo';
+      materialColors[Colors.blue[i * 100]!.value] = 'Blue';
+      materialColors[Colors.lightBlue[i * 100]!.value] = 'Light Blue';
+      materialColors[Colors.cyan[i * 100]!.value] = 'Cyan';
+      materialColors[Colors.teal[i * 100]!.value] = 'Teal';
+      materialColors[Colors.green[i * 100]!.value] = 'Green';
+      materialColors[Colors.lightGreen[i * 100]!.value] = 'Light Green';
+      materialColors[Colors.lime[i * 100]!.value] = 'Lime';
+      materialColors[Colors.yellow[i * 100]!.value] = 'Yellow';
+      materialColors[Colors.amber[i * 100]!.value] = 'Amber';
+      materialColors[Colors.orange[i * 100]!.value] = 'Orange';
+      materialColors[Colors.deepOrange[i * 100]!.value] = 'Deep Orange';
+      materialColors[Colors.brown[i * 100]!.value] = 'Brown';
+      materialColors[Colors.grey[i * 100]!.value] = 'Grey';
+      materialColors[Colors.blueGrey[i * 100]!.value] = 'Blue Grey';
     }
 
     // Return the color name if it exists in our map

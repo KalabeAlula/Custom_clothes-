@@ -1,8 +1,5 @@
-import 'dart:convert';
 import 'package:custom_ware_clothes/model/contact_message.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:http/http.dart' as http;
-import 'package:custom_ware_clothes/config.dart';
 import 'package:custom_ware_clothes/services/email_service.dart';
 import 'package:custom_ware_clothes/services/nodemailer_service.dart';
 

@@ -1,4 +1,3 @@
-import 'package:custom_ware_clothes/Provider/order_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/model/order.dart' as custom;
 import 'package:flutter/material.dart';

@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:custom_ware_clothes/Provider/Product_provider.dart';
 import 'package:custom_ware_clothes/Provider/category_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
-import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
+
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 
 import 'package:custom_ware_clothes/model/productVarinat.dart' as custom;
-import 'package:custom_ware_clothes/widgets/utils/colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';

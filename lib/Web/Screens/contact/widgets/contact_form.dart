@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/model/contact_message.dart';
 import 'package:custom_ware_clothes/View/ContactMessageView.dart';
-import 'package:custom_ware_clothes/widgets/LoadingIndicator.dart';
 
 class ContactForm extends StatefulWidget {
   const ContactForm({Key? key}) : super(key: key);

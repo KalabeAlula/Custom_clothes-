@@ -1,22 +1,22 @@
-import 'package:custom_ware_clothes/Web/features/admin/admin_page.dart';
-import 'package:custom_ware_clothes/Web/features/about/about_page.dart';
-import 'package:custom_ware_clothes/Web/features/auth/ForgotPassword.dart';
-import 'package:custom_ware_clothes/Web/features/auth/ResetPassword.dart';
-import 'package:custom_ware_clothes/Web/features/checkout/checkout_page.dart';
-import 'package:custom_ware_clothes/Web/features/checkout/checkout_success_page.dart';
-import 'package:custom_ware_clothes/Web/features/contact/contact_page.dart';
-import 'package:custom_ware_clothes/Web/features/products/customizable_product_page.dart';
-import 'package:custom_ware_clothes/Web/features/profile/profile_page.dart';
-import 'package:custom_ware_clothes/Web/features/reviews/review_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/admin_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/about/about_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/ForgotPassword.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/ResetPassword.dart';
+import 'package:custom_ware_clothes/Web/Screens/checkout/checkout_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/checkout/checkout_success_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/contact/contact_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/products/customizable_product_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/profile/profile_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/reviews/review_page.dart';
 
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
 
-import 'package:custom_ware_clothes/Web/features/Landing/LandingPageWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/Landing/LandingPageWeb.dart';
 
-import 'package:custom_ware_clothes/Web/features/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/features/auth/Signup.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
+import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 
 // Uncomment and adjust these if you have corresponding mobile pages or fix imports
 // import 'package:custom_ware_clothes/Web/LoginPage.dart';
@@ -163,6 +163,7 @@ class Routes {
                   items: args['items'] as List<CartItem>,
                   total: args['total'] as double,
                   orderId: args['orderId'] as String?,
+                  paymentMethod: args['paymentMethod'] as String,
                 ),
               ),
           settings: settings,

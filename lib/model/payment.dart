@@ -5,7 +5,8 @@ class Payment {
   final double amount;
   final String orderNumber;
   final String status;
-  final String chapaTxRef;
+  final String? chapaTxRef;
+  final String? teleBirrTxRef;
   final DateTime createdAt;
   final String? paymentMethod;
 
@@ -16,7 +17,8 @@ class Payment {
     required this.amount,
     required this.orderNumber,
     required this.status,
-    required this.chapaTxRef,
+    this.chapaTxRef,
+    this.teleBirrTxRef,
     required this.createdAt,
     this.paymentMethod,
   });
@@ -29,7 +31,8 @@ class Payment {
       amount: (json['amount'] as num).toDouble(),
       orderNumber: json['order_number'] as String,
       status: json['status'] as String,
-      chapaTxRef: json['chapa_tx_ref'] as String,
+      chapaTxRef: json['chapa_tx_ref'] as String?,
+      teleBirrTxRef: json['tele_birr_tx_ref'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       paymentMethod: json['payment_method'] as String?,
     );
@@ -44,6 +47,7 @@ class Payment {
       'order_number': orderNumber,
       'status': status,
       'chapa_tx_ref': chapaTxRef,
+      'tele_birr_tx_ref': teleBirrTxRef,
       'created_at': createdAt.toIso8601String(),
       'payment_method': paymentMethod,
     };
@@ -57,6 +61,7 @@ class Payment {
     String? orderNumber,
     String? status,
     String? chapaTxRef,
+    String? teleBirrTxRef,
     DateTime? createdAt,
     String? paymentMethod,
   }) {
@@ -68,6 +73,7 @@ class Payment {
       orderNumber: orderNumber ?? this.orderNumber,
       status: status ?? this.status,
       chapaTxRef: chapaTxRef ?? this.chapaTxRef,
+      teleBirrTxRef: teleBirrTxRef ?? this.teleBirrTxRef,
       createdAt: createdAt ?? this.createdAt,
       paymentMethod: paymentMethod ?? this.paymentMethod,
     );

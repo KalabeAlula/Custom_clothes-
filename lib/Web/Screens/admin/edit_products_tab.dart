@@ -3,13 +3,13 @@ import 'dart:typed_data';
 import 'package:custom_ware_clothes/Provider/Product_provider.dart';
 import 'package:custom_ware_clothes/Provider/category_providers.dart';
 import 'package:custom_ware_clothes/model/product.dart' as custom;
-import 'package:custom_ware_clothes/widgets/utils/colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
     as viewModel;

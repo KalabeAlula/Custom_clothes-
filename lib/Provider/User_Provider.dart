@@ -14,9 +14,19 @@ final currentUserProvider = FutureProvider<custom.User?>((ref) async {
 
 // Auth State Provider
 final authStateProvider = StreamProvider<User?>((ref) {
-  return Supabase.instance.client.auth.onAuthStateChange.map(
-    (event) => event.session?.user,
-  );
+  try {
+    return Supabase.instance.client.auth.onAuthStateChange.map(
+      (event) {
+        // More robust handling of the auth state change event
+        final user = event.session?.user;
+        return user;
+      },
+    );
+  } catch (e) {
+    // Handle any potential errors during stream creation
+    print('Error in authStateProvider: $e');
+    return Stream.value(null);
+  }
 });
 
 // Login Providers

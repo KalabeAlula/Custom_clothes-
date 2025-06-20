@@ -9,7 +9,9 @@ class Order {
   final double totalPrice;
   final String status;
   final String paymentStatus;
-  final String chapaTxRef;
+  final String? chapaTxRef;
+  final String? teleBirrTxRef;
+  final String paymentMethod;
   final DateTime? orderDate;
   final String? shippingAddress;
 
@@ -22,7 +24,9 @@ class Order {
     required this.totalPrice,
     required this.status,
     required this.paymentStatus,
-    required this.chapaTxRef,
+    this.chapaTxRef,
+    this.teleBirrTxRef,
+    required this.paymentMethod,
     this.orderDate,
     this.shippingAddress,
   });
@@ -42,7 +46,9 @@ class Order {
       totalPrice: (json['total_price'] as num).toDouble(),
       status: json['status'] as String,
       paymentStatus: json['payment_status'] as String,
-      chapaTxRef: json['chapa_tx_ref'] as String,
+      chapaTxRef: json['chapa_tx_ref'] as String?,
+      teleBirrTxRef: json['tele_birr_tx_ref'] as String?,
+      paymentMethod: json['payment_method'] as String? ?? 'Chapa', // Default to Chapa for backward compatibility
       orderDate:
           json['order_date'] != null
               ? DateTime.parse(json['order_date'] as String)
@@ -62,6 +68,8 @@ class Order {
       'status': status,
       'payment_status': paymentStatus,
       'chapa_tx_ref': chapaTxRef,
+      'tele_birr_tx_ref': teleBirrTxRef,
+      'payment_method': paymentMethod,
       'order_date': orderDate?.toIso8601String(),
       'shipping_address': shippingAddress,
     };
@@ -77,6 +85,8 @@ class Order {
     String? status,
     String? paymentStatus,
     String? chapaTxRef,
+    String? teleBirrTxRef,
+    String? paymentMethod,
     DateTime? orderDate,
     String? shippingAddress,
   }) {
@@ -90,6 +100,8 @@ class Order {
       status: status ?? this.status,
       paymentStatus: paymentStatus ?? this.paymentStatus,
       chapaTxRef: chapaTxRef ?? this.chapaTxRef,
+      teleBirrTxRef: teleBirrTxRef ?? this.teleBirrTxRef,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
       orderDate: orderDate ?? this.orderDate,
       shippingAddress: shippingAddress ?? this.shippingAddress,
     );

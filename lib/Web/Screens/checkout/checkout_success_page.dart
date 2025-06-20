@@ -1,5 +1,5 @@
 import 'package:custom_ware_clothes/Core/logo_payment_processor.dart';
-import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
@@ -15,6 +15,7 @@ class CheckoutSuccessPage extends ConsumerStatefulWidget {
   final List<CartItem> items;
   final double total;
   final String? orderId;
+  final String paymentMethod;
 
   const CheckoutSuccessPage({
     Key? key,
@@ -22,6 +23,7 @@ class CheckoutSuccessPage extends ConsumerStatefulWidget {
     required this.items,
     required this.total,
     this.orderId,
+    required this.paymentMethod,
   }) : super(key: key);
 
   @override
@@ -79,6 +81,7 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
         logoId: latestLogo.id,
         userId: currentUser.id,
         orderId: widget.orderId ?? '0',
+        paymentMethod: widget.paymentMethod,
       );
 
       setState(() {
@@ -131,6 +134,11 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Paid via ${widget.paymentMethod}',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[400]),
                 ),
                 const SizedBox(height: 16),
                 Text(
