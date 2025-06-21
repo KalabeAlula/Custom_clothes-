@@ -1,53 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      endDrawer: Drawer(child: Container(color: Colors.white)),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            const LandingNavBar(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'About Us',
-                    style: GoogleFonts.roboto(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+    return SafeArea(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        drawer: const AppDrawer(),
+        endDrawer: Drawer(child: Container(color: Colors.white)),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              const LandingNavBar(),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 40,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'About Us',
+                      style: GoogleFonts.roboto(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Custom Ware Clothes - Premium Customization Services',
-                    style: GoogleFonts.roboto(
-                      fontSize: 18,
-                      color: Colors.grey[400],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Custom Ware Clothes - Premium Customization Services',
+                      style: GoogleFonts.roboto(
+                        fontSize: 18,
+                        color: Colors.grey[400],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 60),
-                  _buildCompanyDescriptionSection(context),
-                  const SizedBox(height: 80),
-                  _buildCustomPrintingSection(context),
-                  const SizedBox(height: 80),
-                  _buildQualityServiceSection(context),
-                  const SizedBox(height: 80),
-                  _buildB2BSection(context),
-                  const SizedBox(height: 80),
-                ],
+                    const SizedBox(height: 60),
+                    _buildCompanyDescriptionSection(context),
+                    const SizedBox(height: 80),
+                    _buildCustomPrintingSection(context),
+                    const SizedBox(height: 80),
+                    _buildQualityServiceSection(context),
+                    const SizedBox(height: 80),
+                    _buildB2BSection(context),
+                    const SizedBox(height: 80),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

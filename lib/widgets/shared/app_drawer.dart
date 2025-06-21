@@ -14,7 +14,7 @@ class AppDrawer extends StatelessWidget {
             padding: EdgeInsets.zero,
             children: [
               DrawerHeader(
-                decoration: BoxDecoration(color: Colors.grey[900]),
+                decoration: BoxDecoration(color: Colors.red[200]),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -37,7 +37,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Menu',
+                      'Custom Ware Clothes',
                       style: GoogleFonts.roboto(
                         color: Colors.white,
                         fontSize: 24,
@@ -76,19 +76,6 @@ class AppDrawer extends StatelessWidget {
                 icon: Icons.info,
                 title: 'About',
                 onTap: () => Navigator.pushNamed(context, '/about'),
-              ),
-              const Divider(),
-              _buildDrawerItem(
-                context: context,
-                icon: Icons.login,
-                title: 'Login',
-                onTap: () => Navigator.pushNamed(context, '/login'),
-              ),
-              _buildDrawerItem(
-                context: context,
-                icon: Icons.person_add,
-                title: 'Sign Up',
-                onTap: () => Navigator.pushNamed(context, '/register'),
               ),
             ],
           ),

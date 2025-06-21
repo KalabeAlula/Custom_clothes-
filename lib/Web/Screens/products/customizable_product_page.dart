@@ -7,6 +7,7 @@ import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
 import 'package:custom_ware_clothes/model/product.dart' as custom;
 
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
+import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
@@ -723,196 +724,197 @@ class _CustomizableProductPageState
     // Watch the auth state to rebuild UI when user logs in/out
     final authState = ref.watch(authStateProvider);
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      backgroundColor: Colors.white,
-      endDrawer: authState.when(
-        data: (user) => user != null ? const CartDrawer() : null,
-        loading: () => null,
-        error: (_, __) => null,
-      ),
-      body: NestedScrollView(
-        controller: _scrollController,
-        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
-          return <Widget>[
-            SliverAppBar(
-              expandedHeight: halfScreenHeight,
-              floating: true,
-              pinned: true,
-              snap: false,
-              elevation: innerBoxIsScrolled ? 4 : 0,
-              backgroundColor: Colors.white,
-              title: AnimatedOpacity(
-                opacity: _isScrolled ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                child: Row(
-                  children: [
-                    Image.asset('assets/logo-transparent.png', width: 30),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Custom Products',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red[200],
-                        fontSize: 18,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: EdgeInsets.zero,
-                title: const SizedBox.shrink(),
-                background: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Background image
-                    Hero(
-                      tag: 'product-header-image',
-                      child: Image.asset(
-                        'assets/sliverbar.jpg',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                      ),
-                    ),
-                    // Gradient overlay for better text readability
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.5),
-                            Colors.black.withOpacity(0.2),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.1, 0.5, 0.9],
+    return SafeArea(
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        backgroundColor: Colors.white,
+        drawer: const AppDrawer(),
+        endDrawer: const CartDrawer(),
+        body: NestedScrollView(
+          controller: _scrollController,
+          headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+            return <Widget>[
+              SliverAppBar(
+                expandedHeight: halfScreenHeight,
+                floating: true,
+                pinned: true,
+                snap: false,
+                elevation: innerBoxIsScrolled ? 4 : 0,
+                backgroundColor: Colors.white,
+                title: AnimatedOpacity(
+                  opacity: _isScrolled ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  child: Row(
+                    children: [
+                      Image.asset('assets/logo-transparent.png', width: 30),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Custom Products',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red[200],
+                          fontSize: 18,
                         ),
                       ),
-                    ),
-                    // Centered text overlay
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'Customize Your Products',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 10.0,
-                                    color: Colors.black,
-                                    offset: Offset(2.0, 2.0),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Add your logo and create personalized items',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 8.0,
-                                    color: Colors.black,
-                                    offset: Offset(2.0, 2.0),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 30),
-                            ElevatedButton(
-                              onPressed: () {
-                                // Use the existing _scrollController instead of PrimaryScrollController
-                                if (_scrollController.hasClients) {
-                                  _scrollController.animateTo(
-                                    halfScreenHeight,
-                                    duration: const Duration(milliseconds: 500),
-                                    curve: Curves.easeInOut,
-                                  );
-                                }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: Colors.red[200],
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 30,
-                                  vertical: 15,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                              ),
-                              child: const Text(
-                                'Start Customizing',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Nav bar positioned at the top
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: AnimatedOpacity(
-                        opacity: _isScrolled ? 0.0 : 1.0,
-                        duration: const Duration(milliseconds: 300),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.3),
-                            borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(20),
-                              bottomRight: Radius.circular(20),
-                            ),
-                          ),
-                          child: const LandingNavBar(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                collapseMode: CollapseMode.parallax,
-              ),
-              automaticallyImplyLeading: false,
-            ),
-          ];
-        },
-        // Body with conditional loading indicator
-        body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 500),
-          child:
-              _isLoading
-                  ? LoadingIndicator(
-                    key: const ValueKey('loading'),
-                    message: _loadingMessage,
-                    showProgressBar: true,
-                    backgroundColor: Colors.white,
-                    isFullScreen: true,
-                  )
-                  : _hasError
-                  ? Container(
-                    key: const ValueKey('error'),
-                    child: _buildErrorContent(),
-                  )
-                  : Container(
-                    key: const ValueKey('content'),
-                    child: _buildProductContent(),
+                    ],
                   ),
+                ),
+                flexibleSpace: FlexibleSpaceBar(
+                  titlePadding: EdgeInsets.zero,
+                  title: const SizedBox.shrink(),
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Background image
+                      Hero(
+                        tag: 'product-header-image',
+                        child: Image.asset(
+                          'assets/sliverbar.jpg',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                        ),
+                      ),
+                      // Gradient overlay for better text readability
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.5),
+                              Colors.black.withOpacity(0.2),
+                              Colors.transparent,
+                            ],
+                            stops: const [0.1, 0.5, 0.9],
+                          ),
+                        ),
+                      ),
+                      // Centered text overlay
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Customize Your Products',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 10.0,
+                                      color: Colors.black,
+                                      offset: Offset(2.0, 2.0),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              const Text(
+                                'Add your logo and create personalized items',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 8.0,
+                                      color: Colors.black,
+                                      offset: Offset(2.0, 2.0),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 30),
+                              ElevatedButton(
+                                onPressed: () {
+                                  // Use the existing _scrollController instead of PrimaryScrollController
+                                  if (_scrollController.hasClients) {
+                                    _scrollController.animateTo(
+                                      halfScreenHeight,
+                                      duration: const Duration(
+                                        milliseconds: 500,
+                                      ),
+                                      curve: Curves.easeInOut,
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.red[200],
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 30,
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Start Customizing',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // Nav bar positioned at the top
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: AnimatedOpacity(
+                          opacity: _isScrolled ? 0.0 : 1.0,
+                          duration: const Duration(milliseconds: 300),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.3),
+                              borderRadius: const BorderRadius.only(
+                                bottomLeft: Radius.circular(20),
+                                bottomRight: Radius.circular(20),
+                              ),
+                            ),
+                            child: const LandingNavBar(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  collapseMode: CollapseMode.parallax,
+                ),
+                automaticallyImplyLeading: false,
+              ),
+            ];
+          },
+          // Body with conditional loading indicator
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            child:
+                _isLoading
+                    ? LoadingIndicator(
+                      key: const ValueKey('loading'),
+                      message: _loadingMessage,
+                      showProgressBar: true,
+                      backgroundColor: Colors.white,
+                      isFullScreen: true,
+                    )
+                    : _hasError
+                    ? Container(
+                      key: const ValueKey('error'),
+                      child: _buildErrorContent(),
+                    )
+                    : Container(
+                      key: const ValueKey('content'),
+                      child: _buildProductContent(),
+                    ),
+          ),
         ),
       ),
     );

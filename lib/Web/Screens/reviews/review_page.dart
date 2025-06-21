@@ -1,3 +1,4 @@
+import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:custom_ware_clothes/model/review.dart';
@@ -164,6 +165,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      drawer: const AppDrawer(),
       endDrawer: const CartDrawer(),
       body: Column(
         children: [

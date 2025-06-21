@@ -1,3 +1,4 @@
+import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
@@ -21,7 +22,7 @@ class _ContactPageState extends State<ContactPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       drawer: const AppDrawer(),
-      endDrawer: Drawer(child: Container(color: Colors.white)),
+      endDrawer: const CartDrawer(),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(

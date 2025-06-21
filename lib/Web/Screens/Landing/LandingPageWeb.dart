@@ -6,9 +6,8 @@ import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart'
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
-import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
-import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
+import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -219,7 +218,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
-
+        endDrawer: const CartDrawer(),
         drawer: Drawer(
           child: ListView(
             padding: EdgeInsets.zero,
@@ -244,6 +243,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
               ),
               ListTile(
                 leading: const Icon(Icons.home),
+                iconColor: Colors.red[200],
                 title: const Text('Home'),
                 onTap: () {
                   Navigator.pop(context);
@@ -252,6 +252,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
               ),
               ListTile(
                 leading: const Icon(Icons.shopping_bag),
+                iconColor: Colors.red[200],
                 title: const Text('Products'),
                 onTap: () {
                   Navigator.pop(context);
@@ -263,6 +264,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
               ),
               ListTile(
                 leading: const Icon(Icons.star),
+                iconColor: Colors.red[200],
                 title: const Text('Reviews'),
                 onTap: () {
                   Navigator.pop(context);
@@ -274,6 +276,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
               ),
               ListTile(
                 leading: const Icon(Icons.contact_mail),
+                iconColor: Colors.red[200],
                 title: const Text('Contacts'),
                 onTap: () {
                   Navigator.pop(context);
@@ -285,6 +288,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
               ),
               ListTile(
                 leading: const Icon(Icons.info),
+                iconColor: Colors.red[200],
                 title: const Text('About'),
                 onTap: () {
                   Navigator.pop(context);

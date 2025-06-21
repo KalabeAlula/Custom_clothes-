@@ -9,6 +9,28 @@ import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 class CartDrawer extends StatelessWidget {
   const CartDrawer({Key? key}) : super(key: key);
 
+  /// Builds a reusable IconButton for the drawer with a disabled state.
+  Widget _buildDrawerItem({
+    required IconData icon,
+    required VoidCallback? onPressed,
+    bool isDisabled = false,
+    Color color = Colors.white, // Default color for the icon
+    Color? splashColor,
+  }) {
+    return IconButton(
+      icon: Icon(
+        icon,
+        // Use a grey color if the button is disabled, otherwise use the provided color.
+        color: isDisabled ? Colors.grey[600] : color,
+        size: 20,
+      ),
+      // Set onPressed to null to automatically disable the button.
+      onPressed: isDisabled ? null : onPressed,
+      splashColor: splashColor,
+      splashRadius: 20,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer(
@@ -25,6 +47,7 @@ class CartDrawer extends StatelessWidget {
                   ? 400
                   : MediaQuery.of(context).size.width * 0.85,
           backgroundColor: Colors.white,
+
           elevation: 8,
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -165,52 +188,36 @@ class CartDrawer extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                // Quantity controls
+                                // Quantity controls using the new helper method
                                 Column(
                                   children: [
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.add_circle_outline,
-                                        color: Colors.white,
-                                        size: 20,
-                                      ),
+                                    _buildDrawerItem(
+                                      icon: Icons.add_circle_outline,
                                       onPressed:
                                           () => cartNotifier.updateQuantity(
                                             item.id,
                                             item.quantity + 1,
                                           ),
                                       splashColor: Colors.green[200],
-                                      splashRadius: 20,
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.remove_circle_outline,
-                                        color: Colors.white,
-                                        size: 20,
-                                      ),
+                                    _buildDrawerItem(
+                                      icon: Icons.remove_circle_outline,
                                       onPressed:
-                                          item.quantity > 1
-                                              ? () =>
-                                                  cartNotifier.updateQuantity(
-                                                    item.id,
-                                                    item.quantity - 1,
-                                                  )
-                                              : null,
+                                          () => cartNotifier.updateQuantity(
+                                            item.id,
+                                            item.quantity - 1,
+                                          ),
+                                      isDisabled: item.quantity <= 1,
                                       splashColor: Colors.amber[200],
-                                      splashRadius: 20,
                                     ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        color: Colors.red,
-                                        size: 20,
-                                      ),
+                                    _buildDrawerItem(
+                                      icon: Icons.delete_outline,
                                       onPressed:
                                           () => cartNotifier.removeFromCart(
                                             item.id,
                                           ),
+                                      color: Colors.red,
                                       splashColor: Colors.red[200],
-                                      splashRadius: 20,
                                     ),
                                   ],
                                 ),

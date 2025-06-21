@@ -366,17 +366,22 @@ class LandingNavBar extends ConsumerWidget {
         // Now show the drawer
         if (context.mounted) {
           try {
+            // Use Scaffold.of(context).openEndDrawer() to open the drawer properly
+            // This will use the CartDrawer that's set as the endDrawer in CartDrawerWrapper
             Scaffold.of(context).openEndDrawer();
           } catch (e) {
             print("Error opening drawer: $e");
             // Try alternate approach if Scaffold.of fails
-            if (context.mounted) {
-              Navigator.of(context).push(
-                PageRouteBuilder(
-                  opaque: false,
-                  pageBuilder: (_, __, ___) => const CartDrawer(),
-                ),
-              );
+            try {
+              // Try to find the nearest scaffold
+              final scaffold = Scaffold.maybeOf(context);
+              if (scaffold != null) {
+                scaffold.openEndDrawer();
+              } else {
+                print("No Scaffold ancestor found");
+              }
+            } catch (e2) {
+              print("Error with fallback approach: $e2");
             }
           }
         }
