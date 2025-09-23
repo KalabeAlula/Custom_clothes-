@@ -40,9 +40,7 @@ class Routes {
                   if (constraints.maxWidth > 800) {
                     return _wrapWithDrawer(const LandingPageWeb());
                   } else {
-                    return _wrapWithDrawer(
-                      const LandingPageWeb(),
-                    ); // Replace with MobileLandingPage() if exists
+                    return _wrapWithDrawer(const LandingPageWeb());
                   }
                 },
               ),

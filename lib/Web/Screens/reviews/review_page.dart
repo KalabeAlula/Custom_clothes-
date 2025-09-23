@@ -438,8 +438,13 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
 
                                 const SizedBox(height: 24),
 
+                                // --- FIX START ---
                                 // Star Rating
-                                Row(
+                                // Replaced Row with Wrap to prevent overflow on small screens.
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 4.0, // Horizontal space
+                                  runSpacing: 4.0, // Vertical space if it wraps
                                   children: [
                                     const Text(
                                       'Rating: ',
@@ -448,17 +453,20 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: List.generate(5, (index) {
                                         return IconButton(
+                                          // Reduced padding and added constraints to make the button more compact
+                                          padding: const EdgeInsets.all(2.0),
+                                          constraints: const BoxConstraints(),
                                           icon: Icon(
                                             index < _rating
                                                 ? Icons.star
                                                 : Icons.star_border,
                                             color: Colors.amber,
-                                            size: isDesktop ? 36 : 32,
+                                            // Slightly reduced size for mobile
+                                            size: isDesktop ? 36 : 30,
                                           ),
                                           onPressed: () {
                                             setState(() {
@@ -471,6 +479,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
                                   ],
                                 ),
 
+                                // --- FIX END ---
                                 const SizedBox(height: 24),
 
                                 // Review Text Area

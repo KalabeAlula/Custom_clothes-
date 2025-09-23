@@ -108,10 +108,10 @@ class CartNotifier extends StateNotifier<List<custom.CartItem>> {
   Future<void> clearCart() async {
     final userAsync = ref.read(currentUserProvider);
     final user = userAsync.value;
-    if (user == null) return;
-
-    final cartViewModel = ref.read(cartViewModelProvider);
-    await cartViewModel.clearCart(user.id);
+    if (user != null) {
+      final cartViewModel = ref.read(cartViewModelProvider);
+      await cartViewModel.clearCart(user.id);
+    }
     state = [];
   }
 
@@ -129,22 +129,34 @@ final cartProvider = StateNotifierProvider<CartNotifier, List<custom.CartItem>>(
       // Handle all AsyncValue states properly
       if (next.hasError) {
         // Log the error but don't crash
-        AppLogger.e('Error in authStateProvider: ${next.error}', criticalError: false);
+        AppLogger.e(
+          'Error in authStateProvider: ${next.error}',
+          criticalError: false,
+        );
         return;
       }
-      
+
       // Use when instead of whenData to handle all states
       next.when(
         data: (user) {
           if (user != null) {
             cartNotifier.fetchCart();
           } else {
-            cartNotifier.clearCart();
+            try {
+              cartNotifier.clearCart();
+            } catch (e) {
+              if (e is! StateError) {
+                rethrow;
+              }
+            }
           }
         },
         error: (error, stackTrace) {
           // Log the error but don't crash
-          AppLogger.e('Error in authStateProvider: $error', criticalError: false);
+          AppLogger.e(
+            'Error in authStateProvider: $error',
+            criticalError: false,
+          );
         },
         loading: () {
           // Do nothing while loading

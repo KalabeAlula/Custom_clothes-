@@ -47,6 +47,14 @@ class _CustomizableProductPageState
   final Map<String, List<Color>> _selectedColors = {};
   final Map<String, List<String>> _selectedSizes = {};
   CustomLogo? _currentLogo;
+  bool _showCartDrawer = true; // Flag to control CartDrawer visibility
+
+  // Method to toggle CartDrawer visibility
+  void _toggleCartDrawer() {
+    setState(() {
+      _showCartDrawer = !_showCartDrawer;
+    });
+  }
 
   // Services for logo handling
   final LogoStorageService _logoStorageService = LogoStorageService();
@@ -729,7 +737,10 @@ class _CustomizableProductPageState
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
         drawer: const AppDrawer(),
-        endDrawer: const CartDrawer(),
+        endDrawer:
+            _showCartDrawer
+                ? const CartDrawer()
+                : null, // CartDrawer visibility controlled by flag
         body: NestedScrollView(
           controller: _scrollController,
           headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {

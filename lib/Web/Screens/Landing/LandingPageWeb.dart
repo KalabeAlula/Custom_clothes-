@@ -218,7 +218,6 @@ class _LandingPageWebState extends State<LandingPageWeb>
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
-        endDrawer: const CartDrawer(),
         drawer: Drawer(
           child: ListView(
             padding: EdgeInsets.zero,

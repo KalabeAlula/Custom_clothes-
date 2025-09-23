@@ -366,12 +366,26 @@ class LandingNavBar extends ConsumerWidget {
         // Now show the drawer
         if (context.mounted) {
           try {
-            // Use Scaffold.of(context).openEndDrawer() to open the drawer properly
-            // This will use the CartDrawer that's set as the endDrawer in CartDrawerWrapper
-            Scaffold.of(context).openEndDrawer();
+            // Use Navigator.of(context, rootNavigator: true) to find the root navigator
+            // This will help us access the Scaffold from CartDrawerWrapper
+            final ScaffoldState? scaffoldState = Scaffold.maybeOf(
+              Navigator.of(context, rootNavigator: true).context,
+            );
+
+            if (scaffoldState != null) {
+              scaffoldState.openEndDrawer();
+            } else {
+              print("No root Scaffold found");
+              // Fallback to the nearest scaffold if root scaffold not found
+              try {
+                Scaffold.of(context).openEndDrawer();
+              } catch (e) {
+                print("Error with fallback approach: $e");
+              }
+            }
           } catch (e) {
             print("Error opening drawer: $e");
-            // Try alternate approach if Scaffold.of fails
+            // Try alternate approach if the above fails
             try {
               // Try to find the nearest scaffold
               final scaffold = Scaffold.maybeOf(context);
