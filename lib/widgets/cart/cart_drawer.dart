@@ -316,7 +316,7 @@ class CartDrawer extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: CustomButton(
-                          text: 'Clear Cart',
+                          text: 'Clear',
                           onTap: () => cartNotifier.clearCart(),
                           padding: const EdgeInsets.symmetric(
                             vertical: 12,

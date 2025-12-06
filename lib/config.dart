@@ -21,7 +21,7 @@ class EmailConfig {
 }
 
 class NodemailerConfig {
-  static const String apiUrl = 'https://custom-ware-email.onrender.com';
+  static const String apiUrl = 'https://customwear-three.vercel.app/';
   static const String sendEmailEndpoint = '/email/send';
   static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
 }

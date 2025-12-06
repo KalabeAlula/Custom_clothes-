@@ -15,6 +15,9 @@ Future<void> main() async {
     anonKey: SupabaseConfig.anonKey,
   );
 
+  print('Supabase initialized with URL: ${SupabaseConfig.url}');
+  print('Supabase client ready: ${Supabase.instance.client.auth != null}');
+
   runApp(ProviderScope(child: MyApp()));
 }
 

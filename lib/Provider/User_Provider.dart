@@ -15,13 +15,11 @@ final currentUserProvider = FutureProvider<custom.User?>((ref) async {
 // Auth State Provider
 final authStateProvider = StreamProvider<User?>((ref) {
   try {
-    return Supabase.instance.client.auth.onAuthStateChange.map(
-      (event) {
-        // More robust handling of the auth state change event
-        final user = event.session?.user;
-        return user;
-      },
-    );
+    return Supabase.instance.client.auth.onAuthStateChange.map((event) {
+      // More robust handling of the auth state change event
+      final user = event.session?.user;
+      return user;
+    });
   } catch (e) {
     // Handle any potential errors during stream creation
     print('Error in authStateProvider: $e');
@@ -241,7 +239,12 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
 
     state = state.copyWith(isLoading: true, error: null);
     try {
+      print('Starting registration for: ${state.email}');
       final supabase = Supabase.instance.client;
+      
+      print('Supabase client auth available: ${supabase.auth != null}');
+      print('Calling signUp...');
+      
       final authResponse = await supabase.auth.signUp(
         email: state.email,
         password: state.password,
@@ -251,6 +254,10 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
           'address': state.address,
         },
       );
+
+      print('SignUp response received');
+      print('User: ${authResponse.user?.id}');
+      print('Session: ${authResponse.session?.accessToken != null}');
 
       if (authResponse.user == null) {
         state = state.copyWith(
@@ -263,9 +270,15 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
       state = state.copyWith(isLoading: false);
       return true;
     } on AuthException catch (e) {
-      state = state.copyWith(isLoading: false, error: e.message);
+      print('AuthException during registration:');
+      print('Message: ${e.message}');
+      print('Status Code: ${e.statusCode}');
+      state = state.copyWith(isLoading: false, error: 'Auth Error: ${e.message}');
       return false;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('Unexpected error during registration:');
+      print('Error: $e');
+      print('Stack trace: $stackTrace');
       state = state.copyWith(
         isLoading: false,
         error: 'An unexpected error occurred: $e',
