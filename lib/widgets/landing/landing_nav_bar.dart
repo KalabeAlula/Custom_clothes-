@@ -347,57 +347,53 @@ class LandingNavBar extends ConsumerWidget {
   }
 
   void _showCartDrawer(BuildContext context, WidgetRef ref) {
-    // Verify the context is still valid and mounted
-    if (!context.mounted) {
-      print("Context not mounted in _showCartDrawer");
-      return;
-    }
+    if (!context.mounted) return;
 
-    // First invalidate cart provider and fetch fresh data
+    // Refresh cart data
     ref.invalidate(cartProvider);
 
     // Use addPostFrameCallback to avoid modifying provider during build
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // Make sure cart is fetched for the current user
       if (context.mounted) {
-        // Wait for cart to be fetched before opening drawer
+        // Fetch fresh cart data
         await ref.read(cartProvider.notifier).fetchCart();
 
-        // Now show the drawer
         if (context.mounted) {
-          try {
-            // Use Navigator.of(context, rootNavigator: true) to find the root navigator
-            // This will help us access the Scaffold from CartDrawerWrapper
-            final ScaffoldState? scaffoldState = Scaffold.maybeOf(
-              Navigator.of(context, rootNavigator: true).context,
-            );
-
-            if (scaffoldState != null) {
-              scaffoldState.openEndDrawer();
-            } else {
-              print("No root Scaffold found");
-              // Fallback to the nearest scaffold if root scaffold not found
-              try {
-                Scaffold.of(context).openEndDrawer();
-              } catch (e) {
-                print("Error with fallback approach: $e");
-              }
-            }
-          } catch (e) {
-            print("Error opening drawer: $e");
-            // Try alternate approach if the above fails
-            try {
-              // Try to find the nearest scaffold
-              final scaffold = Scaffold.maybeOf(context);
-              if (scaffold != null) {
-                scaffold.openEndDrawer();
-              } else {
-                print("No Scaffold ancestor found");
-              }
-            } catch (e2) {
-              print("Error with fallback approach: $e2");
-            }
-          }
+          // Show cart as a modal side panel using showGeneralDialog
+          showGeneralDialog(
+            context: context,
+            barrierDismissible: true,
+            barrierLabel: 'Cart',
+            barrierColor: Colors.black54,
+            transitionDuration: const Duration(milliseconds: 300),
+            pageBuilder: (context, animation, secondaryAnimation) {
+              return Align(
+                alignment: Alignment.centerRight,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    width:
+                        MediaQuery.of(context).size.width > 600
+                            ? 400
+                            : MediaQuery.of(context).size.width * 0.85,
+                    height: MediaQuery.of(context).size.height,
+                    child: const CartDrawer(),
+                  ),
+                ),
+              );
+            },
+            transitionBuilder: (context, animation, secondaryAnimation, child) {
+              return SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(1, 0),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+                ),
+                child: child,
+              );
+            },
+          );
         }
       }
     });
