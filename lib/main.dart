@@ -1,6 +1,7 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Route.dart';
+import 'package:custom_ware_clothes/utils/url_parameter_analyzer.dart';
 
 import 'package:custom_ware_clothes/config.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ Future<void> main() async {
   );
 
   print('Supabase initialized with URL: ${SupabaseConfig.url}');
-  print('Supabase client ready: ${Supabase.instance.client.auth != null}');
+  print('Supabase client ready: ${Supabase.instance.client.auth}');
 
   runApp(ProviderScope(child: MyApp()));
 }
@@ -36,8 +37,8 @@ class _MyAppState extends ConsumerState<MyApp> {
     // Use addPostFrameCallback to avoid modifying providers during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Listen for auth state changes
-      ref.read(authStateProvider.stream).listen((user) {
-        if (user != null) {
+      ref.listen(authStateProvider, (previous, next) {
+        if (next.hasValue && next.value != null) {
           // Load cart data when user logs in
           ref.read(cartProvider.notifier).fetchCart();
         }
@@ -47,35 +48,20 @@ class _MyAppState extends ConsumerState<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Get the current URL to determine initial route for web reset password flow
-    final initialUrl = Uri.base.toString();
-    String initialRoute = '/';
+    // Use enhanced URL parameter analysis for priority-based route determination
+    String initialRoute;
 
-    print('Initial URL: $initialUrl');
+    try {
+      // Determine initial route using enhanced logic with proper error handling
+      initialRoute = URLParameterAnalyzer.determineInitialRoute();
 
-    // Parse the fragment if it exists to find reset-password related params
-    String? fragment = Uri.base.fragment;
-    bool hasResetPasswordParams = false;
-
-    if (fragment.isNotEmpty) {
-      print('Found URL fragment: $fragment');
-      if (fragment.contains('type=recovery') ||
-          fragment.contains('access_token=') ||
-          fragment.contains('code=')) {
-        hasResetPasswordParams = true;
+      // Check if we're explicitly on the reset password path
+      if (Uri.base.path.contains('/reset-password')) {
+        initialRoute = '/reset-password';
       }
-    }
-
-    // Check query parameters too
-    final queryParams = Uri.base.queryParameters;
-    if (queryParams.containsKey('code')) {
-      hasResetPasswordParams = true;
-    }
-
-    // Check if we're on the reset password flow
-    if (initialUrl.contains('/reset-password') || hasResetPasswordParams) {
-      initialRoute = '/reset-password';
-      print('Setting initial route to reset-password based on URL');
+    } catch (e) {
+      // Handle malformed URLs gracefully - default to landing page
+      initialRoute = '/';
     }
 
     return MaterialApp(

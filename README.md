@@ -87,6 +87,7 @@ lib/
 #### 2. Authentication
 
 - Login/Register forms
+- Google Sign-In integration
 - Password recovery
 - Session management
 
@@ -101,7 +102,7 @@ lib/
 - Supabase for backend services
 - Real-time database updates
 - File storage for product images
-- Authentication services
+- Authentication services (Email/Password + Google OAuth)
 
 ## Getting Started
 
@@ -119,7 +120,8 @@ lib/
    flutter pub get
    ```
 3. Configure Supabase credentials in `lib/config.dart`
-4. Run the application:
+4. Set up Google Sign-In (see [GOOGLE_SIGNIN_SETUP.md](GOOGLE_SIGNIN_SETUP.md))
+5. Run the application:
    ```bash
    flutter run
    ```
