@@ -8,6 +8,8 @@ import 'package:custom_ware_clothes/Web/Screens/contact/contact_page.dart';
 import 'package:custom_ware_clothes/Web/Screens/products/customizable_product_page.dart';
 import 'package:custom_ware_clothes/Web/Screens/profile/profile_page.dart';
 import 'package:custom_ware_clothes/Web/Screens/reviews/review_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/payment/paid_transactions_page.dart';
+import 'package:custom_ware_clothes/Web/Screens/order/order_details_page.dart';
 
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
@@ -67,15 +69,8 @@ class Routes {
           builder:
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
-                  if (constraints.maxWidth > 800) {
-                    return _wrapWithDrawer(
-                      const LoginPage(),
-                    ); // Matches import LoginWeb.dart
-                  } else {
-                    return _wrapWithDrawer(
-                      const LoginPage(),
-                    ); // Replace with MobileLoginPage() if exists
-                  }
+                  // Auth pages don't need the cart drawer wrapper
+                  return const LoginPage();
                 },
               ),
           settings: settings,
@@ -85,33 +80,32 @@ class Routes {
           builder:
               (_) => LayoutBuilder(
                 builder: (context, constraints) {
-                  if (constraints.maxWidth > 800) {
-                    return _wrapWithDrawer(
-                      const RegistrationPage(),
-                    ); // Matches import Signup.dart
-                  } else {
-                    return _wrapWithDrawer(
-                      const RegistrationPage(),
-                    ); // Replace with MobileRegistrationPage() if exists
-                  }
+                  // Auth pages don't need the cart drawer wrapper
+                  return const RegistrationPage();
                 },
               ),
           settings: settings,
         );
       case '/forgot-password':
         return MaterialPageRoute(
-          builder: (_) => const ForgotPasswordPage(),
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  // Auth pages don't need the cart drawer wrapper
+                  return const ForgotPasswordPage();
+                },
+              ),
           settings: settings,
         );
       case '/reset-password':
-        // For reset-password route, don't use layout wrapper to avoid nav conflicts
-        return PageRouteBuilder(
-          pageBuilder:
-              (context, animation, secondaryAnimation) => FadeTransition(
-                opacity: animation,
-                child: const ResetPasswordPage(),
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  // Auth pages don't need the cart drawer wrapper
+                  return const ResetPasswordPage();
+                },
               ),
-          transitionDuration: const Duration(milliseconds: 300),
           settings: settings,
         );
       case '/admin':
@@ -207,6 +201,43 @@ class Routes {
                     return _wrapWithDrawer(
                       const AboutPage(),
                     ); // Replace with MobileAboutPage() if exists
+                  }
+                },
+              ),
+          settings: settings,
+        );
+      case '/payment-history':
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth > 800) {
+                    return _wrapWithDrawer(const PaidTransactionsPage());
+                  } else {
+                    return _wrapWithDrawer(const PaidTransactionsPage());
+                  }
+                },
+              ),
+          settings: settings,
+        );
+      case '/order-details':
+        final args = settings.arguments as Map<String, dynamic>?;
+        final orderId = args?['orderId'] as String?;
+        if (orderId == null) {
+          // Redirect to profile if no order ID provided
+          return MaterialPageRoute(
+            builder: (_) => _wrapWithDrawer(const ProfilePage()),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(
+          builder:
+              (_) => LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth > 800) {
+                    return _wrapWithDrawer(OrderDetailsPage(orderId: orderId));
+                  } else {
+                    return _wrapWithDrawer(OrderDetailsPage(orderId: orderId));
                   }
                 },
               ),

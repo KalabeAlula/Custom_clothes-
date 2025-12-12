@@ -59,6 +59,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     ),
                   ),
                   const SizedBox(height: 40),
+
+                  // Email input field
                   TextFormField(
                     focusNode: _emailFocusNode,
                     onChanged: forgotPasswordNotifier.setEmail,
@@ -78,27 +80,52 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                     onFieldSubmitted: (_) => _attemptSendResetEmail(),
                     enabled:
                         !forgotPasswordState.isLoading &&
-                        !forgotPasswordState.isSuccess,
+                        !forgotPasswordState.isSuccess &&
+                        forgotPasswordState.cooldownTime == 0,
                   ),
                   const SizedBox(height: 24),
+
+                  // Error message
                   if (forgotPasswordState.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.red[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red[200]!),
+                      ),
                       child: Text(
                         forgotPasswordState.error!,
+                        style: GoogleFonts.roboto(
+                          color: Colors.red[700],
+                          fontSize: 14,
+                        ),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.red[200]),
                       ),
                     ),
+
+                  // Success message
                   if (forgotPasswordState.isSuccess)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.green[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.green[200]!),
+                      ),
                       child: Text(
-                        'Password reset link sent to your email!',
+                        'Password reset link sent to your email! Please check your inbox and follow the instructions.',
+                        style: GoogleFonts.roboto(
+                          color: Colors.green[700],
+                          fontSize: 14,
+                        ),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.green[400]),
                       ),
                     ),
+
+                  // Send reset link button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.redAccent[100],
@@ -137,6 +164,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                             ),
                   ),
                   const SizedBox(height: 16),
+
+                  // Back to login button
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pushReplacementNamed('/login');
@@ -161,7 +190,6 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
   Future<void> _attemptSendResetEmail() async {
     if (_formKey.currentState!.validate()) {
       await ref.read(forgotPasswordFormProvider.notifier).sendResetEmail();
-      // Success/error handling is managed by the provider
     }
   }
 

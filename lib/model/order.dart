@@ -48,7 +48,9 @@ class Order {
       paymentStatus: json['payment_status'] as String,
       chapaTxRef: json['chapa_tx_ref'] as String?,
       teleBirrTxRef: json['tele_birr_tx_ref'] as String?,
-      paymentMethod: json['payment_method'] as String? ?? 'Chapa', // Default to Chapa for backward compatibility
+      paymentMethod:
+          json['payment_method'] as String? ??
+          'Chapa', // Default to Chapa for backward compatibility
       orderDate:
           json['order_date'] != null
               ? DateTime.parse(json['order_date'] as String)
@@ -68,7 +70,6 @@ class Order {
       'status': status,
       'payment_status': paymentStatus,
       'chapa_tx_ref': chapaTxRef,
-      'tele_birr_tx_ref': teleBirrTxRef,
       'payment_method': paymentMethod,
       'order_date': orderDate?.toIso8601String(),
       'shipping_address': shippingAddress,

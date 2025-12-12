@@ -5,7 +5,8 @@ class SupabaseConfig {
 }
 
 class ChapaConfig {
-  static const String secretKey = 'CHASECK-YOUR-PRODUCTION-KEY';
+  static const String secretKey =
+      'CHASECK_TEST-Ouxu9VCewfATUrpaM3wK45RkMISCVjX8';
   static const String callbackUrl =
       'https://ugalvkgvvczccdgvxbgp.supabase.co/functions/v1/chapa-webhook';
   static const String currency = 'ETB';
@@ -21,9 +22,20 @@ class EmailConfig {
 }
 
 class NodemailerConfig {
-  static const String apiUrl = 'https://customwear-three.vercel.app/';
-  static const String sendEmailEndpoint = '/email/send';
+  // Use local server for development, production server for deployment
+  static const String _localApiUrl = 'http://localhost:3000/';
+  static const String _prodApiUrl = 'https://customwear-three.vercel.app/';
+
+  // Switch between local and production based on environment
+  static const bool _useLocalServer = true; // Set to true for local development
+  static String get apiUrl => _useLocalServer ? _localApiUrl : _prodApiUrl;
+
+  static const String sendEmailEndpoint = 'send-email';
   static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
+
+  // Chapa proxy endpoints
+  static String get chapaInitializeUrl => '${apiUrl}chapa/initialize';
+  static String get chapaVerifyUrl => '${apiUrl}chapa/verify';
 }
 
 class TelebirrConfig {

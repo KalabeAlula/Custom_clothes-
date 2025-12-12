@@ -55,6 +55,13 @@ class Paymentview {
                 'chapa_tx_ref': payment.chapaTxRef,
                 'tele_birr_tx_ref': payment.teleBirrTxRef,
                 'payment_method': payment.paymentMethod,
+                'created_at': payment.createdAt.toIso8601String(),
+                'updated_at': payment.updatedAt?.toIso8601String(),
+                'metadata': payment.metadata,
+                'retry_count': payment.retryCount,
+                'last_retry_at': payment.lastRetryAt?.toIso8601String(),
+                'failure_reason': payment.failureReason,
+                'is_verified': payment.isVerified,
               })
               .select()
               .single();
@@ -73,6 +80,12 @@ class Paymentview {
             'order_number': payment.orderNumber,
             'status': payment.status,
             'payment_method': payment.paymentMethod,
+            'updated_at': DateTime.now().toIso8601String(),
+            'metadata': payment.metadata,
+            'retry_count': payment.retryCount,
+            'last_retry_at': payment.lastRetryAt?.toIso8601String(),
+            'failure_reason': payment.failureReason,
+            'is_verified': payment.isVerified,
           })
           .eq('id', payment.id);
     } catch (e) {

@@ -124,47 +124,21 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   // Invalid token UI
                   if (!resetPasswordState.isTokenValid &&
                       !resetPasswordState.isSuccess)
-                    Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.amber[50],
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.amber[200]!),
-                          ),
-                          child: Text(
-                            'Your password reset link appears to be invalid or expired.',
-                            style: GoogleFonts.roboto(
-                              color: Colors.amber[900],
-                              fontSize: 14,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red[200]!),
+                      ),
+                      child: Text(
+                        'Your password reset link appears to be invalid or expired. Please request a new reset link.',
+                        style: GoogleFonts.roboto(
+                          color: Colors.red[700],
+                          fontSize: 14,
                         ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(
-                              context,
-                            ).pushReplacementNamed('/forgot-password');
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent[100],
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: Text(
-                            'Request New Reset Link',
-                            style: GoogleFonts.roboto(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
+                        textAlign: TextAlign.center,
+                      ),
                     ),
 
                   // Password reset form
@@ -335,7 +309,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
       await ref
           .read(resetPasswordFormProvider.notifier)
           .resetPassword(_resetToken);
-      // Success/error handling is managed by the provider
     }
   }
 

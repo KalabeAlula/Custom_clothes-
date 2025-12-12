@@ -63,6 +63,24 @@ class Orderview {
                 'chapa_tx_ref': order.chapaTxRef,
                 'order_date': order.orderDate?.toIso8601String(),
                 'shipping_address': order.shippingAddress,
+                'is_large_order':
+                    order.items.fold<int>(
+                      0,
+                      (sum, item) => sum + item.quantity,
+                    ) >
+                    50,
+                'total_items': order.items.fold<int>(
+                  0,
+                  (sum, item) => sum + item.quantity,
+                ),
+                'remaining_balance':
+                    order.items.fold<int>(
+                              0,
+                              (sum, item) => sum + item.quantity,
+                            ) >
+                            50
+                        ? order.totalPrice * 0.5
+                        : 0.0,
               })
               .select()
               .single();

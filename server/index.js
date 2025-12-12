@@ -2,6 +2,7 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const nodemailer = require('nodemailer');
 const cors = require('cors');
+const axios = require('axios');
 require('dotenv').config();
 
 // New imports for rate limiting and security
@@ -41,13 +42,22 @@ const allowedOrigins = [
   'https://custom-ware-clothes.netlify.app', // Production domain
   'https://custom-ware-clothes.vercel.app',  // Alternative hosting
   'http://localhost:3000',                   // Local development
-  'http://localhost:8080'                    // Local Flutter web
+  'http://localhost:8080',                   // Local Flutter web
+  'http://localhost:52448',                  // Flutter web dev server
+  'http://localhost:5000',                   // Alternative dev port
+  'http://127.0.0.1:52448',                  // Alternative localhost
+  'http://127.0.0.1:5000'                    // Alternative localhost
 ];
 
 app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (like mobile apps)
     if (!origin) return callback(null, true);
+    
+    // Allow any localhost origin for development
+    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      return callback(null, true);
+    }
     
     if (allowedOrigins.indexOf(origin) === -1) {
       const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
@@ -529,6 +539,141 @@ app.get('/test-purchase-notification', async (req, res) => {
       message: 'Test purchase notification failed',
       error: error.message
     });
+  }
+});
+
+// Chapa payment proxy endpoints
+app.post('/chapa/initialize', async (req, res) => {
+  try {
+    console.log('Received Chapa payment initialization request');
+    
+    const {
+      amount,
+      currency = 'ETB',
+      email,
+      first_name,
+      last_name,
+      tx_ref,
+      callback_url,
+      title,
+      description,
+      secret_key
+    } = req.body;
+    
+    // Validate required fields
+    if (!amount || !email || !first_name || !last_name || !tx_ref || !secret_key) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: amount, email, first_name, last_name, tx_ref, secret_key'
+      });
+    }
+    
+    // Prepare request body for Chapa API
+    const chapaRequestBody = {
+      amount,
+      currency,
+      email,
+      first_name,
+      last_name,
+      tx_ref,
+      callback_url: callback_url || 'https://custom-ware-clothes.netlify.app/payment-callback'
+    };
+    
+    // Add optional fields
+    if (title) chapaRequestBody.title = title;
+    if (description) chapaRequestBody.description = description;
+    
+    console.log('Forwarding request to Chapa API:', JSON.stringify(chapaRequestBody, null, 2));
+    
+    // Make request to Chapa API using axios
+    const chapaResponse = await axios.post('https://api.chapa.co/v1/transaction/initialize', chapaRequestBody, {
+      headers: {
+        'Authorization': `Bearer ${secret_key}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    console.log('Chapa API response status:', chapaResponse.status);
+    console.log('Chapa API response:', JSON.stringify(chapaResponse.data, null, 2));
+    
+    res.status(200).json({
+      success: true,
+      data: chapaResponse.data.data,
+      message: 'Payment initialized successfully'
+    });
+    
+  } catch (error) {
+    console.error('Error in Chapa payment initialization:', error);
+    
+    if (error.response) {
+      // Chapa API returned an error response
+      console.log('Chapa API error response:', error.response.data);
+      res.status(error.response.status).json({
+        success: false,
+        message: error.response.data.message || 'Failed to initialize payment',
+        error: error.response.data
+      });
+    } else {
+      // Network or other error
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error during payment initialization',
+        error: error.message
+      });
+    }
+  }
+});
+
+app.get('/chapa/verify/:tx_ref', async (req, res) => {
+  try {
+    const { tx_ref } = req.params;
+    const { secret_key } = req.query;
+    
+    console.log('Received Chapa payment verification request for tx_ref:', tx_ref);
+    
+    if (!tx_ref || !secret_key) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required parameters: tx_ref and secret_key'
+      });
+    }
+    
+    // Make request to Chapa API using axios
+    const chapaResponse = await axios.get(`https://api.chapa.co/v1/transaction/verify/${tx_ref}`, {
+      headers: {
+        'Authorization': `Bearer ${secret_key}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    console.log('Chapa verification response status:', chapaResponse.status);
+    console.log('Chapa verification response:', JSON.stringify(chapaResponse.data, null, 2));
+    
+    res.status(200).json({
+      success: true,
+      data: chapaResponse.data.data,
+      message: 'Payment verified successfully'
+    });
+    
+  } catch (error) {
+    console.error('Error in Chapa payment verification:', error);
+    
+    if (error.response) {
+      // Chapa API returned an error response
+      console.log('Chapa API error response:', error.response.data);
+      res.status(error.response.status).json({
+        success: false,
+        message: error.response.data.message || 'Failed to verify payment',
+        error: error.response.data
+      });
+    } else {
+      // Network or other error
+      res.status(500).json({
+        success: false,
+        message: 'Internal server error during payment verification',
+        error: error.message
+      });
+    }
   }
 });
 

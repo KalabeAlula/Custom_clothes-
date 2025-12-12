@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 
-class AppDrawer extends StatelessWidget {
-  const AppDrawer({Key? key}) : super(key: key);
+class AppDrawer extends ConsumerWidget {
+  const AppDrawer({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateProvider);
+    final currentUserAsync = ref.watch(currentUserProvider);
     return Drawer(
       child: Container(
         color: Colors.white,
@@ -76,6 +80,86 @@ class AppDrawer extends StatelessWidget {
                 icon: Icons.info,
                 title: 'About',
                 onTap: () => Navigator.pushNamed(context, '/about'),
+              ),
+
+              // Authentication-aware navigation items
+              authState.when(
+                data: (user) {
+                  if (user != null && user.emailConfirmedAt != null) {
+                    // Authenticated user items
+                    return Column(
+                      children: [
+                        const Divider(),
+                        _buildDrawerItem(
+                          context: context,
+                          icon: Icons.person,
+                          title: 'Profile',
+                          onTap: () => Navigator.pushNamed(context, '/profile'),
+                        ),
+                        _buildDrawerItem(
+                          context: context,
+                          icon: Icons.receipt_long,
+                          title: 'Payment History',
+                          onTap:
+                              () => Navigator.pushNamed(
+                                context,
+                                '/payment-history',
+                              ),
+                        ),
+                        // Show admin option if user is admin
+                        currentUserAsync.when(
+                          data: (userProfile) {
+                            if (userProfile?.role?.toLowerCase() == 'admin') {
+                              return _buildDrawerItem(
+                                context: context,
+                                icon: Icons.admin_panel_settings,
+                                title: 'Admin',
+                                onTap:
+                                    () =>
+                                        Navigator.pushNamed(context, '/admin'),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                          loading: () => const SizedBox.shrink(),
+                          error: (_, __) => const SizedBox.shrink(),
+                        ),
+                        const Divider(),
+                        _buildDrawerItem(
+                          context: context,
+                          icon: Icons.logout,
+                          title: 'Logout',
+                          onTap: () {
+                            ref.read(logoutProvider)();
+                            Navigator.pushReplacementNamed(context, '/');
+                          },
+                        ),
+                      ],
+                    );
+                  } else {
+                    // Unauthenticated user items
+                    return Column(
+                      children: [
+                        const Divider(),
+                        _buildDrawerItem(
+                          context: context,
+                          icon: Icons.login,
+                          title: 'Login',
+                          onTap: () => Navigator.pushNamed(context, '/login'),
+                        ),
+                        _buildDrawerItem(
+                          context: context,
+                          icon: Icons.person_add,
+                          title: 'Sign Up',
+                          onTap:
+                              () => Navigator.pushNamed(context, '/register'),
+                        ),
+                      ],
+                    );
+                  }
+                },
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
               ),
             ],
           ),

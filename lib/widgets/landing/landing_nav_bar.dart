@@ -175,6 +175,22 @@ class LandingNavBar extends ConsumerWidget {
                         TabsWeb("Admin", route: '/admin'),
                         const SizedBox(width: 16),
                       ],
+                      // Payment History icon for authenticated users
+                      IconButton(
+                        icon: Icon(Icons.receipt_long, color: Colors.red[200]),
+                        onPressed: () {
+                          if (context.mounted) {
+                            Navigator.pushNamed(context, '/payment-history');
+                          }
+                        },
+                        tooltip: 'Payment History',
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                      ),
+                      const SizedBox(width: 4),
                       // Cart icon with badge
                       Stack(
                         children: [

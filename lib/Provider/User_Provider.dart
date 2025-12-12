@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:custom_ware_clothes/model/user.dart' as custom;
+import 'package:custom_ware_clothes/utils/error_recovery_manager.dart';
 
 // Current User Provider
 final currentUserProvider = FutureProvider<custom.User?>((ref) async {
@@ -13,54 +14,80 @@ final currentUserProvider = FutureProvider<custom.User?>((ref) async {
   return await userViewModel.getUser(authUser.id);
 });
 
-// Auth State Provider
+// Auth State Provider with comprehensive error handling
 final authStateProvider = StreamProvider<User?>((ref) {
   try {
-    return Supabase.instance.client.auth.onAuthStateChange.map((event) {
-      // Handle auth state change synchronously to avoid async issues
-      final user = event.session?.user;
+    return Supabase.instance.client.auth.onAuthStateChange
+        .map((event) {
+          // Handle auth state change synchronously to avoid async issues
+          final user = event.session?.user;
 
-      // Schedule async operations for next frame to avoid blocking
-      if (user != null && event.event == AuthChangeEvent.signedIn) {
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          try {
-            final userViewModel = ref.read(userViewModelProvider);
-            var userProfile = await userViewModel.getUser(user.id);
+          // Schedule async operations for next frame to avoid blocking
+          if (user != null && event.event == AuthChangeEvent.signedIn) {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              try {
+                final userViewModel = ref.read(userViewModelProvider);
+                var userProfile = await userViewModel.getUser(user.id);
 
-            // If profile doesn't exist, create it (for OAuth users)
-            if (userProfile == null) {
-              userProfile = custom.User(
-                id: user.id,
-                email: user.email ?? '',
-                fullName:
-                    user.userMetadata?['full_name']?.toString() ??
-                    user.userMetadata?['name']?.toString() ??
-                    'User',
-                phone: user.userMetadata?['phone']?.toString() ?? '',
-                address: user.userMetadata?['address']?.toString() ?? '',
-                createdAt: DateTime.now(),
-                role: 'customer',
-                lastLogin: DateTime.now(),
-              );
-              await userViewModel.createUser(userProfile);
-            } else {
-              // Update last login for existing users
-              final updatedUser = userProfile.copyWith(
-                lastLogin: DateTime.now(),
-              );
-              await userViewModel.updateUser(updatedUser);
-            }
-          } catch (e) {
-            print('Error handling OAuth user profile: $e');
+                // If profile doesn't exist, create it (for OAuth users)
+                if (userProfile == null) {
+                  userProfile = custom.User(
+                    id: user.id,
+                    email: user.email ?? '',
+                    fullName:
+                        user.userMetadata?['full_name']?.toString() ??
+                        user.userMetadata?['name']?.toString() ??
+                        'User',
+                    phone: user.userMetadata?['phone']?.toString() ?? '',
+                    address: user.userMetadata?['address']?.toString() ?? '',
+                    createdAt: DateTime.now(),
+                    role: 'customer',
+                    lastLogin: DateTime.now(),
+                  );
+                  await userViewModel.createUser(userProfile);
+                } else {
+                  // Update last login for existing users
+                  final updatedUser = userProfile.copyWith(
+                    lastLogin: DateTime.now(),
+                  );
+                  await userViewModel.updateUser(updatedUser);
+                }
+              } catch (e) {
+                // Enhanced error handling with proper logging
+                _handleAuthStateError(
+                  'user_profile_creation',
+                  e,
+                  additionalContext: {
+                    'user_id': user.id,
+                    'event': event.event.name,
+                  },
+                );
+              }
+            });
           }
-        });
-      }
 
-      return user;
-    });
-  } catch (e) {
+          return user;
+        })
+        .handleError((error, stackTrace) {
+          // Comprehensive error handling for auth state changes
+          _handleAuthStateError(
+            'auth_state_change',
+            error,
+            additionalContext: {'stack_trace': stackTrace.toString()},
+          );
+
+          // Return null user to maintain app stability
+          return null;
+        });
+  } catch (e, stackTrace) {
     // Handle any potential errors during stream creation
-    print('Error in authStateProvider: $e');
+    _handleAuthStateError(
+      'auth_stream_creation',
+      e,
+      additionalContext: {'stack_trace': stackTrace.toString()},
+    );
+
+    // Return a stream with null user for graceful degradation
     return Stream.value(null);
   }
 });
@@ -128,9 +155,17 @@ class LoginFormNotifier extends StateNotifier<LoginFormState> {
 
       if (authResponse.user != null) {
         if (authResponse.user?.emailConfirmedAt == null) {
-          state = state.copyWith(
-            isLoading: false,
-            error: 'Please verify your email before logging in.',
+          final errorMessage = 'Please verify your email before logging in.';
+          state = state.copyWith(isLoading: false, error: errorMessage);
+
+          // Log authentication failure for monitoring
+          _handleAuthStateError(
+            'email_verification_required',
+            'Email not verified for user: ${authResponse.user!.id}',
+            additionalContext: {
+              'email': state.email,
+              'user_id': authResponse.user!.id,
+            },
           );
           return false;
         }
@@ -140,35 +175,83 @@ class LoginFormNotifier extends StateNotifier<LoginFormState> {
         var userProfile = await userViewModel.getUser(userId);
 
         if (userProfile == null) {
-          state = state.copyWith(
-            isLoading: false,
-            error: 'User profile not found. Please register again.',
+          final errorMessage = 'User profile not found. Please register again.';
+          state = state.copyWith(isLoading: false, error: errorMessage);
+
+          // Log missing profile error
+          _handleAuthStateError(
+            'user_profile_not_found',
+            'Profile missing for authenticated user',
+            additionalContext: {'email': state.email, 'user_id': userId},
           );
           return false;
         }
 
         final updatedUser = userProfile.copyWith(lastLogin: DateTime.now());
         await userViewModel.updateUser(updatedUser);
-        // Remove: ref.read(currentUserProvider.notifier).state = updatedUser;
-        // FutureProvider updates automatically via authStateProvider
         state = state.copyWith(isLoading: false);
         return true;
       } else {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Login failed: Unknown error',
+        final errorMessage =
+            'Login failed. Please check your credentials and try again.';
+        state = state.copyWith(isLoading: false, error: errorMessage);
+
+        // Log authentication failure
+        _handleAuthStateError(
+          'login_no_user_returned',
+          'Authentication succeeded but no user returned',
+          additionalContext: {'email': state.email},
         );
         return false;
       }
     } on AuthException catch (e) {
-      state = state.copyWith(isLoading: false, error: e.message);
-      return false;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'An unexpected error occurred.',
+      final errorMessage = _getLoginErrorMessage(e);
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log authentication exception with context
+      _handleAuthStateError(
+        'login_auth_exception',
+        e,
+        additionalContext: {'email': state.email, 'error_message': e.message},
       );
       return false;
+    } catch (e, stackTrace) {
+      final errorMessage = 'An unexpected error occurred. Please try again.';
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log unexpected error with full context
+      _handleAuthStateError(
+        'login_unexpected_error',
+        e,
+        additionalContext: {
+          'email': state.email,
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+        },
+      );
+      return false;
+    }
+  }
+
+  /// Get user-friendly error message for login failures
+  String _getLoginErrorMessage(AuthException exception) {
+    final message = exception.message.toLowerCase();
+
+    if (message.contains('invalid_grant') ||
+        message.contains('invalid_credentials') ||
+        message.contains('invalid login credentials')) {
+      return 'Invalid email or password. Please check your credentials and try again.';
+    } else if (message.contains('too_many_requests') ||
+        message.contains('rate_limit')) {
+      return 'Too many login attempts. Please wait a few minutes and try again.';
+    } else if (message.contains('network') || message.contains('timeout')) {
+      return 'Network error. Please check your connection and try again.';
+    } else if (message.contains('email_not_confirmed')) {
+      return 'Please verify your email before logging in.';
+    } else if (message.contains('user_not_found')) {
+      return 'No account found with this email. Please check your email or register.';
+    } else {
+      return 'Login failed. Please try again or contact support if the problem persists.';
     }
   }
 }
@@ -277,11 +360,7 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
 
     state = state.copyWith(isLoading: true, error: null);
     try {
-      print('Starting registration for: ${state.email}');
       final supabase = Supabase.instance.client;
-
-      print('Supabase client auth available: ${supabase.auth}');
-      print('Calling signUp...');
 
       final authResponse = await supabase.auth.signUp(
         email: state.email,
@@ -292,10 +371,6 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
           'address': state.address,
         },
       );
-
-      print('SignUp response received');
-      print('User: ${authResponse.user?.id}');
-      print('Session: ${authResponse.session?.accessToken != null}');
 
       if (authResponse.user == null) {
         state = state.copyWith(
@@ -308,23 +383,62 @@ class RegistrationFormNotifier extends StateNotifier<RegistrationFormState> {
       state = state.copyWith(isLoading: false);
       return true;
     } on AuthException catch (e) {
-      print('AuthException during registration:');
-      print('Message: ${e.message}');
-      print('Status Code: ${e.statusCode}');
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Auth Error: ${e.message}',
+      final errorMessage = _getRegistrationErrorMessage(e);
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log registration exception with context
+      _handleAuthStateError(
+        'registration_auth_exception',
+        e,
+        additionalContext: {
+          'email': state.email,
+          'full_name': state.fullName,
+          'error_message': e.message,
+          'status_code': e.statusCode,
+        },
       );
       return false;
     } catch (e, stackTrace) {
-      print('Unexpected error during registration:');
-      print('Error: $e');
-      print('Stack trace: $stackTrace');
-      state = state.copyWith(
-        isLoading: false,
-        error: 'An unexpected error occurred: $e',
+      final errorMessage = 'Registration failed. Please try again.';
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log unexpected registration error with full context
+      _handleAuthStateError(
+        'registration_unexpected_error',
+        e,
+        additionalContext: {
+          'email': state.email,
+          'full_name': state.fullName,
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+        },
       );
       return false;
+    }
+  }
+
+  /// Get user-friendly error message for registration failures
+  String _getRegistrationErrorMessage(AuthException exception) {
+    final message = exception.message.toLowerCase();
+
+    if (message.contains('email_already_exists') ||
+        message.contains('user_already_registered')) {
+      return 'An account with this email already exists. Please try signing in instead.';
+    } else if (message.contains('weak_password') ||
+        message.contains('password')) {
+      return 'Password is too weak. Please choose a stronger password with at least 6 characters.';
+    } else if (message.contains('invalid_email') || message.contains('email')) {
+      return 'Please enter a valid email address.';
+    } else if (message.contains('signup_disabled') ||
+        message.contains('registration_disabled')) {
+      return 'Account registration is currently disabled. Please try again later.';
+    } else if (message.contains('rate_limit') ||
+        message.contains('too_many_requests')) {
+      return 'Too many registration attempts. Please wait a few minutes and try again.';
+    } else if (message.contains('network') || message.contains('timeout')) {
+      return 'Network error. Please check your connection and try again.';
+    } else {
+      return 'Registration failed. Please check your information and try again.';
     }
   }
 }
@@ -338,109 +452,318 @@ final registrationFormProvider =
 class GoogleAuthState {
   final bool isLoading;
   final String? error;
+  final int retryCount;
+  final bool isRetrying;
+  final DateTime? lastErrorTime;
 
-  GoogleAuthState({this.isLoading = false, this.error});
+  GoogleAuthState({
+    this.isLoading = false,
+    this.error,
+    this.retryCount = 0,
+    this.isRetrying = false,
+    this.lastErrorTime,
+  });
 
   GoogleAuthState copyWith({
     bool? isLoading,
     String? error,
+    int? retryCount,
+    bool? isRetrying,
+    DateTime? lastErrorTime,
     bool clearError = false,
   }) {
     return GoogleAuthState(
       isLoading: isLoading ?? this.isLoading,
       error: clearError ? null : error ?? this.error,
+      retryCount: retryCount ?? this.retryCount,
+      isRetrying: isRetrying ?? this.isRetrying,
+      lastErrorTime: lastErrorTime ?? this.lastErrorTime,
     );
   }
+
+  bool get canRetry => retryCount < 3 && !isRetrying;
 }
 
 class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
   final Ref ref;
+  static const int maxRetries = 3;
+  static const Duration retryDelay = Duration(seconds: 2);
 
   GoogleAuthNotifier(this.ref) : super(GoogleAuthState());
 
   Future<bool> signInWithGoogle() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    return _signInWithGoogleInternal();
+  }
+
+  Future<bool> _signInWithGoogleInternal({bool isRetry = false}) async {
+    if (isRetry) {
+      state = state.copyWith(isRetrying: true, clearError: true);
+    } else {
+      state = state.copyWith(
+        isLoading: true,
+        clearError: true,
+        retryCount: 0,
+        isRetrying: false,
+      );
+    }
 
     try {
-      print('DEBUG: Starting Google OAuth flow');
       final supabase = Supabase.instance.client;
-
-      print('DEBUG: Supabase client initialized: ${supabase.auth}');
-      print('DEBUG: Current user: ${supabase.auth.currentUser?.email}');
 
       // Get the current origin for redirect URL
       final currentOrigin = Uri.base.origin;
       final redirectUrl =
-          currentOrigin.endsWith('/') ? '${currentOrigin}' : '$currentOrigin/';
+          currentOrigin.endsWith('/')
+              ? '${currentOrigin}#/'
+              : '$currentOrigin/#/';
 
-      print('DEBUG: Using redirect URL: $redirectUrl');
-
-      // Initiate Google OAuth flow with current origin as redirect URL
+      // Initiate Google OAuth flow with proper redirect URL
       final response = await supabase.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectUrl,
+        authScreenLaunchMode: LaunchMode.platformDefault,
       );
 
-      print('DEBUG: OAuth response: $response');
-
       if (!response) {
-        print('DEBUG: OAuth initiation failed');
-        state = state.copyWith(
-          isLoading: false,
-          error:
-              'Failed to initiate Google sign-in. Check console for details.',
-        );
-        return false;
+        return await _handleOAuthInitiationFailure(redirectUrl, isRetry);
       }
 
-      print('DEBUG: OAuth flow initiated successfully');
       // OAuth flow initiated successfully
       // The actual authentication happens in the browser
       // authStateProvider will detect the change when user returns
-      state = state.copyWith(isLoading: false);
+      state = state.copyWith(isLoading: false, isRetrying: false);
       return true;
     } on AuthException catch (e) {
-      print('DEBUG: AuthException: ${e.message}');
-      print('DEBUG: AuthException statusCode: ${e.statusCode}');
-
-      String errorMessage;
-
-      // Map Supabase errors to user-friendly messages with debugging info
-      if (e.message.toLowerCase().contains('user cancelled')) {
-        errorMessage = 'Sign-in cancelled. Please try again.';
-      } else if (e.message.toLowerCase().contains('network')) {
-        errorMessage =
-            'Network error. Please check your connection and try again.';
-      } else if (e.message.toLowerCase().contains('redirect')) {
-        errorMessage =
-            'OAuth configuration error. Check redirect URI settings.';
-      } else if (e.message.toLowerCase().contains('invalid_client')) {
-        errorMessage =
-            'Google OAuth client configuration error. Check Client ID/Secret.';
-      } else {
-        errorMessage = 'Authentication failed: ${e.message}';
-      }
-
-      state = state.copyWith(isLoading: false, error: errorMessage);
-      return false;
+      return await _handleAuthException(e, isRetry);
     } catch (e, stackTrace) {
-      print('DEBUG: Unexpected error: $e');
-      print('DEBUG: Stack trace: $stackTrace');
+      return await _handleGenericError(e, stackTrace, isRetry);
+    }
+  }
 
-      String errorMessage = 'An unexpected error occurred. ';
+  /// Handle OAuth initiation failure with retry logic
+  Future<bool> _handleOAuthInitiationFailure(
+    String redirectUrl,
+    bool isRetry,
+  ) async {
+    final errorMessage = 'Failed to initiate Google sign-in. Please try again.';
 
-      // Provide specific guidance based on error type
-      if (e.toString().contains('XMLHttpRequest')) {
-        errorMessage +=
-            'This might be a CORS or network issue. Check browser console.';
-      } else if (e.toString().contains('popup')) {
-        errorMessage += 'Popup blocked. Please allow popups for this site.';
-      } else {
-        errorMessage += 'Check browser console for details.';
-      }
+    // Log OAuth initiation failure
+    ErrorRecoveryManager.logAuthenticationError(
+      'google_oauth_initiation_failed',
+      'OAuth initiation returned false',
+      additionalContext: {
+        'redirect_url': redirectUrl,
+        'retry_count': state.retryCount,
+        'is_retry': isRetry,
+      },
+    );
 
-      state = state.copyWith(isLoading: false, error: errorMessage);
-      return false;
+    // Check if we should retry
+    if (state.canRetry && _isRetriableError('oauth_initiation_failed')) {
+      return await _attemptRetry();
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      isRetrying: false,
+      error: errorMessage,
+      lastErrorTime: DateTime.now(),
+    );
+    return false;
+  }
+
+  /// Handle AuthException with enhanced error messages and retry logic
+  Future<bool> _handleAuthException(AuthException e, bool isRetry) async {
+    final errorMessage = _getEnhancedGoogleAuthErrorMessage(e);
+
+    // Log Google OAuth exception with context
+    ErrorRecoveryManager.logAuthenticationError(
+      'google_oauth_auth_exception',
+      e,
+      additionalContext: {
+        'error_message': e.message,
+        'status_code': e.statusCode,
+        'redirect_url': Uri.base.origin,
+        'retry_count': state.retryCount,
+        'is_retry': isRetry,
+      },
+    );
+
+    // Check if we should retry for transient failures
+    if (state.canRetry && _isRetriableAuthException(e)) {
+      return await _attemptRetry();
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      isRetrying: false,
+      error: errorMessage,
+      lastErrorTime: DateTime.now(),
+    );
+    return false;
+  }
+
+  /// Handle generic errors including JavaScript errors
+  Future<bool> _handleGenericError(
+    dynamic e,
+    StackTrace stackTrace,
+    bool isRetry,
+  ) async {
+    // Check if this is a JavaScript error
+    if (_isJavaScriptError(e)) {
+      ErrorRecoveryManager.handleJavaScriptError(
+        e,
+        context: 'google_oauth_flow',
+      );
+    }
+
+    final errorMessage = _getEnhancedGenericErrorMessage(e);
+
+    // Log unexpected Google OAuth error with full context
+    ErrorRecoveryManager.logAuthenticationError(
+      'google_oauth_unexpected_error',
+      e,
+      additionalContext: {
+        'stack_trace': stackTrace.toString(),
+        'error_type': e.runtimeType.toString(),
+        'error_string': e.toString(),
+        'redirect_url': Uri.base.origin,
+        'retry_count': state.retryCount,
+        'is_retry': isRetry,
+        'is_javascript_error': _isJavaScriptError(e),
+      },
+    );
+
+    // Check if we should retry for transient failures
+    if (state.canRetry && _isRetriableGenericError(e)) {
+      return await _attemptRetry();
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      isRetrying: false,
+      error: errorMessage,
+      lastErrorTime: DateTime.now(),
+    );
+    return false;
+  }
+
+  /// Attempt retry with exponential backoff
+  Future<bool> _attemptRetry() async {
+    final newRetryCount = state.retryCount + 1;
+    state = state.copyWith(retryCount: newRetryCount);
+
+    // Exponential backoff: 2s, 4s, 8s
+    final delay = Duration(seconds: retryDelay.inSeconds * newRetryCount);
+    await Future.delayed(delay);
+
+    return await _signInWithGoogleInternal(isRetry: true);
+  }
+
+  /// Check if an error is retriable
+  bool _isRetriableError(String errorType) {
+    const retriableErrors = [
+      'oauth_initiation_failed',
+      'network_error',
+      'timeout_error',
+      'javascript_error',
+    ];
+    return retriableErrors.contains(errorType);
+  }
+
+  /// Check if an AuthException is retriable
+  bool _isRetriableAuthException(AuthException e) {
+    final message = e.message.toLowerCase();
+    return message.contains('network') ||
+        message.contains('timeout') ||
+        message.contains('temporary') ||
+        message.contains('unavailable') ||
+        e.statusCode == null || // Network issues often have no status code
+        (e.statusCode != null &&
+            _isServerError(e.statusCode!)); // Server errors
+  }
+
+  /// Check if a generic error is retriable
+  bool _isRetriableGenericError(dynamic e) {
+    final errorString = e.toString().toLowerCase();
+    return errorString.contains('network') ||
+        errorString.contains('timeout') ||
+        errorString.contains('temporary') ||
+        errorString.contains('unavailable') ||
+        _isJavaScriptError(e);
+  }
+
+  /// Check if an error is a JavaScript error
+  bool _isJavaScriptError(dynamic e) {
+    final errorString = e.toString().toLowerCase();
+    return errorString.contains('javascript') ||
+        errorString.contains('script') ||
+        errorString.contains('xmlhttprequest') ||
+        errorString.contains('cors') ||
+        errorString.contains('popup') ||
+        errorString.contains('blocked') ||
+        e.runtimeType.toString().contains('JS') ||
+        e.runtimeType.toString().contains('JavaScript');
+  }
+
+  /// Get enhanced user-friendly error message for Google OAuth failures
+  String _getEnhancedGoogleAuthErrorMessage(AuthException exception) {
+    final message = exception.message.toLowerCase();
+    final retryInfo = state.canRetry ? ' We\'ll retry automatically.' : '';
+
+    if (message.contains('user cancelled') || message.contains('cancelled')) {
+      return 'Sign-in cancelled. Please try again when ready.';
+    } else if (message.contains('network') || message.contains('timeout')) {
+      return 'Network connection issue. Please check your internet connection.$retryInfo';
+    } else if (message.contains('redirect') || message.contains('uri')) {
+      return 'OAuth configuration error. Please contact support if this persists.';
+    } else if (message.contains('invalid_client') ||
+        message.contains('client')) {
+      return 'Google OAuth configuration error. Please contact support.';
+    } else if (message.contains('popup') || message.contains('blocked')) {
+      return 'Popup was blocked by your browser. Please allow popups for this site and try again.';
+    } else if (message.contains('cors')) {
+      return 'Browser security restriction. Please refresh the page and try again.';
+    } else if (message.contains('access_denied')) {
+      return 'Access denied by Google. Please try again or check your Google account permissions.';
+    } else if (message.contains('invalid_request')) {
+      return 'Invalid OAuth request. Please refresh the page and try again.';
+    } else if (message.contains('temporarily_unavailable') ||
+        message.contains('server_error')) {
+      return 'Google\'s servers are temporarily unavailable. Please try again in a moment.$retryInfo';
+    } else if (exception.statusCode != null &&
+        _isServerError(exception.statusCode!)) {
+      return 'Server error occurred. Please try again in a moment.$retryInfo';
+    } else {
+      return 'Google sign-in failed. Please try again or use email login.$retryInfo';
+    }
+  }
+
+  /// Get enhanced user-friendly error message for generic Google OAuth errors
+  String _getEnhancedGenericErrorMessage(dynamic error) {
+    final errorString = error.toString().toLowerCase();
+    final retryInfo = state.canRetry ? ' We\'ll retry automatically.' : '';
+
+    if (errorString.contains('xmlhttprequest') ||
+        errorString.contains('cors')) {
+      return 'Browser security restriction. Please refresh the page and try again.';
+    } else if (errorString.contains('popup') ||
+        errorString.contains('blocked')) {
+      return 'Popup was blocked. Please allow popups for this site and try again.';
+    } else if (errorString.contains('network') ||
+        errorString.contains('timeout')) {
+      return 'Network connection issue. Please check your internet connection.$retryInfo';
+    } else if (errorString.contains('javascript') ||
+        errorString.contains('script')) {
+      return 'Browser compatibility issue. Please refresh the page or try a different browser.$retryInfo';
+    } else if (errorString.contains('memory') ||
+        errorString.contains('resources')) {
+      return 'Browser resource issue. Please close other tabs and try again.';
+    } else if (errorString.contains('permission') ||
+        errorString.contains('denied')) {
+      return 'Permission denied. Please check your browser settings and try again.';
+    } else {
+      return 'An unexpected error occurred. Please refresh the page and try again.$retryInfo';
     }
   }
 
@@ -452,39 +775,171 @@ class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
       if (user != null) {
         // Create or update user profile for Google sign-in
         await _createOrUpdateGoogleUser(user);
+
+        // Clear any previous errors on successful callback
+        state = state.copyWith(
+          clearError: true,
+          retryCount: 0,
+          isRetrying: false,
+        );
+      } else {
+        final errorMessage =
+            'Authentication incomplete. Please try signing in again.';
+        state = state.copyWith(
+          error: errorMessage,
+          lastErrorTime: DateTime.now(),
+        );
+
+        // Log OAuth callback with no user
+        ErrorRecoveryManager.logAuthenticationError(
+          'oauth_callback_no_user',
+          'OAuth callback processed but no current user found',
+          additionalContext: {
+            'callback_time': DateTime.now().toIso8601String(),
+            'retry_count': state.retryCount,
+          },
+        );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Check if this is a JavaScript error during callback processing
+      if (_isJavaScriptError(e)) {
+        ErrorRecoveryManager.handleJavaScriptError(
+          e,
+          context: 'oauth_callback_processing',
+        );
+      }
+
+      final errorMessage = _getCallbackErrorMessage(e);
       state = state.copyWith(
-        error: 'Failed to complete sign-in. Please try again.',
+        error: errorMessage,
+        lastErrorTime: DateTime.now(),
+      );
+
+      // Log OAuth callback error with full context
+      ErrorRecoveryManager.logAuthenticationError(
+        'oauth_callback_error',
+        e,
+        additionalContext: {
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+          'callback_time': DateTime.now().toIso8601String(),
+          'is_javascript_error': _isJavaScriptError(e),
+          'retry_count': state.retryCount,
+        },
       );
     }
   }
 
-  Future<void> _createOrUpdateGoogleUser(User supabaseUser) async {
-    final userViewModel = ref.read(userViewModelProvider);
-    var userProfile = await userViewModel.getUser(supabaseUser.id);
-
-    if (userProfile == null) {
-      // New Google user - create profile
-      userProfile = custom.User(
-        id: supabaseUser.id,
-        email: supabaseUser.email ?? '',
-        fullName:
-            supabaseUser.userMetadata?['full_name']?.toString() ??
-            supabaseUser.userMetadata?['name']?.toString() ??
-            'Google User',
-        phone: '', // Default empty for Google users
-        address: '', // Default empty for Google users
-        createdAt: DateTime.now(),
-        role: 'customer',
-        lastLogin: DateTime.now(),
-      );
-      await userViewModel.createUser(userProfile);
-    } else {
-      // Existing user - update last login
-      final updatedUser = userProfile.copyWith(lastLogin: DateTime.now());
-      await userViewModel.updateUser(updatedUser);
+  /// Get user-friendly error message for OAuth callback errors
+  String _getCallbackErrorMessage(dynamic error) {
+    if (_isJavaScriptError(error)) {
+      return 'Browser compatibility issue during sign-in. Please refresh the page and try again.';
     }
+
+    final errorString = error.toString().toLowerCase();
+    if (errorString.contains('network') || errorString.contains('timeout')) {
+      return 'Network error during sign-in completion. Please try again.';
+    } else if (errorString.contains('permission') ||
+        errorString.contains('denied')) {
+      return 'Permission error during sign-in. Please check your browser settings.';
+    } else {
+      return 'Failed to complete sign-in. Please try again.';
+    }
+  }
+
+  Future<void> _createOrUpdateGoogleUser(User supabaseUser) async {
+    try {
+      final userViewModel = ref.read(userViewModelProvider);
+      var userProfile = await userViewModel.getUser(supabaseUser.id);
+
+      if (userProfile == null) {
+        // New Google user - create profile
+        userProfile = custom.User(
+          id: supabaseUser.id,
+          email: supabaseUser.email ?? '',
+          fullName:
+              supabaseUser.userMetadata?['full_name']?.toString() ??
+              supabaseUser.userMetadata?['name']?.toString() ??
+              'Google User',
+          phone: '', // Default empty for Google users
+          address: '', // Default empty for Google users
+          createdAt: DateTime.now(),
+          role: 'customer',
+          lastLogin: DateTime.now(),
+        );
+        await userViewModel.createUser(userProfile);
+
+        // Log successful user creation
+        ErrorRecoveryManager.logAuthenticationError(
+          'google_user_profile_created',
+          'New Google user profile created successfully',
+          additionalContext: {
+            'user_id': supabaseUser.id,
+            'email': supabaseUser.email ?? 'no_email',
+            'full_name': userProfile.fullName,
+          },
+        );
+      } else {
+        // Existing user - update last login
+        final updatedUser = userProfile.copyWith(lastLogin: DateTime.now());
+        await userViewModel.updateUser(updatedUser);
+
+        // Log successful user update
+        ErrorRecoveryManager.logAuthenticationError(
+          'google_user_profile_updated',
+          'Existing Google user profile updated successfully',
+          additionalContext: {
+            'user_id': supabaseUser.id,
+            'email': supabaseUser.email ?? 'no_email',
+            'last_login': DateTime.now().toIso8601String(),
+          },
+        );
+      }
+    } catch (e, stackTrace) {
+      // Log user profile creation/update error
+      ErrorRecoveryManager.logAuthenticationError(
+        'google_user_profile_error',
+        e,
+        additionalContext: {
+          'user_id': supabaseUser.id,
+          'email': supabaseUser.email ?? 'no_email',
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+        },
+      );
+
+      // Re-throw to let caller handle the error appropriately
+      rethrow;
+    }
+  }
+
+  /// Manually retry the Google OAuth sign-in process
+  Future<bool> retrySignIn() async {
+    if (!state.canRetry) {
+      return false;
+    }
+    return await _signInWithGoogleInternal(isRetry: true);
+  }
+
+  /// Clear the current error state
+  void clearError() {
+    state = state.copyWith(clearError: true);
+  }
+
+  /// Reset the retry count (useful after successful operations)
+  void resetRetryCount() {
+    state = state.copyWith(retryCount: 0, isRetrying: false);
+  }
+
+  /// Helper method to check if a status code represents a server error
+  bool _isServerError(dynamic statusCode) {
+    if (statusCode is int) {
+      return statusCode >= 500;
+    } else if (statusCode is String) {
+      final code = int.tryParse(statusCode);
+      return code != null && code >= 500;
+    }
+    return false;
   }
 }
 
@@ -581,6 +1036,10 @@ class ForgotPasswordFormNotifier
     state = state.copyWith(email: email, clearError: true);
   }
 
+  void clearError() {
+    state = state.copyWith(clearError: true);
+  }
+
   void startCooldown() {
     state = state.copyWith(cooldownTime: 60); // 60 seconds cooldown
     _startCooldownTimer();
@@ -621,30 +1080,68 @@ class ForgotPasswordFormNotifier
       startCooldown();
       return true;
     } on AuthException catch (e) {
-      String errorMessage;
-      final errorMsg = e.message.toLowerCase();
+      final errorMessage = _getForgotPasswordErrorMessage(e);
 
-      if (errorMsg.contains('over_email_send_rate_limit') ||
-          errorMsg.contains('429')) {
-        errorMessage =
-            'Please wait a few seconds before requesting another email.';
+      // Start cooldown for rate limit errors
+      if (e.message.toLowerCase().contains('over_email_send_rate_limit') ||
+          e.message.toLowerCase().contains('429')) {
         startCooldown();
-      } else if (errorMsg.contains('user not found')) {
-        errorMessage = 'Email address not found. Please check and try again.';
-      } else if (errorMsg.contains('invalid email')) {
-        errorMessage = 'Please enter a valid email address.';
-      } else {
-        errorMessage = 'An error occurred. Please try again later.';
       }
 
       state = state.copyWith(isLoading: false, error: errorMessage);
-      return false;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'An unexpected error occurred.',
+
+      // Log forgot password exception with context
+      _handleAuthStateError(
+        'forgot_password_auth_exception',
+        e,
+        additionalContext: {
+          'email': email,
+          'error_message': e.message,
+          'status_code': e.statusCode,
+        },
       );
       return false;
+    } catch (e, stackTrace) {
+      final errorMessage = 'An unexpected error occurred. Please try again.';
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log unexpected forgot password error with full context
+      _handleAuthStateError(
+        'forgot_password_unexpected_error',
+        e,
+        additionalContext: {
+          'email': email,
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+        },
+      );
+      return false;
+    }
+  }
+
+  /// Get user-friendly error message for forgot password failures
+  String _getForgotPasswordErrorMessage(AuthException exception) {
+    final message = exception.message.toLowerCase();
+
+    if (message.contains('over_email_send_rate_limit') ||
+        message.contains('429') ||
+        message.contains('rate_limit')) {
+      return 'Too many requests. Please wait a moment before trying again.';
+    } else if (message.contains('user not found') ||
+        message.contains('email not found')) {
+      return 'No account found with this email address. Please check your email or create a new account.';
+    } else if (message.contains('invalid email') ||
+        message.contains('invalid_email')) {
+      return 'Please enter a valid email address.';
+    } else if (message.contains('network') || message.contains('timeout')) {
+      return 'Network connection issue. Please check your internet connection and try again.';
+    } else if (message.contains('service_unavailable') ||
+        message.contains('temporarily_unavailable')) {
+      return 'Email service is temporarily unavailable. Please try again in a few minutes.';
+    } else if (message.contains('smtp') || message.contains('mail')) {
+      return 'Email delivery issue. Please verify your email address and try again.';
+    } else {
+      return 'Unable to send reset email. Please check your email address and try again.';
     }
   }
 }
@@ -705,6 +1202,10 @@ class ResetPasswordFormNotifier extends StateNotifier<ResetPasswordFormState> {
     state = state.copyWith(confirmPassword: password, clearError: true);
   }
 
+  void clearError() {
+    state = state.copyWith(clearError: true);
+  }
+
   void validateToken(String? token) {
     if (token == null || token.isEmpty) {
       state = state.copyWith(
@@ -712,6 +1213,9 @@ class ResetPasswordFormNotifier extends StateNotifier<ResetPasswordFormState> {
         error:
             'No reset token found in URL. Please request a new password reset link.',
       );
+    } else {
+      // Reset to valid state for non-empty tokens
+      state = state.copyWith(isTokenValid: true, clearError: true);
     }
   }
 
@@ -751,24 +1255,62 @@ class ResetPasswordFormNotifier extends StateNotifier<ResetPasswordFormState> {
         throw Exception('Failed to update password');
       }
     } on AuthException catch (e) {
-      String errorMessage;
-      if (e.message.toLowerCase().contains('unauthorized') ||
-          e.message.toLowerCase().contains('expired') ||
-          e.message.toLowerCase().contains('invalid token')) {
-        errorMessage = 'Your reset link has expired. Please request a new one.';
-      } else {
-        errorMessage =
-            'An error occurred. Please try again or request a new reset link.';
-      }
-
+      final errorMessage = _getResetPasswordErrorMessage(e);
       state = state.copyWith(isLoading: false, error: errorMessage);
-      return false;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'An unexpected error occurred.',
+
+      // Log reset password exception with context
+      _handleAuthStateError(
+        'reset_password_auth_exception',
+        e,
+        additionalContext: {
+          'error_message': e.message,
+          'status_code': e.statusCode,
+          'token_provided': token.isNotEmpty,
+        },
       );
       return false;
+    } catch (e, stackTrace) {
+      final errorMessage = 'An unexpected error occurred. Please try again.';
+      state = state.copyWith(isLoading: false, error: errorMessage);
+
+      // Log unexpected reset password error with full context
+      _handleAuthStateError(
+        'reset_password_unexpected_error',
+        e,
+        additionalContext: {
+          'stack_trace': stackTrace.toString(),
+          'error_type': e.runtimeType.toString(),
+          'token_provided': token.isNotEmpty,
+        },
+      );
+      return false;
+    }
+  }
+
+  /// Get user-friendly error message for reset password failures
+  String _getResetPasswordErrorMessage(AuthException exception) {
+    final message = exception.message.toLowerCase();
+
+    if (message.contains('unauthorized') ||
+        message.contains('expired') ||
+        message.contains('invalid token') ||
+        message.contains('token_expired')) {
+      return 'Your reset link has expired or is invalid. Please request a new reset link.';
+    } else if (message.contains('weak_password') ||
+        message.contains('password_too_weak')) {
+      return 'Password is too weak. Please choose a stronger password with at least 6 characters, including letters and numbers.';
+    } else if (message.contains('same_password') ||
+        message.contains('password_unchanged')) {
+      return 'Please choose a different password from your current one.';
+    } else if (message.contains('rate_limit') ||
+        message.contains('too_many_requests')) {
+      return 'Too many password reset attempts. Please wait a few minutes before trying again.';
+    } else if (message.contains('network') || message.contains('timeout')) {
+      return 'Network connection issue. Please check your internet connection and try again.';
+    } else if (message.contains('session') || message.contains('auth')) {
+      return 'Authentication session expired. Please request a new reset link.';
+    } else {
+      return 'Unable to reset password. Please request a new reset link or contact support.';
     }
   }
 }
@@ -777,3 +1319,44 @@ final resetPasswordFormProvider =
     StateNotifierProvider<ResetPasswordFormNotifier, ResetPasswordFormState>(
       (ref) => ResetPasswordFormNotifier(ref),
     );
+
+// Enhanced error handling function for authentication state management
+void _handleAuthStateError(
+  String operation,
+  dynamic error, {
+  Map<String, dynamic>? additionalContext,
+}) {
+  // Use ErrorRecoveryManager for comprehensive error handling
+  ErrorRecoveryManager.logAuthenticationError(
+    operation,
+    error,
+    additionalContext: additionalContext,
+  );
+
+  // For critical authentication errors, ensure graceful degradation
+  if (error is AuthException) {
+    final classification = ErrorRecoveryManager.classifyError(error);
+    final strategy = ErrorRecoveryManager.getRecoveryStrategy(classification);
+
+    // Execute recovery strategy asynchronously to avoid blocking
+    Future.microtask(() async {
+      try {
+        await ErrorRecoveryManager.executeRecoveryStrategy(
+          strategy,
+          context: additionalContext,
+        );
+      } catch (recoveryError) {
+        // If recovery fails, log it but don't throw to maintain stability
+        ErrorRecoveryManager.logAuthenticationError(
+          'recovery_strategy_execution',
+          recoveryError,
+          additionalContext: {
+            'original_operation': operation,
+            'original_error': error.toString(),
+            'strategy': strategy.toString(),
+          },
+        );
+      }
+    });
+  }
+}

@@ -1,9 +1,10 @@
 import 'package:custom_ware_clothes/Core/logo_payment_processor.dart';
-
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/View/CustomLogoView.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
+import 'package:custom_ware_clothes/model/payment_verification_result.dart';
+import 'package:custom_ware_clothes/services/payment_verification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,13 +19,13 @@ class CheckoutSuccessPage extends ConsumerStatefulWidget {
   final String paymentMethod;
 
   const CheckoutSuccessPage({
-    Key? key,
+    super.key,
     required this.txRef,
     required this.items,
     required this.total,
     this.orderId,
     required this.paymentMethod,
-  }) : super(key: key);
+  });
 
   @override
   ConsumerState<CheckoutSuccessPage> createState() =>
@@ -33,20 +34,77 @@ class CheckoutSuccessPage extends ConsumerStatefulWidget {
 
 class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
   bool _processingLogo = false;
+  bool _verifyingPayment = false;
   String? _logoMessage;
+  String? _paymentMessage;
   CustomLogo? _finalizedLogo;
+  PaymentVerificationResult? _verificationResult;
+  int _currentAttempt = 0;
+  int _maxAttempts = 3;
+  bool _showRetryButton = false;
 
   @override
   void initState() {
     super.initState();
 
-    // Clear the cart after successful payment
+    // Clear the cart and verify payment after successful payment
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(cartProvider.notifier).clearCart();
 
-      // Process any pending logos
-      _processLogos();
+      // Verify payment first, then process logos
+      _verifyPayment();
     });
+  }
+
+  Future<void> _verifyPayment() async {
+    if (widget.orderId == null) return;
+
+    setState(() {
+      _verifyingPayment = true;
+      _paymentMessage = "Verifying your payment...";
+      _showRetryButton = false;
+      _currentAttempt = 0;
+    });
+
+    try {
+      final verificationService = PaymentVerificationService();
+      final result = await verificationService.verifyAndProcessPaymentWithRetry(
+        txRef: widget.txRef,
+        orderId: widget.orderId!,
+        paymentMethod: widget.paymentMethod,
+      );
+
+      setState(() {
+        _verifyingPayment = false;
+        _verificationResult = result;
+        _currentAttempt = result.attemptCount;
+        _maxAttempts = 3; // This matches the service's max attempts
+
+        if (result.success) {
+          _paymentMessage = "Payment verified successfully!";
+          _showRetryButton = false;
+        } else {
+          _paymentMessage =
+              result.errorMessage ?? "Payment verification failed";
+          _showRetryButton = true;
+        }
+      });
+
+      if (result.success) {
+        // Only process logos after payment is verified
+        _processLogos();
+      }
+    } catch (e) {
+      setState(() {
+        _verifyingPayment = false;
+        _paymentMessage = "Error verifying payment: $e";
+        _showRetryButton = true;
+      });
+    }
+  }
+
+  Future<void> _retryPaymentVerification() async {
+    await _verifyPayment();
   }
 
   Future<void> _processLogos() async {
@@ -207,6 +265,152 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                     ),
                   ),
                 ),
+
+                // Payment verification status
+                if (_verifyingPayment || _paymentMessage != null) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: Colors.grey[900],
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                _verificationResult?.success == true
+                                    ? Icons.check_circle
+                                    : _verifyingPayment
+                                    ? Icons.payment
+                                    : Icons.error_outline,
+                                color:
+                                    _verificationResult?.success == true
+                                        ? Colors.green
+                                        : _verifyingPayment
+                                        ? Colors.white70
+                                        : Colors.red,
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Payment Status:',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (_verifyingPayment)
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Progress indicator for attempts
+                          if (_verifyingPayment || _currentAttempt > 0) ...[
+                            Row(
+                              children: [
+                                Text(
+                                  'Attempt $_currentAttempt of $_maxAttempts',
+                                  style: TextStyle(
+                                    color: Colors.grey[400],
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: LinearProgressIndicator(
+                                    value: _currentAttempt / _maxAttempts,
+                                    backgroundColor: Colors.grey[700],
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      _verificationResult?.success == true
+                                          ? Colors.green
+                                          : Colors.blue,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+
+                          if (_paymentMessage != null)
+                            Text(
+                              _paymentMessage!,
+                              style: TextStyle(
+                                color:
+                                    _verificationResult?.success == true
+                                        ? Colors.green
+                                        : _verificationResult?.success == false
+                                        ? Colors.red
+                                        : Colors.white,
+                              ),
+                            ),
+
+                          // Retry button for failed verifications
+                          if (_showRetryButton && !_verifyingPayment) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: _retryPaymentVerification,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry Verification'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          // Additional error details if available
+                          if (_verificationResult?.success == false &&
+                              _verificationResult?.chapaResponse != null) ...[
+                            const SizedBox(height: 8),
+                            ExpansionTile(
+                              title: Text(
+                                'Error Details',
+                                style: TextStyle(
+                                  color: Colors.grey[400],
+                                  fontSize: 12,
+                                ),
+                              ),
+                              iconColor: Colors.grey[400],
+                              collapsedIconColor: Colors.grey[400],
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Text(
+                                    'Transaction Reference: ${widget.txRef}\n'
+                                    'Order ID: ${widget.orderId}\n'
+                                    'Payment Method: ${widget.paymentMethod}\n'
+                                    'Attempts Made: ${_verificationResult?.attemptCount ?? 0}',
+                                    style: TextStyle(
+                                      color: Colors.grey[300],
+                                      fontSize: 11,
+                                      fontFamily: 'monospace',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
                 if (_processingLogo || _logoMessage != null) ...[
                   const SizedBox(height: 24),
                   Card(
@@ -218,7 +422,17 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.image, color: Colors.white70),
+                              Icon(
+                                _finalizedLogo != null
+                                    ? Icons.check_circle
+                                    : _processingLogo
+                                    ? Icons.image
+                                    : Icons.image_outlined,
+                                color:
+                                    _finalizedLogo != null
+                                        ? Colors.green
+                                        : Colors.white70,
+                              ),
                               const SizedBox(width: 8),
                               const Text(
                                 'Custom Logo:',
@@ -249,6 +463,9 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                                 color:
                                     _finalizedLogo != null
                                         ? Colors.green
+                                        : _logoMessage!.contains('Error') ||
+                                            _logoMessage!.contains('issue')
+                                        ? Colors.red
                                         : Colors.white,
                               ),
                             ),
@@ -258,15 +475,66 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                   ),
                 ],
                 const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: CustomButton(
-                    text: 'Continue Shopping',
-                    onTap: () {
-                      Navigator.of(context).pushReplacementNamed('/');
-                    },
-                  ),
+
+                // Action buttons
+                Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: CustomButton(
+                        text: 'Continue Shopping',
+                        onTap: () {
+                          Navigator.of(context).pushReplacementNamed('/');
+                        },
+                      ),
+                    ),
+
+                    // Show additional help button if payment verification failed
+                    if (_verificationResult?.success == false &&
+                        !_verifyingPayment) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            // You could navigate to a support page or show contact info
+                            showDialog(
+                              context: context,
+                              builder:
+                                  (context) => AlertDialog(
+                                    backgroundColor: Colors.grey[900],
+                                    title: const Text(
+                                      'Need Help?',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                    content: Text(
+                                      'If you continue to experience payment verification issues, please contact our support team with your transaction reference: ${widget.txRef}',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed:
+                                            () => Navigator.of(context).pop(),
+                                        child: const Text('Close'),
+                                      ),
+                                    ],
+                                  ),
+                            );
+                          },
+                          icon: const Icon(Icons.help_outline),
+                          label: const Text('Contact Support'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white70,
+                            side: BorderSide(color: Colors.grey[600]!),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

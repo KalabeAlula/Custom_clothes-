@@ -206,7 +206,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       final shippingAddress =
           '${_addressController.text}, ${_cityController.text}';
       final order = custom.Order(
-        id: '0', // Changed from 0 (int) to '0' (String)
+        id: '', // Let database generate UUID
         userId: currentUser.id,
         email: _emailController.text,
         fullName: _fullNameController.text,
@@ -247,12 +247,19 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         print('Callback URL: ${ChapaConfig.callbackUrl}');
         print('Using Chapa key: ${ChapaConfig.secretKey.substring(0, 10)}...');
 
+        // Split full name into first and last name for Chapa
+        final fullName = _fullNameController.text.trim();
+        final nameParts = fullName.split(' ');
+        final firstName = nameParts.isNotEmpty ? nameParts.first : 'Customer';
+        final lastName =
+            nameParts.length > 1 ? nameParts.sublist(1).join(' ') : 'User';
+
         result = await ChapaService.initializePayment(
           amount: totalAmount.toString(),
           currency: ChapaConfig.currency,
           email: _emailController.text,
-          firstName: _fullNameController.text,
-          lastName: "", // Passing empty string as we're now using full name
+          firstName: firstName,
+          lastName: lastName,
           txRef: txRef,
           callbackUrl: ChapaConfig.callbackUrl,
           title: 'Custom Ware Clothes - Birr Payment',

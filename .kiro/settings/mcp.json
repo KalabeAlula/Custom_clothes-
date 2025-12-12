@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "dart-mcp-server": {
+      "command": "dart",
+      "args": [
+        "mcp-server",
+        "--force-roots-fallback"
+      ],
+      "env": {},
+      "disabled": false,
+      "autoApprove": [],
+      "disabledTools": [
+        "create_project",
+        "list_devices"
+      ]
+    },
+    "supabase": {
+      "command": "uvx",
+      "args": ["mcp-server-supabase", "--url", "https://mcp.supabase.com/mcp?project_ref=ugalvkgvvczccdgvxbgp"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

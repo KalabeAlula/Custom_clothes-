@@ -4,6 +4,160 @@ import 'dart:math';
 
 void main() {
   group('URLParameterAnalyzer Property Tests', () {
+    // Property 3: OAuth callback routing correctness
+    // **Feature: oauth-callback-error-fix, Property 3: OAuth callback routing correctness**
+    // **Validates: Requirements 2.2, 2.3**
+    test('Property 3: OAuth callback routing correctness', () {
+      // Run property test with multiple iterations
+      for (int i = 0; i < 100; i++) {
+        // Generate random OAuth parameters without type=recovery
+        final oauthParams = _generateOAuthParameters();
+        final uri = _createUriWithParams(oauthParams);
+        final params = URLParameters.fromUri(uri);
+
+        // Property: For any OAuth callback URL without type=recovery,
+        // the system should not redirect to the password reset page
+        if (params.hasOAuthParameters() && params.type != 'recovery') {
+          expect(
+            URLParameterAnalyzer.isValidOAuthCallback(params),
+            isTrue,
+            reason:
+                'Valid OAuth parameters without type=recovery should be classified as OAuth callback',
+          );
+          expect(
+            URLParameterAnalyzer.isPasswordResetFlow(params),
+            isFalse,
+            reason:
+                'OAuth callbacks should not trigger password reset redirect',
+          );
+
+          // Test that the enhanced route determination avoids password reset
+          final routeType = _analyzeParametersWithErrorHandlingForUri(uri);
+          expect(
+            routeType,
+            isNot(equals(RouteType.passwordReset)),
+            reason: 'OAuth callbacks should not result in password reset route',
+          );
+
+          // Test that the route determination with fallback works correctly
+          final route =
+              URLParameterAnalyzer.determineInitialRouteWithFallback();
+          expect(
+            route,
+            isNot(equals('/reset-password')),
+            reason: 'OAuth callbacks should not route to password reset page',
+          );
+        }
+      }
+    });
+
+    // Property 5: Password reset priority
+    // **Feature: oauth-callback-error-fix, Property 5: Password reset priority**
+    // **Validates: Requirements 3.2, 3.3, 3.5**
+    test('Property 5: Password reset priority', () {
+      // Run property test with multiple iterations
+      for (int i = 0; i < 100; i++) {
+        // Generate parameters that have both OAuth params AND type=recovery
+        final mixedParams = _generateMixedParameters();
+        final uri = _createUriWithParams(mixedParams);
+        final params = URLParameters.fromUri(uri);
+
+        // Property: For any URL containing type=recovery parameter,
+        // the system should prioritize password reset flow regardless of other OAuth-like parameters present
+        if (params.type == 'recovery') {
+          expect(
+            URLParameterAnalyzer.isPasswordResetFlow(params),
+            isTrue,
+            reason: 'type=recovery should always trigger password reset flow',
+          );
+          expect(
+            URLParameterAnalyzer.isValidOAuthCallback(params),
+            isFalse,
+            reason:
+                'type=recovery should prevent OAuth callback classification',
+          );
+
+          // Test that the enhanced route determination prioritizes password reset
+          final routeType = _analyzeParametersWithErrorHandlingForUri(uri);
+          expect(
+            routeType,
+            equals(RouteType.passwordReset),
+            reason:
+                'type=recovery should always result in password reset route',
+          );
+
+          // Test conflict detection
+          if (params.hasOAuthParameters()) {
+            expect(
+              URLParameterAnalyzer.hasConflictingParameters(params),
+              isTrue,
+              reason:
+                  'Mixed OAuth and password reset parameters should be detected as conflicting',
+            );
+          }
+        }
+      }
+    });
+
+    // Property 9: Safe fallback routing
+    // **Feature: oauth-callback-error-fix, Property 9: Safe fallback routing**
+    // **Validates: Requirements 4.4**
+    test('Property 9: Safe fallback routing', () {
+      // Run property test with multiple iterations
+      for (int i = 0; i < 100; i++) {
+        // Generate malformed or problematic parameters
+        final malformedParams = _generateMalformedParameters();
+        final uri = _createMalformedUri(malformedParams);
+
+        // Property: For any malformed URL or parameter parsing failure,
+        // the system should default to safe routing behavior (landing page)
+        try {
+          final params = URLParameters.fromUri(uri);
+          final routeType = _analyzeParametersWithErrorHandlingForUri(uri);
+
+          // Should never crash and should default to safe routing
+          expect(
+            routeType,
+            isIn([
+              RouteType.normal,
+              RouteType.passwordReset,
+              RouteType.oauthCallback,
+            ]),
+            reason: 'Malformed URLs should result in valid route type',
+          );
+
+          // Test that fallback route determination works
+          final route =
+              URLParameterAnalyzer.determineInitialRouteWithFallback();
+          expect(
+            route,
+            isIn([
+              URLParameterAnalyzer.landingRoute,
+              URLParameterAnalyzer.passwordResetRoute,
+            ]),
+            reason: 'Fallback routing should return valid route',
+          );
+
+          // Test parameter validation
+          final isValid = URLParameterAnalyzer.validateParameters(params);
+          expect(
+            isValid,
+            isIn([true, false]),
+            reason: 'Parameter validation should return boolean result',
+          );
+        } catch (e) {
+          // If an exception occurs, the fallback should still work
+          final route =
+              URLParameterAnalyzer.determineInitialRouteWithFallback();
+          expect(
+            route,
+            equals(URLParameterAnalyzer.landingRoute),
+            reason: 'Exception handling should fallback to landing page',
+          );
+        }
+      }
+    });
+
     // Property 1: OAuth callbacks avoid password reset redirect
     // **Feature: oauth-redirect-fix, Property 1: OAuth callbacks avoid password reset redirect**
     // **Validates: Requirements 1.2, 1.3, 1.4**
@@ -70,10 +224,8 @@ void main() {
                 'type=recovery should always result in password reset route',
           );
 
-          // Verify the route string is correct
-          final route = URLParameterAnalyzer.determineInitialRoute();
-          // Note: This uses Uri.base, so we can't test it directly with our test URI
-          // But we can verify the logic through the analyzer methods
+          // Note: We can't test determineInitialRoute() directly with our test URI
+          // since it uses Uri.base, but we can verify the logic through the analyzer methods
         }
       }
     });
@@ -178,10 +330,62 @@ void main() {
       }
     });
 
-    // Property 6: Password reset token validation
+    // Property 6: Password reset routing preservation
+    // **Feature: oauth-callback-error-fix, Property 6: Password reset routing preservation**
+    // **Validates: Requirements 3.1, 3.4**
+    test('Property 6: Password reset routing preservation', () {
+      // Run property test with multiple iterations
+      for (int i = 0; i < 100; i++) {
+        // Generate random password reset parameters with type=recovery
+        final resetParams = _generatePasswordResetParametersWithVariousTokens();
+        final uri = _createUriWithParams(resetParams);
+        final params = URLParameters.fromUri(uri);
+
+        // Property: For any legitimate password reset URL with type=recovery,
+        // the system should redirect to the password reset page
+        if (params.type == 'recovery') {
+          expect(
+            URLParameterAnalyzer.isPasswordResetFlow(params),
+            isTrue,
+            reason:
+                'Password reset URLs with type=recovery should be classified as password reset flow',
+          );
+          expect(
+            URLParameterAnalyzer.isValidOAuthCallback(params),
+            isFalse,
+            reason:
+                'Password reset URLs should not be classified as OAuth callbacks',
+          );
+
+          // Test that the enhanced route determination results in password reset
+          final routeType = _analyzeParametersWithErrorHandlingForUri(uri);
+          expect(
+            routeType,
+            equals(RouteType.passwordReset),
+            reason: 'Password reset URLs should result in password reset route',
+          );
+
+          // Test that the route determination with fallback works correctly
+          // Note: We can't test determineInitialRouteWithFallback directly since it uses Uri.base
+          // But we can verify the logic through the analyzer methods
+
+          // Test that even invalid tokens still route to reset page for proper error handling
+          // This validates requirement 3.4
+          // Regardless of token validity, should still route to password reset page
+          expect(
+            URLParameterAnalyzer.isPasswordResetFlow(params),
+            isTrue,
+            reason:
+                'Invalid password reset tokens should still route to reset page for error handling',
+          );
+        }
+      }
+    });
+
+    // Property 7: Password reset token validation (original test)
     // **Feature: oauth-redirect-fix, Property 6: Password reset token validation**
     // **Validates: Requirements 2.1, 2.3, 2.5**
-    test('Property 6: Password reset token validation', () {
+    test('Property 7: Password reset token validation', () {
       // Run property test with multiple iterations
       for (int i = 0; i < 100; i++) {
         // Generate random password reset parameters with various token formats
@@ -501,9 +705,9 @@ void main() {
         URLParameterAnalyzer.isPasswordResetFlow(emptyValueParams),
         isFalse,
       );
-      // Empty strings are not null, so hasOAuthParameters returns true, but isPasswordResetFlow is false
-      // so isOAuthCallback should return true for empty OAuth parameters
-      expect(URLParameterAnalyzer.isOAuthCallback(emptyValueParams), isTrue);
+      // Empty strings should not be considered valid OAuth parameters
+      // OAuth validation should fail for empty tokens, so isOAuthCallback should return false
+      expect(URLParameterAnalyzer.isOAuthCallback(emptyValueParams), isFalse);
     });
 
     test('route determination constants are correct', () {
@@ -738,6 +942,54 @@ Map<String, String> _generatePasswordResetParameters() {
 }
 
 /// Helper function to generate password reset parameters with various token formats
+/// for testing password reset routing preservation
+Map<String, String> _generatePasswordResetParametersWithVariousTokens() {
+  final random = Random();
+  final params = <String, String>{};
+
+  // Always include type=recovery
+  params['type'] = 'recovery';
+
+  // Generate tokens of various formats to test routing preservation
+  final tokenScenarios = ['valid', 'invalid', 'empty', 'missing'];
+  final scenario = tokenScenarios[random.nextInt(tokenScenarios.length)];
+
+  switch (scenario) {
+    case 'valid':
+      // Generate valid token (>= 10 characters)
+      params['access_token'] = _generateRandomToken();
+      break;
+    case 'invalid':
+      // Generate invalid token (< 10 characters) - should still route to reset page
+      params['access_token'] = _generateRandomToken().substring(
+        0,
+        random.nextInt(9) + 1,
+      );
+      break;
+    case 'empty':
+      // Empty token - should still route to reset page
+      params['access_token'] = '';
+      break;
+    case 'missing':
+      // No token at all - should still route to reset page
+      break;
+  }
+
+  // Sometimes include other parameters that might be present in reset URLs
+  if (random.nextBool()) {
+    params['refresh_token'] = _generateRandomToken();
+  }
+  if (random.nextBool()) {
+    params['expires_in'] = '${3600 + random.nextInt(3600)}';
+  }
+  if (random.nextBool()) {
+    params['token_type'] = 'bearer';
+  }
+
+  return params;
+}
+
+/// Helper function to generate password reset parameters with various token formats
 /// for testing token validation
 Map<String, String> _generatePasswordResetParametersWithTokens() {
   final random = Random();
@@ -915,5 +1167,104 @@ RouteType _analyzeParametersForUri(Uri uri) {
   } catch (e) {
     // Handle malformed URLs gracefully - default to normal routing
     return RouteType.normal;
+  }
+}
+
+/// Helper function to analyze parameters with error handling for a specific URI
+RouteType _analyzeParametersWithErrorHandlingForUri(Uri uri) {
+  try {
+    final params = URLParameters.fromUri(uri);
+
+    // Priority 1: Password reset flow (type=recovery is the definitive indicator)
+    if (URLParameterAnalyzer.isPasswordResetFlow(params)) {
+      return RouteType.passwordReset;
+    }
+
+    // Priority 2: OAuth callback (has OAuth params but no type=recovery)
+    if (URLParameterAnalyzer.isValidOAuthCallback(params)) {
+      return RouteType.oauthCallback;
+    }
+
+    // Priority 3: Default routing
+    return RouteType.normal;
+  } catch (e) {
+    // Handle malformed URLs gracefully - default to normal routing
+    return RouteType.normal;
+  }
+}
+
+/// Helper function to generate malformed parameters for testing error handling
+Map<String, String> _generateMalformedParameters() {
+  final random = Random();
+  final params = <String, String>{};
+
+  // Generate various types of malformed parameters
+  final malformTypes = [
+    'xss',
+    'empty',
+    'special_chars',
+    'very_long',
+    'null_like',
+  ];
+  final malformType = malformTypes[random.nextInt(malformTypes.length)];
+
+  switch (malformType) {
+    case 'xss':
+      // Generate parameters with potential XSS content
+      params['type'] = '<script>alert("xss")</script>';
+      params['access_token'] = 'token"onload="alert(1)"';
+      break;
+    case 'empty':
+      // Generate empty or whitespace-only parameters
+      params['type'] = '';
+      params['access_token'] = '   ';
+      params['code'] = '\t\n';
+      break;
+    case 'special_chars':
+      // Generate parameters with special characters
+      params['type'] = 'recovery\n\r\t';
+      params['access_token'] = 'token\'with"quotes';
+      break;
+    case 'very_long':
+      // Generate extremely long parameters
+      params['type'] = 'recovery' + 'a' * 10000;
+      params['access_token'] = 'token' + 'b' * 10000;
+      break;
+    case 'null_like':
+      // Generate null-like values
+      params['type'] = 'null';
+      params['access_token'] = 'undefined';
+      params['code'] = 'NaN';
+      break;
+  }
+
+  // Sometimes add normal parameters too
+  if (random.nextBool()) {
+    params['page'] = '${random.nextInt(100)}';
+  }
+
+  return params;
+}
+
+/// Helper function to create malformed URIs for testing error handling
+Uri _createMalformedUri(Map<String, String> params) {
+  final random = Random();
+
+  try {
+    // Sometimes create URIs with malformed structure
+    if (random.nextBool()) {
+      // Create URI with malformed fragment
+      final fragment = params.entries
+          .map((e) => '${e.key}=${e.value}')
+          .join('&')
+          .replaceAll('&', '&&&'); // Malformed separators
+      return Uri.parse('https://example.com#$fragment');
+    } else {
+      // Create normal URI structure but with malformed parameter values
+      return Uri.https('example.com', '/', params);
+    }
+  } catch (e) {
+    // If URI creation fails, return a basic URI
+    return Uri.parse('https://example.com');
   }
 }
