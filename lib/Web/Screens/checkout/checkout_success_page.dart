@@ -109,7 +109,10 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
 
   Future<void> _processLogos() async {
     final currentUser = Supabase.instance.client.auth.currentUser;
-    if (currentUser == null) return;
+    if (currentUser == null) {
+      print('CheckoutSuccessPage: No current user, skipping logo processing');
+      return;
+    }
 
     setState(() {
       _processingLogo = true;
@@ -121,6 +124,8 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
       final customLogoView = CustomLogoView();
       final unpaidLogos = await customLogoView.getUnpaidLogos(currentUser.id);
 
+      print('CheckoutSuccessPage: Found ${unpaidLogos.length} unpaid logos');
+
       if (unpaidLogos.isEmpty) {
         setState(() {
           _processingLogo = false;
@@ -131,6 +136,9 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
 
       // Get most recent unpaid logo
       final latestLogo = unpaidLogos.first;
+      print(
+        'CheckoutSuccessPage: Processing logo ${latestLogo.id} with fileName: ${latestLogo.fileName}',
+      );
 
       // Process the logo
       final logoProcessor = LogoPaymentProcessor();
@@ -142,15 +150,50 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
         paymentMethod: widget.paymentMethod,
       );
 
-      setState(() {
-        _processingLogo = false;
-        _finalizedLogo = processedLogo;
-        _logoMessage =
-            processedLogo != null
-                ? "Your custom logo has been saved!"
-                : "There was an issue processing your logo. Please contact support.";
-      });
-    } catch (e) {
+      if (processedLogo != null) {
+        print(
+          'CheckoutSuccessPage: Logo processed successfully with URL: ${processedLogo.publicUrl}',
+        );
+        setState(() {
+          _processingLogo = false;
+          _finalizedLogo = processedLogo;
+          _logoMessage = "Your custom logo has been saved!";
+        });
+      } else {
+        // If processing failed but we have a temp URL, try to finalize directly
+        print(
+          'CheckoutSuccessPage: Logo processing returned null, attempting direct finalization',
+        );
+
+        if (latestLogo.publicUrl.isNotEmpty && widget.orderId != null) {
+          // Try to finalize the logo directly in the database
+          final finalizedLogo = await customLogoView.finalizeLogoAfterPayment(
+            logoId: latestLogo.id,
+            orderId: widget.orderId!,
+            newFileName: latestLogo.fileName,
+            newPublicUrl: latestLogo.publicUrl,
+          );
+
+          if (finalizedLogo != null) {
+            print('CheckoutSuccessPage: Direct finalization successful');
+            setState(() {
+              _processingLogo = false;
+              _finalizedLogo = finalizedLogo;
+              _logoMessage = "Your custom logo has been saved!";
+            });
+            return;
+          }
+        }
+
+        setState(() {
+          _processingLogo = false;
+          _logoMessage =
+              "There was an issue processing your logo. Please contact support.";
+        });
+      }
+    } catch (e, stackTrace) {
+      print('CheckoutSuccessPage: Error processing logo: $e');
+      print('CheckoutSuccessPage: Stack trace: $stackTrace');
       setState(() {
         _processingLogo = false;
         _logoMessage = "Error processing logo: $e";

@@ -3,6 +3,7 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/model/order.dart' as custom;
 import 'package:custom_ware_clothes/model/orderItem.dart';
+import 'package:custom_ware_clothes/model/paid_order_with_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final userOrdersProvider = FutureProvider<List<custom.Order>>((ref) async {
@@ -111,3 +112,39 @@ final orderCreationProvider =
     StateNotifierProvider<OrderCreationNotifier, OrderCreationState>(
       (ref) => OrderCreationNotifier(ref),
     );
+
+/// Fetches all paid orders with their associated custom logos
+/// Returns orders where payment_status = 'completed', sorted by date descending
+/// Each order includes its associated CustomLogo if one exists
+///
+/// Requirements: 1.1, 1.3, 3.1
+final paidOrdersWithLogosProvider = FutureProvider<List<PaidOrderWithLogo>>((
+  ref,
+) async {
+  final orderViewModel = ref.read(orderViewModelProvider);
+  final customLogoView = ref.read(customLogoViewModelProvider);
+
+  // Get all orders
+  final allOrders = await orderViewModel.getAllOrders();
+
+  // Filter to only orders with completed payment status (Requirement 1.1)
+  final paidOrders =
+      allOrders.where((order) => order.paymentStatus == 'completed').toList();
+
+  // Sort by date descending - newest first (Requirement 1.3)
+  paidOrders.sort((a, b) {
+    final dateA = a.orderDate ?? DateTime(1970);
+    final dateB = b.orderDate ?? DateTime(1970);
+    return dateB.compareTo(dateA);
+  });
+
+  // Fetch logo for each order (Requirement 3.1)
+  final ordersWithLogos = await Future.wait(
+    paidOrders.map((order) async {
+      final logo = await customLogoView.getLogoForOrder(order.id);
+      return PaidOrderWithLogo(order: order, logo: logo);
+    }),
+  );
+
+  return ordersWithLogos;
+});

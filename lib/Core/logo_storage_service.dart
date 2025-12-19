@@ -44,36 +44,73 @@ class LogoStorageService {
     String orderId,
   ) async {
     try {
+      print(
+        'LogoStorageService: Starting finalization for file: $tempFileName',
+      );
+
       // Download the temporary file
-      final tempLogoBytes = await _supabase.storage
-          .from(_temporaryBucket)
-          .download(tempFileName);
+      Uint8List tempLogoBytes;
+      try {
+        tempLogoBytes = await _supabase.storage
+            .from(_temporaryBucket)
+            .download(tempFileName);
+        print(
+          'LogoStorageService: Downloaded temp file, size: ${tempLogoBytes.length} bytes',
+        );
+      } catch (downloadError) {
+        print(
+          'LogoStorageService: Failed to download from temp bucket: $downloadError',
+        );
+        print(
+          'LogoStorageService: Bucket: $_temporaryBucket, File: $tempFileName',
+        );
+        rethrow;
+      }
 
       // Create a new filename for the permanent storage
       final finalFileName =
           'logos/${userId}_${orderId}_${DateTime.now().millisecondsSinceEpoch}.png';
 
       // Upload to the final bucket
-      await _supabase.storage
-          .from(_finalBucket)
-          .uploadBinary(
-            finalFileName,
-            tempLogoBytes,
-            fileOptions: const FileOptions(contentType: 'image/png'),
-          );
+      try {
+        await _supabase.storage
+            .from(_finalBucket)
+            .uploadBinary(
+              finalFileName,
+              tempLogoBytes,
+              fileOptions: const FileOptions(contentType: 'image/png'),
+            );
+        print('LogoStorageService: Uploaded to final bucket: $finalFileName');
+      } catch (uploadError) {
+        print(
+          'LogoStorageService: Failed to upload to final bucket: $uploadError',
+        );
+        print(
+          'LogoStorageService: Bucket: $_finalBucket, File: $finalFileName',
+        );
+        rethrow;
+      }
 
-      // Delete the temporary file
-      await _supabase.storage.from(_temporaryBucket).remove([tempFileName]);
+      // Delete the temporary file (don't fail if this doesn't work)
+      try {
+        await _supabase.storage.from(_temporaryBucket).remove([tempFileName]);
+        print('LogoStorageService: Deleted temp file: $tempFileName');
+      } catch (deleteError) {
+        print(
+          'LogoStorageService: Warning - failed to delete temp file: $deleteError',
+        );
+        // Don't rethrow - the main operation succeeded
+      }
 
       // Get the public URL
       final publicUrl = _supabase.storage
           .from(_finalBucket)
           .getPublicUrl(finalFileName);
 
-      print('Logo finalized: $finalFileName');
+      print('LogoStorageService: Logo finalized with URL: $publicUrl');
       return publicUrl;
     } catch (e) {
-      print('Error finalizing logo: $e');
+      print('LogoStorageService: Error finalizing logo: $e');
       rethrow;
     }
   }

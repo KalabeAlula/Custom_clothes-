@@ -93,6 +93,11 @@ class CustomLogoView {
     required String newPublicUrl,
   }) async {
     try {
+      print('CustomLogoView: Finalizing logo $logoId for order $orderId');
+      print(
+        'CustomLogoView: New fileName: $newFileName, publicUrl: $newPublicUrl',
+      );
+
       final response =
           await _supabase
               .from('custom_logos')
@@ -106,9 +111,10 @@ class CustomLogoView {
               .select()
               .single();
 
+      print('CustomLogoView: Logo finalized successfully');
       return CustomLogo.fromJson(response);
     } catch (e) {
-      print('Error finalizing logo after payment: $e');
+      print('CustomLogoView: Error finalizing logo after payment: $e');
       return null;
     }
   }
@@ -154,15 +160,17 @@ class CustomLogoView {
   // Get logo for an order
   Future<CustomLogo?> getLogoForOrder(String orderId) async {
     try {
+      print('CustomLogoView: Fetching logo for order: $orderId');
       final response =
           await _supabase
               .from('custom_logos')
               .select()
               .eq('order_id', orderId)
               .single();
+      print('CustomLogoView: Found logo for order $orderId');
       return CustomLogo.fromJson(response);
     } catch (e) {
-      print('Error fetching logo for order: $e');
+      print('CustomLogoView: No logo found for order $orderId: $e');
       return null;
     }
   }

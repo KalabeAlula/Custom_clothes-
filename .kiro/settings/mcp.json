@@ -13,13 +13,6 @@
         "create_project",
         "list_devices"
       ]
-    },
-    "supabase": {
-      "command": "uvx",
-      "args": ["mcp-server-supabase", "--url", "https://mcp.supabase.com/mcp?project_ref=ugalvkgvvczccdgvxbgp"],
-      "env": {},
-      "disabled": false,
-      "autoApprove": []
     }
   }
 }

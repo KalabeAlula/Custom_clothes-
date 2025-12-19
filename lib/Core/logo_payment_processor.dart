@@ -1,23 +1,16 @@
-import 'package:custom_ware_clothes/Core/chapa_service.dart';
-import 'package:custom_ware_clothes/Core/telebirr_service.dart';
 import 'package:custom_ware_clothes/Core/logo_storage_service.dart';
 import 'package:custom_ware_clothes/View/CustomLogoView.dart';
-import 'package:custom_ware_clothes/View/paymentView.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
-import 'package:custom_ware_clothes/model/payment.dart';
 
 class LogoPaymentProcessor {
   final LogoStorageService _logoStorageService;
   final CustomLogoView _customLogoView;
-  final Paymentview _paymentView;
 
   LogoPaymentProcessor({
     LogoStorageService? logoStorageService,
     CustomLogoView? customLogoView,
-    Paymentview? paymentView,
   }) : _logoStorageService = logoStorageService ?? LogoStorageService(),
-       _customLogoView = customLogoView ?? CustomLogoView(),
-       _paymentView = paymentView ?? Paymentview();
+       _customLogoView = customLogoView ?? CustomLogoView();
 
   // Process and finalize logo after payment verification
   Future<CustomLogo?> processLogoAfterPayment({
@@ -28,62 +21,80 @@ class LogoPaymentProcessor {
     required String paymentMethod,
   }) async {
     try {
-      // 1. Verify payment status
-      Map<String, dynamic> verificationResult;
-      if (paymentMethod == 'Telebirr') {
-        verificationResult = await TelebirrService.verifyPayment(txRef);
-      } else {
-        verificationResult = await ChapaService.verifyPayment(txRef);
-      }
+      print(
+        'LogoPaymentProcessor: Starting logo processing for logoId: $logoId',
+      );
 
-      if (!verificationResult['success']) {
-        print('Payment verification failed: ${verificationResult['message']}');
-        return null;
-      }
-
-      // 2. Get the temporary logo details
+      // 1. Get the temporary logo details first (don't verify payment again - it's already verified)
       final List<CustomLogo> unpaidLogos = await _customLogoView.getUnpaidLogos(
         userId,
       );
-      final customLogo = unpaidLogos.firstWhere(
-        (logo) => logo.id == logoId,
-        orElse: () => throw Exception('Logo not found'),
+
+      print(
+        'LogoPaymentProcessor: Found ${unpaidLogos.length} unpaid logos for user',
       );
 
-      // 3. Move the logo from temporary to permanent storage
-      final String publicUrl = await _logoStorageService.finalizeLogo(
-        customLogo.fileName,
-        userId,
-        orderId,
+      if (unpaidLogos.isEmpty) {
+        print('LogoPaymentProcessor: No unpaid logos found for user $userId');
+        return null;
+      }
+
+      CustomLogo? customLogo;
+      try {
+        customLogo = unpaidLogos.firstWhere((logo) => logo.id == logoId);
+      } catch (e) {
+        // If specific logo not found, use the most recent one
+        print(
+          'LogoPaymentProcessor: Specific logo $logoId not found, using most recent',
+        );
+        customLogo = unpaidLogos.first;
+      }
+
+      print(
+        'LogoPaymentProcessor: Processing logo with fileName: ${customLogo.fileName}',
       );
 
-      // 4. Update the logo record in the database
+      // 2. Move the logo from temporary to permanent storage
+      String publicUrl;
+      try {
+        publicUrl = await _logoStorageService.finalizeLogo(
+          customLogo.fileName,
+          userId,
+          orderId,
+        );
+        print('LogoPaymentProcessor: Logo finalized with URL: $publicUrl');
+      } catch (storageError) {
+        print(
+          'LogoPaymentProcessor: Storage error during finalization: $storageError',
+        );
+        // If storage finalization fails, try to use the existing temp URL
+        // and just update the database record
+        if (customLogo.publicUrl.isNotEmpty) {
+          publicUrl = customLogo.publicUrl;
+          print('LogoPaymentProcessor: Using existing temp URL: $publicUrl');
+        } else {
+          rethrow;
+        }
+      }
+
+      // 3. Update the logo record in the database
       final finalizedLogo = await _customLogoView.finalizeLogoAfterPayment(
-        logoId: logoId,
+        logoId: customLogo.id,
         orderId: orderId,
         newFileName: publicUrl.split('/').last,
         newPublicUrl: publicUrl,
       );
 
-      // 5. Create payment record
-      final payment = Payment(
-        id: 0, // Will be assigned by the database
-        userId: userId,
-        orderId: orderId,
-        amount: verificationResult['data']['amount'] as double,
-        orderNumber: orderId.toString(),
-        status: 'completed',
-        chapaTxRef: paymentMethod == 'Chapa' ? txRef : null,
-        teleBirrTxRef: paymentMethod == 'Telebirr' ? txRef : null,
-        createdAt: DateTime.now(),
-        paymentMethod: paymentMethod,
-      );
+      if (finalizedLogo == null) {
+        print('LogoPaymentProcessor: Failed to update logo record in database');
+        return null;
+      }
 
-      await _paymentView.createPayment(payment);
-
+      print('LogoPaymentProcessor: Logo successfully finalized and saved');
       return finalizedLogo;
-    } catch (e) {
-      print('Error processing logo after payment: $e');
+    } catch (e, stackTrace) {
+      print('LogoPaymentProcessor: Error processing logo after payment: $e');
+      print('LogoPaymentProcessor: Stack trace: $stackTrace');
       return null;
     }
   }

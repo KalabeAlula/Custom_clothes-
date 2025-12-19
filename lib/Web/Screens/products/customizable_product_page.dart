@@ -281,11 +281,16 @@ class _CustomizableProductPageState
               user.id,
             );
 
+            // Get the temporary public URL for preview purposes
+            final tempPublicUrl = Supabase.instance.client.storage
+                .from('temp-logos')
+                .getPublicUrl(tempFileName);
+
             // Create a temporary record in the custom_logos table
             final customLogo = await _customLogoView.createTemporaryLogo(
               userId: user.id,
               fileName: tempFileName,
-              publicUrl: '', // Will be updated after payment
+              publicUrl: tempPublicUrl, // Store temp URL for preview
               positionX: _imageLeft,
               positionY: _imageTop,
               width: _imageWidth,
