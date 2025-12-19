@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:custom_ware_clothes/utils/error_recovery_manager.dart';
 import 'package:custom_ware_clothes/utils/logger.dart';
@@ -58,14 +57,45 @@ class OAuthCallbackProcessor {
       // Process successful OAuth callback
       final supabase = Supabase.instance.client;
 
-      // Let Supabase handle the session from URL
-      await supabase.auth.getSessionFromUrl(uri);
+      // Check if we have a code parameter (PKCE flow)
+      if (params.containsKey('code')) {
+        AppLogger.d('PKCE code detected, exchanging for session...');
 
-      AppLogger.d('OAuth session processed successfully');
+        try {
+          // For PKCE flow, use exchangeCodeForSession which handles the code verifier
+          final code = params['code']!;
+          await supabase.auth.exchangeCodeForSession(code);
+          AppLogger.d('PKCE code exchange successful');
+        } catch (pkceError) {
+          AppLogger.e('PKCE code exchange failed: $pkceError');
 
-      // Clean up URL by removing OAuth parameters
-      _cleanupUrl();
+          // If PKCE fails, the code verifier may have been lost
+          // This can happen if the user refreshed the page or opened in a new tab
+          ErrorRecoveryManager.logAuthenticationError(
+            'pkce_code_exchange_failed',
+            pkceError,
+            additionalContext: {
+              'uri': uri.toString(),
+              'hint':
+                  'PKCE code verifier may have been lost. User should try signing in again.',
+            },
+          );
 
+          // Don't rethrow - let the user know they need to sign in again
+          return false;
+        }
+      } else if (params.containsKey('access_token')) {
+        // Implicit flow (access token in fragment)
+        AppLogger.d('Access token detected, processing session from URL...');
+        await supabase.auth.getSessionFromUrl(uri);
+        AppLogger.d('Session from URL processed successfully');
+      } else {
+        AppLogger.d('No valid OAuth tokens found in callback');
+        return false;
+      }
+
+      // URL cleanup is now handled in main.dart after navigation completes
+      // to ensure the sensitive tokens are removed from the browser URL bar
       return true;
     } catch (e, stackTrace) {
       AppLogger.e('Error processing OAuth callback: $e');
@@ -128,23 +158,6 @@ class OAuthCallbackProcessor {
     params.addAll(uri.queryParameters);
 
     return params;
-  }
-
-  /// Clean up URL by removing OAuth parameters
-  static void _cleanupUrl() {
-    if (kIsWeb) {
-      try {
-        // Use replaceState to update URL without triggering navigation
-        // This is a web-only operation
-        if (Uri.base.fragment.isNotEmpty || Uri.base.query.isNotEmpty) {
-          // In Flutter web, we can't directly manipulate browser history
-          // The URL cleanup will happen naturally when navigating to other pages
-          AppLogger.d('OAuth parameters will be cleaned up on next navigation');
-        }
-      } catch (e) {
-        AppLogger.d('Could not clean up OAuth parameters from URL: $e');
-      }
-    }
   }
 
   /// Check if we should process OAuth callback on app start

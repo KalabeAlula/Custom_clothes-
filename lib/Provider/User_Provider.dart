@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:custom_ware_clothes/model/user.dart' as custom;
 import 'package:custom_ware_clothes/utils/error_recovery_manager.dart';
+import 'package:custom_ware_clothes/utils/logger.dart';
 
 // Current User Provider
 final currentUserProvider = FutureProvider<custom.User?>((ref) async {
@@ -512,16 +513,26 @@ class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
 
       // Get the current origin for redirect URL
       final currentOrigin = Uri.base.origin;
-      final redirectUrl =
-          currentOrigin.endsWith('/')
-              ? '${currentOrigin}#/'
-              : '$currentOrigin/#/';
 
-      // Initiate Google OAuth flow with proper redirect URL
+      // Use origin directly - Supabase will handle the callback
+      // Make sure this URL is added to Supabase Auth > URL Configuration > Redirect URLs
+      final redirectUrl = currentOrigin;
+
+      AppLogger.d('Google OAuth redirect URL: $redirectUrl');
+
+      // Initiate Google OAuth flow
+      // Using scopes to request user profile info
       final response = await supabase.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectUrl,
         authScreenLaunchMode: LaunchMode.platformDefault,
+        scopes: 'email profile',
+        queryParams: {
+          // Request access_type offline for refresh tokens
+          'access_type': 'offline',
+          // Force consent screen to ensure we get refresh token
+          'prompt': 'consent',
+        },
       );
 
       if (!response) {

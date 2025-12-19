@@ -91,8 +91,12 @@ class LandingNavBar extends ConsumerWidget {
 
                   // Navigation tabs - only shown on tablet and desktop
                   if (isTablet || isDesktop) ...[
-                    const Spacer(),
+                    // 1. Keep the left spacer small (default flex is 1)
+                    const Spacer(flex: 1),
+
                     Flexible(
+                      // Optional: Increase flex here so the tabs have more room to expand
+                      flex: 4,
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -111,7 +115,9 @@ class LandingNavBar extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const Spacer(),
+
+                    // 2. Make the right spacer bigger to push content to the left
+                    const Spacer(flex: 3),
                   ],
 
                   // Auth section

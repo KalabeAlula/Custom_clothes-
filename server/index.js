@@ -37,10 +37,11 @@ const contactFormLimiter = rateLimit({
 app.use(globalLimiter);
 
 // Middleware
-// Production CORS configuration - restrict to app domain and specific methods
+// Production CORS configuration - allow Vercel deployments and local development
 const allowedOrigins = [
-  'https://custom-ware-clothes.netlify.app', // Production domain
-  'https://custom-ware-clothes.vercel.app',  // Alternative hosting
+  'https://customwear-three.vercel.app',     // Flutter frontend on Vercel
+  'https://customwear.vercel.app',           // Alternative Vercel URL
+  'https://custom-ware-clothes.vercel.app',  // Another possible Vercel URL
   'http://localhost:3000',                   // Local development
   'http://localhost:8080',                   // Local Flutter web
   'http://localhost:52448',                  // Flutter web dev server
@@ -51,7 +52,7 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function(origin, callback) {
-    // Allow requests with no origin (like mobile apps)
+    // Allow requests with no origin (like mobile apps, Postman, or server-to-server)
     if (!origin) return callback(null, true);
     
     // Allow any localhost origin for development
@@ -59,15 +60,30 @@ app.use(cors({
       return callback(null, true);
     }
     
+    // Allow any Vercel deployment (covers preview deployments too)
+    if (origin.includes('.vercel.app') || origin.includes('.vercel.sh')) {
+      return callback(null, true);
+    }
+    
+    // Allow Netlify deployments
+    if (origin.includes('.netlify.app') || origin.includes('.netlify.com')) {
+      return callback(null, true);
+    }
+    
     if (allowedOrigins.indexOf(origin) === -1) {
+      console.log('CORS blocked origin:', origin);
       const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
       return callback(new Error(msg), false);
     }
     return callback(null, true);
   },
-  methods: ['POST', 'GET', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  methods: ['GET', 'POST', 'OPTIONS', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+  credentials: true
 }));
+
+// Handle preflight OPTIONS requests explicitly
+app.options('*', cors());
 
 app.use(bodyParser.json({ limit: '1mb' }));
 
@@ -681,7 +697,29 @@ app.get('/chapa/verify/:tx_ref', async (req, res) => {
 app.get('/health', (req, res) => {
   res.status(200).json({ 
     status: 'up',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+    smtpConfigured: !!(process.env.SMTP_USER && process.env.SMTP_PASSWORD),
+    adminEmailConfigured: !!process.env.ADMIN_EMAIL
+  });
+});
+
+// Diagnostic endpoint to check configuration
+app.get('/api/status', (req, res) => {
+  const origin = req.headers.origin || 'no-origin';
+  res.status(200).json({
+    status: 'connected',
+    timestamp: new Date().toISOString(),
+    requestOrigin: origin,
+    corsAllowed: true,
+    serverVersion: '1.0.0',
+    endpoints: {
+      health: '/health',
+      sendEmail: '/send-email',
+      chapaInitialize: '/chapa/initialize',
+      chapaVerify: '/chapa/verify/:tx_ref',
+      purchaseNotification: '/send-purchase-notification'
+    }
   });
 });
 

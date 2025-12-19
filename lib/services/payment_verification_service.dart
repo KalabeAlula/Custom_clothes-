@@ -311,11 +311,7 @@ class PaymentVerificationService {
       // Update order status first
       await _supabase
           .from('orders')
-          .update({
-            'status': 'completed',
-            'payment_status': 'completed',
-            'updated_at': DateTime.now().toIso8601String(),
-          })
+          .update({'status': 'completed', 'payment_status': 'completed'})
           .eq('id', orderId);
 
       AppLogger.d(
@@ -446,11 +442,7 @@ class PaymentVerificationService {
     try {
       await _supabase
           .from('orders')
-          .update({
-            'status': 'failed',
-            'payment_status': 'failed',
-            'updated_at': DateTime.now().toIso8601String(),
-          })
+          .update({'status': 'failed', 'payment_status': 'failed'})
           .eq('id', orderId);
 
       AppLogger.e(

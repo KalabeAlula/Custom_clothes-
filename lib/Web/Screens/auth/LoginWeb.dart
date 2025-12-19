@@ -51,6 +51,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               //   maxWidth: MediaQuery.of(context).size.width,
               //   maxHeight: MediaQuery.of(context).size.height,
               // ),
+              Positioned(
+                top: 16,
+                left: 16,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  onPressed: () {
+                    Navigator.of(context).pushReplacementNamed('/');
+                  },
+                  tooltip: 'Back to Home',
+                ),
+              ),
               Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),

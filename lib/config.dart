@@ -24,10 +24,12 @@ class EmailConfig {
 class NodemailerConfig {
   // Use local server for development, production server for deployment
   static const String _localApiUrl = 'http://localhost:3000/';
-  static const String _prodApiUrl = 'https://customwear-three.vercel.app/';
+  static const String _prodApiUrl = 'https://customwearbackend.vercel.app/';
 
   // Switch between local and production based on environment
-  static const bool _useLocalServer = true; // Set to true for local development
+  // Set to false for production deployment, true for local development
+  static const bool _useLocalServer = false;
+
   static String get apiUrl => _useLocalServer ? _localApiUrl : _prodApiUrl;
 
   static const String sendEmailEndpoint = 'send-email';
@@ -36,6 +38,10 @@ class NodemailerConfig {
   // Chapa proxy endpoints
   static String get chapaInitializeUrl => '${apiUrl}chapa/initialize';
   static String get chapaVerifyUrl => '${apiUrl}chapa/verify';
+
+  // Health check endpoint for connection testing
+  static String get healthCheckUrl => '${apiUrl}health';
+  static String get statusUrl => '${apiUrl}api/status';
 }
 
 class TelebirrConfig {

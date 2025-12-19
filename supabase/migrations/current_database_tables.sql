@@ -80,6 +80,7 @@ CREATE TABLE public.orders (
   is_large_order boolean DEFAULT false,
   remaining_balance double precision DEFAULT 0,
   total_items integer DEFAULT 0,
+  updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT orders_pkey PRIMARY KEY (id),
   CONSTRAINT orders_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
 );
