@@ -5,6 +5,7 @@ import 'package:custom_ware_clothes/Web/Screens/profile/change_password_widget.d
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,9 +51,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final userProfileAsync = ref.watch(currentUserProvider);
     final cartItems = ref.watch(cartProvider);
 
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobile = ResponsiveUtils.isMobile(context);
+
     return Scaffold(
       backgroundColor: Colors.white,
-      drawer: const AppDrawer(),
+      // Only show drawer on desktop - mobile uses bottom nav bar
+      drawer: isMobile ? null : const AppDrawer(),
       endDrawer: const CartDrawer(),
       body: Column(
         children: [

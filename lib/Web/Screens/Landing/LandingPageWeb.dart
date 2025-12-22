@@ -6,8 +6,8 @@ import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart'
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
-import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -214,92 +214,105 @@ class _LandingPageWebState extends State<LandingPageWeb>
     final halfScreenHeight = screenHeight / 2;
 
     print("Building LandingPageWeb");
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobile = ResponsiveUtils.isMobile(context);
+
     return SafeArea(
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
-        drawer: Drawer(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              DrawerHeader(
-                decoration: BoxDecoration(color: Colors.red[200]),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Image.asset('assets/logo-transparent.png', height: 60),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Custom Ware Clothes',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+        // Only show drawer on desktop - mobile uses bottom nav bar
+        drawer:
+            isMobile
+                ? null
+                : Drawer(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      DrawerHeader(
+                        decoration: BoxDecoration(color: Colors.red[200]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Image.asset(
+                              'assets/logo-transparent.png',
+                              height: 60,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Custom Ware Clothes',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      ListTile(
+                        leading: const Icon(Icons.home),
+                        iconColor: Colors.red[200],
+                        title: const Text('Home'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pushNamed('/');
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.shopping_bag),
+                        iconColor: Colors.red[200],
+                        title: const Text('Products'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pushNamed('/Products');
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.star),
+                        iconColor: Colors.red[200],
+                        title: const Text('Reviews'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pushNamed('/reviews');
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.contact_mail),
+                        iconColor: Colors.red[200],
+                        title: const Text('Contacts'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pushNamed('/contacts');
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.info),
+                        iconColor: Colors.red[200],
+                        title: const Text('About'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          ).pushNamed('/about');
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.home),
-                iconColor: Colors.red[200],
-                title: const Text('Home'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(context, rootNavigator: true).pushNamed('/');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.shopping_bag),
-                iconColor: Colors.red[200],
-                title: const Text('Products'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/Products');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.star),
-                iconColor: Colors.red[200],
-                title: const Text('Reviews'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/reviews');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.contact_mail),
-                iconColor: Colors.red[200],
-                title: const Text('Contacts'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/contacts');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.info),
-                iconColor: Colors.red[200],
-                title: const Text('About'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/about');
-                },
-              ),
-            ],
-          ),
-        ),
         body: NestedScrollView(
           controller: _scrollController,
           headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {

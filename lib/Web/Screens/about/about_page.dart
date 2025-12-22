@@ -3,16 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobile = ResponsiveUtils.isMobile(context);
+
     return SafeArea(
       child: Scaffold(
         backgroundColor: Colors.white,
-        drawer: const AppDrawer(),
+        // Only show drawer on desktop - mobile uses bottom nav bar
+        drawer: isMobile ? null : const AppDrawer(),
         endDrawer: const CartDrawer(),
         body: SingleChildScrollView(
           child: Column(

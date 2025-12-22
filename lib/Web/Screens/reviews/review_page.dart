@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'dart:async';
 
 final reviewProvider = FutureProvider<List<Review>>((ref) async {
@@ -163,9 +164,13 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 800;
 
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobile = ResponsiveUtils.isMobile(context);
+
     return Scaffold(
       backgroundColor: Colors.white,
-      drawer: const AppDrawer(),
+      // Only show drawer on desktop - mobile uses bottom nav bar
+      drawer: isMobile ? null : const AppDrawer(),
       endDrawer: const CartDrawer(),
       body: Column(
         children: [

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirm Email Change - Custom Ware Clothes</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f7fa;
+    "
+  >
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      style="background-color: #f4f7fa; padding: 40px 20px"
+    >
+      <tr>
+        <td align="center">
+          <table
+            role="presentation"
+            width="600"
+            cellspacing="0"
+            cellpadding="0"
+            style="
+              background-color: #ffffff;
+              border-radius: 16px;
+              box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+              overflow: hidden;
+            "
+          >
+            <!-- Header with gradient -->
+            <tr>
+              <td
+                style="
+                  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+                  padding: 40px 40px 30px;
+                  text-align: center;
+                "
+              >
+                <div
+                  style="
+                    width: 70px;
+                    height: 70px;
+                    background-color: rgba(255, 255, 255, 0.5);
+                    border-radius: 50%;
+                    margin: 0 auto 20px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <span style="font-size: 32px">📧</span>
+                </div>
+                <h1
+                  style="
+                    color: #374151;
+                    margin: 0;
+                    font-size: 28px;
+                    font-weight: 600;
+                    letter-spacing: -0.5px;
+                  "
+                >
+                  Confirm Email Change
+                </h1>
+                <p style="color: #6b7280; margin: 12px 0 0; font-size: 16px">
+                  Verify your new email address
+                </p>
+              </td>
+            </tr>
+
+            <!-- Main content -->
+            <tr>
+              <td style="padding: 40px">
+                <p
+                  style="
+                    color: #374151;
+                    font-size: 16px;
+                    line-height: 1.6;
+                    margin: 0 0 24px;
+                  "
+                >
+                  Hi there! 👋
+                </p>
+                <p
+                  style="
+                    color: #374151;
+                    font-size: 16px;
+                    line-height: 1.6;
+                    margin: 0 0 24px;
+                  "
+                >
+                  You requested to change your email address to
+                  <strong>{{ .NewEmail }}</strong>. Please click the button
+                  below to confirm this change.
+                </p>
+
+                <!-- CTA Button -->
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="margin: 32px 0"
+                >
+                  <tr>
+                    <td align="center">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: inline-block;
+                          background: linear-gradient(
+                            135deg,
+                            #a8edea 0%,
+                            #fed6e3 100%
+                          );
+                          color: #374151;
+                          text-decoration: none;
+                          padding: 16px 48px;
+                          border-radius: 50px;
+                          font-size: 16px;
+                          font-weight: 600;
+                          box-shadow: 0 4px 14px rgba(168, 237, 234, 0.4);
+                        "
+                      >
+                        Confirm New Email
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Alternative link -->
+                <div
+                  style="
+                    background-color: #f8fafc;
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin: 24px 0;
+                  "
+                >
+                  <p style="color: #6b7280; font-size: 14px; margin: 0 0 8px">
+                    Or copy and paste this link into your browser:
+                  </p>
+                  <p
+                    style="
+                      color: #10b981;
+                      font-size: 13px;
+                      word-break: break-all;
+                      margin: 0;
+                    "
+                  >
+                    {{ .ConfirmationURL }}
+                  </p>
+                </div>
+
+                <!-- Security notice -->
+                <div
+                  style="
+                    border-left: 4px solid #f59e0b;
+                    background-color: #fffbeb;
+                    padding: 16px;
+                    border-radius: 0 8px 8px 0;
+                    margin: 24px 0;
+                  "
+                >
+                  <p style="color: #92400e; font-size: 14px; margin: 0">
+                    <strong>⚠️ Didn't request this?</strong> If you didn't
+                    request an email change, please ignore this email and your
+                    account will remain unchanged. Consider changing your
+                    password for security.
+                  </p>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td
+                style="
+                  background-color: #f8fafc;
+                  padding: 30px 40px;
+                  border-top: 1px solid #e5e7eb;
+                "
+              >
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                >
+                  <tr>
+                    <td align="center">
+                      <p
+                        style="color: #9ca3af; font-size: 14px; margin: 0 0 8px"
+                      >
+                        Custom Ware Clothes
+                      </p>
+                      <p style="color: #9ca3af; font-size: 12px; margin: 0">
+                        Your style, your way. Premium custom clothing.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Bottom text -->
+          <p
+            style="
+              color: #9ca3af;
+              font-size: 12px;
+              margin: 24px 0 0;
+              text-align: center;
+            "
+          >
+            © 2025 Custom Ware Clothes. All rights reserved.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

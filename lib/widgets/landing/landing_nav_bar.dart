@@ -258,21 +258,6 @@ class LandingNavBar extends ConsumerWidget {
                         ),
                         padding: EdgeInsets.zero,
                       ),
-
-                      // Menu button for mobile
-                      if (isMobile)
-                        IconButton(
-                          icon: Icon(Icons.menu, color: Colors.red[200]),
-                          onPressed: () {
-                            Scaffold.of(context).openDrawer();
-                          },
-                          tooltip: 'Menu',
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
-                          ),
-                          padding: EdgeInsets.zero,
-                        ),
                     ],
                   ),
                 ),
@@ -346,21 +331,6 @@ class LandingNavBar extends ConsumerWidget {
                           : const EdgeInsets.all(8),
                 ),
               ),
-
-              // Menu button for mobile when not logged in
-              if (isMobile)
-                IconButton(
-                  icon: Icon(Icons.menu, color: Colors.red[200]),
-                  onPressed: () {
-                    Scaffold.of(context).openDrawer();
-                  },
-                  tooltip: 'Menu',
-                  constraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 40,
-                  ),
-                  padding: EdgeInsets.zero,
-                ),
             ],
           );
         }

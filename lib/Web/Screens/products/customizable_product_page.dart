@@ -9,6 +9,7 @@ import 'package:custom_ware_clothes/model/product.dart' as custom;
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/products/product_reviews.dart';
@@ -729,11 +730,15 @@ class _CustomizableProductPageState
     // Watch the auth state to rebuild UI when user logs in/out
     final authState = ref.watch(authStateProvider);
 
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobile = ResponsiveUtils.isMobile(context);
+
     return SafeArea(
       child: Scaffold(
         extendBodyBehindAppBar: true,
         backgroundColor: Colors.white,
-        drawer: const AppDrawer(),
+        // Only show drawer on desktop - mobile uses bottom nav bar
+        drawer: isMobile ? null : const AppDrawer(),
         body: NestedScrollView(
           controller: _scrollController,
           headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {

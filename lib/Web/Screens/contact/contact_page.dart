@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/Web/Screens/contact/widgets/index.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class ContactPage extends StatefulWidget {
@@ -19,9 +20,13 @@ class _ContactPageState extends State<ContactPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 768;
 
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobileNav = ResponsiveUtils.isMobile(context);
+
     return Scaffold(
       backgroundColor: Colors.white,
-      drawer: const AppDrawer(),
+      // Only show drawer on desktop - mobile uses bottom nav bar
+      drawer: isMobileNav ? null : const AppDrawer(),
       endDrawer: const CartDrawer(),
       body: SafeArea(
         child: SingleChildScrollView(

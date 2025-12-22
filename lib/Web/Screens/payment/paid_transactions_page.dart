@@ -4,6 +4,7 @@ import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/payment/paid_transactions_tab.dart';
+import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// A full-page screen for displaying user payment history
@@ -17,9 +18,13 @@ class PaidTransactionsPage extends ConsumerWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 768;
 
+    // Check if we're in mobile view - hide drawer since bottom nav bar handles navigation
+    final isMobileNav = ResponsiveUtils.isMobile(context);
+
     return Scaffold(
       backgroundColor: Colors.white,
-      drawer: const AppDrawer(),
+      // Only show drawer on desktop - mobile uses bottom nav bar
+      drawer: isMobileNav ? null : const AppDrawer(),
       body: Column(
         children: [
           const LandingNavBar(),
@@ -106,12 +111,17 @@ class PaidTransactionsPage extends ConsumerWidget {
 
   /// Build view for authenticated users
   Widget _buildAuthenticatedView(BuildContext context, bool isMobile) {
+    // Calculate available height for the transactions list
+    // Account for nav bar, header, and padding
+    final screenHeight = MediaQuery.of(context).size.height;
+    final availableHeight = screenHeight - (isMobile ? 280 : 200);
+
     return SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: Padding(
-            padding: EdgeInsets.all(isMobile ? 16 : 24),
+            padding: EdgeInsets.all(isMobile ? 12 : 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -131,28 +141,29 @@ class PaidTransactionsPage extends ConsumerWidget {
                           Text(
                             'Payment History',
                             style: GoogleFonts.oswald(
-                              fontSize: isMobile ? 24 : 32,
+                              fontSize: isMobile ? 20 : 32,
                               fontWeight: FontWeight.bold,
                               color: Colors.black,
                             ),
                           ),
-                          Text(
-                            'View and manage your completed transactions',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
+                          if (!isMobile)
+                            Text(
+                              'View and manage your completed transactions',
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 14,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: isMobile ? 16 : 24),
 
                 // Payment History Content
                 SizedBox(
-                  height: MediaQuery.of(context).size.height - 200,
+                  height: availableHeight > 300 ? availableHeight : 300,
                   child: const PaidTransactionsTab(),
                 ),
               ],

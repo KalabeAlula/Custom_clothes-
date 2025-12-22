@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>You're Invited - Custom Ware Clothes</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f7fa;
+    "
+  >
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      style="background-color: #f4f7fa; padding: 40px 20px"
+    >
+      <tr>
+        <td align="center">
+          <table
+            role="presentation"
+            width="600"
+            cellspacing="0"
+            cellpadding="0"
+            style="
+              background-color: #ffffff;
+              border-radius: 16px;
+              box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+              overflow: hidden;
+            "
+          >
+            <!-- Header with gradient -->
+            <tr>
+              <td
+                style="
+                  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+                  padding: 40px 40px 30px;
+                  text-align: center;
+                "
+              >
+                <div
+                  style="
+                    width: 70px;
+                    height: 70px;
+                    background-color: rgba(255, 255, 255, 0.3);
+                    border-radius: 50%;
+                    margin: 0 auto 20px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <span style="font-size: 32px">🎉</span>
+                </div>
+                <h1
+                  style="
+                    color: #ffffff;
+                    margin: 0;
+                    font-size: 28px;
+                    font-weight: 600;
+                    letter-spacing: -0.5px;
+                  "
+                >
+                  You're Invited!
+                </h1>
+                <p
+                  style="
+                    color: rgba(255, 255, 255, 0.95);
+                    margin: 12px 0 0;
+                    font-size: 16px;
+                  "
+                >
+                  Join Custom Ware Clothes today
+                </p>
+              </td>
+            </tr>
+
+            <!-- Main content -->
+            <tr>
+              <td style="padding: 40px">
+                <p
+                  style="
+                    color: #374151;
+                    font-size: 16px;
+                    line-height: 1.6;
+                    margin: 0 0 24px;
+                  "
+                >
+                  Hello! 👋
+                </p>
+                <p
+                  style="
+                    color: #374151;
+                    font-size: 16px;
+                    line-height: 1.6;
+                    margin: 0 0 24px;
+                  "
+                >
+                  You've been invited to create an account on
+                  <strong>Custom Ware Clothes</strong>! Click the button below
+                  to accept your invitation and set up your account.
+                </p>
+
+                <!-- Features highlight -->
+                <div
+                  style="
+                    background: linear-gradient(
+                      135deg,
+                      #fef3c7 0%,
+                      #fce7f3 100%
+                    );
+                    border-radius: 12px;
+                    padding: 24px;
+                    margin: 24px 0;
+                  "
+                >
+                  <p
+                    style="
+                      color: #374151;
+                      font-size: 15px;
+                      font-weight: 600;
+                      margin: 0 0 12px;
+                    "
+                  >
+                    What you'll get access to:
+                  </p>
+                  <ul
+                    style="
+                      color: #6b7280;
+                      font-size: 14px;
+                      margin: 0;
+                      padding-left: 20px;
+                      line-height: 1.8;
+                    "
+                  >
+                    <li>Browse our exclusive clothing collection</li>
+                    <li>Customize products with your own logos</li>
+                    <li>Track your orders in real-time</li>
+                    <li>Exclusive member discounts</li>
+                  </ul>
+                </div>
+
+                <!-- CTA Button -->
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                  style="margin: 32px 0"
+                >
+                  <tr>
+                    <td align="center">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: inline-block;
+                          background: linear-gradient(
+                            135deg,
+                            #fa709a 0%,
+                            #fee140 100%
+                          );
+                          color: #ffffff;
+                          text-decoration: none;
+                          padding: 16px 48px;
+                          border-radius: 50px;
+                          font-size: 16px;
+                          font-weight: 600;
+                          box-shadow: 0 4px 14px rgba(250, 112, 154, 0.4);
+                        "
+                      >
+                        Accept Invitation
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Alternative link -->
+                <div
+                  style="
+                    background-color: #f8fafc;
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin: 24px 0;
+                  "
+                >
+                  <p style="color: #6b7280; font-size: 14px; margin: 0 0 8px">
+                    Or copy and paste this link into your browser:
+                  </p>
+                  <p
+                    style="
+                      color: #fa709a;
+                      font-size: 13px;
+                      word-break: break-all;
+                      margin: 0;
+                    "
+                  >
+                    {{ .ConfirmationURL }}
+                  </p>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td
+                style="
+                  background-color: #f8fafc;
+                  padding: 30px 40px;
+                  border-top: 1px solid #e5e7eb;
+                "
+              >
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellspacing="0"
+                  cellpadding="0"
+                >
+                  <tr>
+                    <td align="center">
+                      <p
+                        style="color: #9ca3af; font-size: 14px; margin: 0 0 8px"
+                      >
+                        Custom Ware Clothes
+                      </p>
+                      <p style="color: #9ca3af; font-size: 12px; margin: 0">
+                        Your style, your way. Premium custom clothing.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Bottom text -->
+          <p
+            style="
+              color: #9ca3af;
+              font-size: 12px;
+              margin: 24px 0 0;
+              text-align: center;
+            "
+          >
+            © 2025 Custom Ware Clothes. All rights reserved.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
