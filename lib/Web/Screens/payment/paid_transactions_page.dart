@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/payment/paid_transactions_tab.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// A full-page screen for displaying user payment history
@@ -27,7 +27,7 @@ class PaidTransactionsPage extends ConsumerWidget {
       drawer: isMobileNav ? null : const AppDrawer(),
       body: Column(
         children: [
-          const LandingNavBar(),
+          // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
           Expanded(
             child: authState.when(
               data: (user) {
@@ -77,7 +77,7 @@ class PaidTransactionsPage extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 ElevatedButton(
-                  onPressed: () => Navigator.pushNamed(context, '/login'),
+                  onPressed: () => NavigationHelper.goToLogin(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red[200],
                     foregroundColor: Colors.white,
@@ -90,7 +90,7 @@ class PaidTransactionsPage extends ConsumerWidget {
                 ),
                 const SizedBox(width: 16),
                 OutlinedButton(
-                  onPressed: () => Navigator.pushNamed(context, '/register'),
+                  onPressed: () => NavigationHelper.goToRegister(context),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red[200],
                     side: BorderSide(color: Colors.red[200]!),
@@ -129,7 +129,7 @@ class PaidTransactionsPage extends ConsumerWidget {
                 Row(
                   children: [
                     IconButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => NavigationHelper.goBack(context),
                       icon: const Icon(Icons.arrow_back),
                       tooltip: 'Back',
                     ),
@@ -200,7 +200,7 @@ class PaidTransactionsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: () => Navigator.pushReplacementNamed(context, '/'),
+              onPressed: () => NavigationHelper.goToHome(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red[200],
                 foregroundColor: Colors.white,

@@ -1,6 +1,5 @@
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/Web/Screens/contact/widgets/index.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
@@ -32,7 +31,7 @@ class _ContactPageState extends State<ContactPage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              const LandingNavBar(),
+              // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: isMobile ? 16 : 24,

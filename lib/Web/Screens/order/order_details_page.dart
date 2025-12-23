@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// A page for displaying detailed order information
@@ -28,7 +28,7 @@ class OrderDetailsPage extends ConsumerWidget {
       drawer: isMobileNav ? null : const AppDrawer(),
       body: Column(
         children: [
-          const LandingNavBar(),
+          // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
           Expanded(
             child: authState.when(
               data: (user) {
@@ -75,7 +75,7 @@ class OrderDetailsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: () => Navigator.pushNamed(context, '/login'),
+              onPressed: () => NavigationHelper.goToLogin(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red[200],
                 foregroundColor: Colors.white,
@@ -107,7 +107,7 @@ class OrderDetailsPage extends ConsumerWidget {
                 Row(
                   children: [
                     IconButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => NavigationHelper.goBack(context),
                       icon: const Icon(Icons.arrow_back),
                       tooltip: 'Back',
                     ),
@@ -215,7 +215,7 @@ class OrderDetailsPage extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed:
-                        () => Navigator.pushNamed(context, '/payment-history'),
+                        () => NavigationHelper.goToPaymentHistory(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red[200],
                       side: BorderSide(color: Colors.red[200]!),
@@ -227,7 +227,7 @@ class OrderDetailsPage extends ConsumerWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => Navigator.pushNamed(context, '/Products'),
+                    onPressed: () => NavigationHelper.goToProducts(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red[200],
                       foregroundColor: Colors.white,
@@ -290,7 +290,7 @@ class OrderDetailsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => NavigationHelper.goBack(context),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red[200],
                 foregroundColor: Colors.white,

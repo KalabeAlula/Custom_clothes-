@@ -1,6 +1,7 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
-import 'package:custom_ware_clothes/Route.dart';
+import 'package:custom_ware_clothes/router/app_router.dart';
+import 'package:custom_ware_clothes/router/route_paths.dart';
 import 'package:custom_ware_clothes/utils/url_parameter_analyzer.dart';
 import 'package:custom_ware_clothes/utils/error_recovery_manager.dart';
 import 'package:custom_ware_clothes/utils/logger.dart';
@@ -12,6 +13,7 @@ import 'package:custom_ware_clothes/config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -65,6 +67,10 @@ class _MyAppState extends ConsumerState<MyApp>
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
 
+  // GoRouter instance - created once and reused
+  // Requirements: 1.2, 1.3
+  late final GoRouter _router;
+
   // Static flag to track if OAuth processing has been initiated across widget rebuilds
   // This provides idempotency protection at the app level
   // Requirements: 4.3, 4.4, 4.5
@@ -83,6 +89,15 @@ class _MyAppState extends ConsumerState<MyApp>
       parent: _fadeController,
       curve: Curves.easeOut,
     );
+
+    // Determine initial route using URL parameter analysis
+    // Requirements: 1.2
+    final initialLocation = _determineInitialLocation();
+    AppLogger.d('GoRouter initial location determined: $initialLocation');
+
+    // Create GoRouter instance with initial location
+    // Requirements: 1.2, 1.3
+    _router = AppRouter.createRouter(initialLocation: initialLocation);
 
     // Synchronously check for OAuth callback before first build
     // This ensures loading screen is shown immediately, preventing black screen
@@ -112,6 +127,52 @@ class _MyAppState extends ConsumerState<MyApp>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _handleOAuthCallback();
       });
+    }
+  }
+
+  /// Determines the initial location for GoRouter based on URL parameters
+  /// Uses enhanced URL parameter analysis for priority-based route determination
+  /// Requirements: 1.2
+  String _determineInitialLocation() {
+    try {
+      // Step 1: Check for explicit path-based routing first
+      final currentPath = Uri.base.path;
+      if (currentPath.contains('/reset-password')) {
+        AppLogger.d('Explicit reset password path detected');
+        return RoutePaths.resetPassword;
+      }
+
+      // Step 2: Use enhanced URL parameter analysis with error handling
+      final routeType =
+          URLParameterAnalyzer.analyzeParametersWithErrorHandling();
+
+      switch (routeType) {
+        case RouteType.passwordReset:
+          AppLogger.d('Password reset flow detected via parameters');
+          return RoutePaths.resetPassword;
+        case RouteType.oauthCallback:
+          AppLogger.d('OAuth callback detected via parameters');
+          return RoutePaths.home;
+        case RouteType.normal:
+          AppLogger.d('Normal routing - defaulting to home');
+          return RoutePaths.home;
+      }
+    } catch (e) {
+      // Log the error but don't let it crash the app
+      ErrorRecoveryManager.logAuthenticationError(
+        'initial_location_determination',
+        e,
+        additionalContext: {
+          'uri_base': Uri.base.toString(),
+          'path': Uri.base.path,
+          'query': Uri.base.query,
+          'fragment': Uri.base.fragment,
+        },
+      );
+
+      // Use fallback route determination
+      AppLogger.e('Error determining initial location, falling back to home');
+      return RoutePaths.home;
     }
   }
 
@@ -350,38 +411,9 @@ class _MyAppState extends ConsumerState<MyApp>
       );
     }
 
-    // Use enhanced URL parameter analysis for priority-based route determination
-    String initialRoute;
-
-    try {
-      // Determine initial route using enhanced logic with comprehensive error handling
-      initialRoute = _determineInitialRouteWithErrorHandling();
-
-      AppLogger.d('Initial route determined: $initialRoute');
-    } catch (e, stackTrace) {
-      // Handle JavaScript errors and routing failures gracefully
-      ErrorRecoveryManager.handleJavaScriptError(
-        e,
-        context: 'main_app_routing',
-      );
-      ErrorRecoveryManager.logAuthenticationError(
-        'routing_failure',
-        e,
-        additionalContext: {
-          'stack_trace': stackTrace.toString(),
-          'uri_base': Uri.base.toString(),
-        },
-      );
-
-      // Fallback to safe default route
-      initialRoute = ErrorRecoveryManager.getRecoveryRoute(e);
-      AppLogger.e(
-        'Routing error handled, falling back to: $initialRoute',
-        criticalError: true,
-      );
-    }
-
-    return MaterialApp(
+    // Use MaterialApp.router with GoRouter for declarative routing
+    // Requirements: 1.2, 1.3
+    return MaterialApp.router(
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.white,
@@ -393,85 +425,7 @@ class _MyAppState extends ConsumerState<MyApp>
         ),
       ),
       debugShowCheckedModeBanner: false,
-      initialRoute: initialRoute,
-      onGenerateRoute: _generateRouteWithErrorHandling,
+      routerConfig: _router,
     );
-  }
-
-  /// Enhanced route determination with comprehensive error handling and fallback logic
-  String _determineInitialRouteWithErrorHandling() {
-    try {
-      // Step 1: Check for explicit path-based routing first
-      final currentPath = Uri.base.path;
-      if (currentPath.contains('/reset-password')) {
-        AppLogger.d('Explicit reset password path detected');
-        return '/reset-password';
-      }
-
-      // Step 2: Use enhanced URL parameter analysis with error handling
-      final routeType =
-          URLParameterAnalyzer.analyzeParametersWithErrorHandling();
-
-      switch (routeType) {
-        case RouteType.passwordReset:
-          AppLogger.d('Password reset flow detected via parameters');
-          return URLParameterAnalyzer.passwordResetRoute;
-        case RouteType.oauthCallback:
-          AppLogger.d('OAuth callback detected via parameters');
-          return URLParameterAnalyzer.landingRoute;
-        case RouteType.normal:
-          AppLogger.d('Normal routing - defaulting to landing page');
-          return URLParameterAnalyzer.landingRoute;
-      }
-    } catch (e) {
-      // Log the error but don't let it crash the app
-      ErrorRecoveryManager.logAuthenticationError(
-        'route_determination',
-        e,
-        additionalContext: {
-          'uri_base': Uri.base.toString(),
-          'path': Uri.base.path,
-          'query': Uri.base.query,
-          'fragment': Uri.base.fragment,
-        },
-      );
-
-      // Use fallback route determination
-      return URLParameterAnalyzer.determineInitialRouteWithFallback();
-    }
-  }
-
-  /// Enhanced route generation with error handling for JavaScript errors
-  Route<dynamic>? _generateRouteWithErrorHandling(RouteSettings settings) {
-    try {
-      AppLogger.d('Generating route for: ${settings.name}');
-      return Routes.generateRoute(settings);
-    } catch (e, stackTrace) {
-      // Handle route generation errors gracefully
-      ErrorRecoveryManager.handleJavaScriptError(
-        e,
-        context: 'route_generation',
-      );
-      ErrorRecoveryManager.logAuthenticationError(
-        'route_generation_failure',
-        e,
-        additionalContext: {
-          'route_name': settings.name,
-          'route_arguments': settings.arguments?.toString(),
-          'stack_trace': stackTrace.toString(),
-        },
-      );
-
-      // Fallback to landing page route
-      AppLogger.e(
-        'Route generation failed for ${settings.name}, falling back to landing page',
-        criticalError: true,
-      );
-
-      // Create a fallback route to the landing page
-      return Routes.generateRoute(
-        RouteSettings(name: URLParameterAnalyzer.landingRoute),
-      );
-    }
   }
 }

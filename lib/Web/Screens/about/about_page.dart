@@ -1,6 +1,5 @@
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:flutter/material.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
@@ -22,7 +21,7 @@ class AboutPage extends StatelessWidget {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              const LandingNavBar(),
+              // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,

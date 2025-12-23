@@ -10,6 +10,7 @@ import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/products/product_reviews.dart';
@@ -37,7 +38,8 @@ class CustomizableProductPage extends ConsumerStatefulWidget {
 }
 
 class _CustomizableProductPageState
-    extends ConsumerState<CustomizableProductPage> {
+    extends ConsumerState<CustomizableProductPage>
+    with AutomaticKeepAliveClientMixin {
   Uint8List? _imageBytes;
   double _imageTop = 10;
   double _imageLeft = 10;
@@ -76,6 +78,9 @@ class _CustomizableProductPageState
   ];
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
@@ -102,12 +107,12 @@ class _CustomizableProductPageState
       });
     });
 
-    // Schedule a microtask to invalidate the product provider after the first frame
+    // Schedule a microtask to load products after the first frame
+    // NOTE: Removed ref.invalidate() - this was causing products to re-fetch on every tab switch
+    // Products are now cached and only re-fetched when explicitly needed
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Invalidate and reload products
-      ref.invalidate(productListProvider);
-
       // Load products and select the first category by default
+      // Uses cached data if available, only fetches if not already loaded
       ref
           .read(productListProvider.future)
           .then((products) {
@@ -247,7 +252,7 @@ class _CustomizableProductPageState
                       TextButton(
                         onPressed: () {
                           Navigator.pop(context);
-                          Navigator.pushNamed(context, '/login');
+                          NavigationHelper.goToLogin(context);
                         },
                         child: const Text('Login'),
                       ),
@@ -436,7 +441,7 @@ class _CustomizableProductPageState
                 onPressed: () {
                   Navigator.pop(context);
                   // Redirect to contact page
-                  Navigator.pushNamed(context, '/contact');
+                  NavigationHelper.goToContacts(context);
                 },
                 child: const Text('Contact Us'),
                 style: TextButton.styleFrom(foregroundColor: Colors.red[200]),
@@ -478,7 +483,7 @@ class _CustomizableProductPageState
                     TextButton(
                       onPressed: () {
                         Navigator.pop(context);
-                        Navigator.pushNamed(context, '/login');
+                        NavigationHelper.goToLogin(context);
                       },
                       child: const Text('Login'),
                     ),
@@ -679,7 +684,7 @@ class _CustomizableProductPageState
                         TextButton(
                           onPressed: () {
                             Navigator.pop(context);
-                            Navigator.pushNamed(context, '/cart');
+                            NavigationHelper.goToCheckout(context);
                           },
                           child: const Text('Go to Cart'),
                           style: TextButton.styleFrom(
@@ -723,6 +728,9 @@ class _CustomizableProductPageState
 
   @override
   Widget build(BuildContext context) {
+    // Required call for AutomaticKeepAliveClientMixin to work properly
+    super.build(context);
+
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final halfScreenHeight = screenHeight / 2;
@@ -874,26 +882,7 @@ class _CustomizableProductPageState
                           ),
                         ),
                       ),
-                      // Nav bar positioned at the top
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: AnimatedOpacity(
-                          opacity: _isScrolled ? 0.0 : 1.0,
-                          duration: const Duration(milliseconds: 300),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.3),
-                              borderRadius: const BorderRadius.only(
-                                bottomLeft: Radius.circular(20),
-                                bottomRight: Radius.circular(20),
-                              ),
-                            ),
-                            child: const LandingNavBar(),
-                          ),
-                        ),
-                      ),
+                      // Nav bar removed - NavigationShell provides the top nav bar for desktop
                     ],
                   ),
                   collapseMode: CollapseMode.parallax,

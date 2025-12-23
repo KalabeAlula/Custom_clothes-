@@ -5,6 +5,7 @@ import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../shared/custom_widget.dart';
@@ -186,7 +187,7 @@ class LandingNavBar extends ConsumerWidget {
                         icon: Icon(Icons.receipt_long, color: Colors.red[200]),
                         onPressed: () {
                           if (context.mounted) {
-                            Navigator.pushNamed(context, '/payment-history');
+                            context.go('/payment-history');
                           }
                         },
                         tooltip: 'Payment History',

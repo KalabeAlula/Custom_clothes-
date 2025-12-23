@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 class ForgotPasswordPage extends ConsumerStatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -168,7 +169,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
                   // Back to login button
                   TextButton(
                     onPressed: () {
-                      Navigator.of(context).pushReplacementNamed('/login');
+                      NavigationHelper.goToLogin(context);
                     },
                     child: Text(
                       'Back to Login',

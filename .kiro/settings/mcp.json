@@ -8,7 +8,9 @@
       ],
       "env": {},
       "disabled": false,
-      "autoApprove": [],
+      "autoApprove": [
+        "analyze_files"
+      ],
       "disabledTools": [
         "create_project",
         "list_devices"

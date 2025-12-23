@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 
@@ -55,31 +56,31 @@ class AppDrawer extends ConsumerWidget {
                 context: context,
                 icon: Icons.home,
                 title: 'Home',
-                onTap: () => Navigator.pushNamed(context, '/'),
+                onTap: () => context.go('/'),
               ),
               _buildDrawerItem(
                 context: context,
                 icon: Icons.shopping_bag,
                 title: 'Products',
-                onTap: () => Navigator.pushNamed(context, '/Products'),
+                onTap: () => context.go('/Products'),
               ),
               _buildDrawerItem(
                 context: context,
                 icon: Icons.star,
                 title: 'Reviews',
-                onTap: () => Navigator.pushNamed(context, '/reviews'),
+                onTap: () => context.go('/reviews'),
               ),
               _buildDrawerItem(
                 context: context,
                 icon: Icons.contact_mail,
                 title: 'Contacts',
-                onTap: () => Navigator.pushNamed(context, '/contacts'),
+                onTap: () => context.go('/contacts'),
               ),
               _buildDrawerItem(
                 context: context,
                 icon: Icons.info,
                 title: 'About',
-                onTap: () => Navigator.pushNamed(context, '/about'),
+                onTap: () => context.go('/about'),
               ),
 
               // Authentication-aware navigation items
@@ -94,17 +95,13 @@ class AppDrawer extends ConsumerWidget {
                           context: context,
                           icon: Icons.person,
                           title: 'Profile',
-                          onTap: () => Navigator.pushNamed(context, '/profile'),
+                          onTap: () => context.go('/profile'),
                         ),
                         _buildDrawerItem(
                           context: context,
                           icon: Icons.receipt_long,
                           title: 'Payment History',
-                          onTap:
-                              () => Navigator.pushNamed(
-                                context,
-                                '/payment-history',
-                              ),
+                          onTap: () => context.go('/payment-history'),
                         ),
                         // Show admin option if user is admin
                         currentUserAsync.when(
@@ -114,9 +111,7 @@ class AppDrawer extends ConsumerWidget {
                                 context: context,
                                 icon: Icons.admin_panel_settings,
                                 title: 'Admin',
-                                onTap:
-                                    () =>
-                                        Navigator.pushNamed(context, '/admin'),
+                                onTap: () => context.go('/admin'),
                               );
                             }
                             return const SizedBox.shrink();
@@ -131,7 +126,7 @@ class AppDrawer extends ConsumerWidget {
                           title: 'Logout',
                           onTap: () {
                             ref.read(logoutProvider)();
-                            Navigator.pushReplacementNamed(context, '/');
+                            context.go('/');
                           },
                         ),
                       ],
@@ -145,14 +140,13 @@ class AppDrawer extends ConsumerWidget {
                           context: context,
                           icon: Icons.login,
                           title: 'Login',
-                          onTap: () => Navigator.pushNamed(context, '/login'),
+                          onTap: () => context.go('/login'),
                         ),
                         _buildDrawerItem(
                           context: context,
                           icon: Icons.person_add,
                           title: 'Sign Up',
-                          onTap:
-                              () => Navigator.pushNamed(context, '/register'),
+                          onTap: () => context.go('/register'),
                         ),
                       ],
                     );

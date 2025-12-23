@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
 
 /// Modal dialog for viewing full-size logo image with position and dimension details.
@@ -90,40 +91,29 @@ class LogoPreviewDialog extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.network(
-          logo.publicUrl,
+        child: CachedNetworkImage(
+          imageUrl: logo.publicUrl,
           fit: BoxFit.contain,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Container(
-              height: 300,
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(
-                    value:
-                        loadingProgress.expectedTotalBytes != null
-                            ? loadingProgress.cumulativeBytesLoaded /
-                                loadingProgress.expectedTotalBytes!
-                            : null,
-                    color: Colors.red[300],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Loading image...',
-                    style: GoogleFonts.roboto(
-                      fontSize: 14,
-                      color: Colors.grey[600],
+          placeholder:
+              (context, url) => Container(
+                height: 300,
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(color: Colors.red[300]),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Loading image...',
+                      style: GoogleFonts.roboto(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) {
-            return _buildErrorPlaceholder();
-          },
+          errorWidget: (context, url, error) => _buildErrorPlaceholder(),
         ),
       ),
     );

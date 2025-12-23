@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/widgets/utils/currency_formatter.dart';
@@ -19,15 +20,29 @@ class CartItemRow extends ConsumerWidget {
       child: Row(
         children: [
           if (showImage)
-            Container(
-              width: MediaQuery.of(context).size.width > 600 ? 60 : 40,
-              height: MediaQuery.of(context).size.width > 600 ? 60 : 40,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                image: DecorationImage(
-                  image: NetworkImage(item.product.imageUrl),
-                  fit: BoxFit.cover,
-                ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: CachedNetworkImage(
+                imageUrl: item.product.imageUrl,
+                width: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                height: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                fit: BoxFit.cover,
+                placeholder:
+                    (context, url) => Container(
+                      width: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                      height: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                      color: Colors.grey[300],
+                      child: const Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                errorWidget:
+                    (context, url, error) => Container(
+                      width: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                      height: MediaQuery.of(context).size.width > 600 ? 60 : 40,
+                      color: Colors.grey[300],
+                      child: const Icon(Icons.image_not_supported, size: 20),
+                    ),
               ),
             ),
           if (showImage) const SizedBox(width: 12),

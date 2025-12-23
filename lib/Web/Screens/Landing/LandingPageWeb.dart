@@ -1,15 +1,16 @@
 import 'package:custom_ware_clothes/model/example_data.dart';
+import 'package:custom_ware_clothes/Provider/mobile_nav_provider.dart';
 
 import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/landing/promo_section.dart';
 import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart';
 import 'package:custom_ware_clothes/widgets/scroll/horizontal_wheel_scroll.dart';
-import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 import 'package:custom_ware_clothes/widgets/text/animated_text_widget.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 final List<ExampleData> _exampleData = [
@@ -85,52 +86,18 @@ class _TabsWebState extends State<TabsWeb> {
         child: InkWell(
           onTap: () {
             if (mounted) {
-              // Use rootNavigator to ensure we're using the top-level navigator
+              // Use pushReplacementNamed for main tabs to avoid route stacking
+              // This improves performance by not keeping old routes in memory
               switch (widget.title) {
                 case "Login":
-                  print('Login TabsWeb - using MaterialPageRoute');
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
-                  );
+                  NavigationHelper.goToLogin(context);
                   break;
                 case "Sign Up":
-                  print('Sign Up TabsWeb - using MaterialPageRoute');
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (context) => const RegistrationPage(),
-                    ),
-                  );
-                  break;
-                case "Products":
-                  print('Products TabsWeb - using root navigator to /Products');
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/Products');
-                  break;
-                case "Contacts":
-                  print('Contacts TabsWeb - using root navigator to /contacts');
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/contacts');
-                  break;
-                case "About":
-                  print('About TabsWeb - using root navigator to /about');
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed('/about');
-                  break;
-                case "Home":
-                  print('Home TabsWeb - using root navigator to /');
-                  Navigator.of(context, rootNavigator: true).pushNamed('/');
+                  NavigationHelper.goToRegister(context);
                   break;
                 default:
-                  Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).pushNamed(widget.route);
+                  // Use go_router for main navigation tabs
+                  NavigationHelper.goTo(context, widget.route);
               }
             }
           },
@@ -152,13 +119,16 @@ class LandingPageWeb extends StatefulWidget {
 }
 
 class _LandingPageWebState extends State<LandingPageWeb>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late double maxWidth;
   late double maxHeight;
   bool _isDisposed = false;
   bool _isInitialized = false;
   late ScrollController _scrollController;
   bool _isScrolled = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -204,6 +174,9 @@ class _LandingPageWebState extends State<LandingPageWeb>
 
   @override
   Widget build(BuildContext context) {
+    // Required call for AutomaticKeepAliveClientMixin to work properly
+    super.build(context);
+
     if (_isDisposed || !mounted || !_isInitialized) {
       print("LandingPageWeb build aborted - not mounted or not initialized");
       return const SizedBox.shrink();
@@ -256,10 +229,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                         title: const Text('Home'),
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pushNamed('/');
+                          NavigationHelper.goToHome(context);
                         },
                       ),
                       ListTile(
@@ -268,10 +238,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                         title: const Text('Products'),
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pushNamed('/Products');
+                          NavigationHelper.goToProducts(context);
                         },
                       ),
                       ListTile(
@@ -280,10 +247,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                         title: const Text('Reviews'),
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pushNamed('/reviews');
+                          NavigationHelper.goToReviews(context);
                         },
                       ),
                       ListTile(
@@ -292,10 +256,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                         title: const Text('Contacts'),
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pushNamed('/contacts');
+                          NavigationHelper.goToContacts(context);
                         },
                       ),
                       ListTile(
@@ -304,10 +265,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                         title: const Text('About'),
                         onTap: () {
                           Navigator.pop(context);
-                          Navigator.of(
-                            context,
-                            rootNavigator: true,
-                          ).pushNamed('/about');
+                          NavigationHelper.goToAbout(context);
                         },
                       ),
                     ],
@@ -416,10 +374,28 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                 onPressed: () {
                                   if (mounted && context.mounted) {
                                     print("Explore Products button pressed");
-                                    Navigator.of(
-                                      context,
-                                      rootNavigator: true,
-                                    ).pushNamed('/Products');
+                                    // Check if we're in mobile view (MobileShell uses IndexedStack)
+                                    final screenWidth =
+                                        MediaQuery.of(context).size.width;
+                                    if (screenWidth < 600) {
+                                      // On mobile, we need to update the nav index instead of pushing route
+                                      // Products is at index 1 in MobileShell's IndexedStack
+                                      // Import and use the provider if available, otherwise fall back to route
+                                      try {
+                                        final container =
+                                            ProviderScope.containerOf(context);
+                                        container
+                                            .read(
+                                              mobileNavIndexProvider.notifier,
+                                            )
+                                            .state = 1;
+                                      } catch (e) {
+                                        // Fallback to route navigation if provider not available
+                                        NavigationHelper.goToProducts(context);
+                                      }
+                                    } else {
+                                      NavigationHelper.goToProducts(context);
+                                    }
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(
@@ -454,26 +430,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                           height: 80,
                         ),
                       ),
-                      // Nav bar positioned at the top
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: AnimatedOpacity(
-                          opacity: _isScrolled ? 0.0 : 1.0,
-                          duration: const Duration(milliseconds: 300),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.3),
-                              borderRadius: const BorderRadius.only(
-                                bottomLeft: Radius.circular(20),
-                                bottomRight: Radius.circular(20),
-                              ),
-                            ),
-                            child: const LandingNavBar(),
-                          ),
-                        ),
-                      ),
+                      // Nav bar removed - NavigationShell provides the top nav bar for desktop
                     ],
                   ),
                   collapseMode: CollapseMode.parallax,

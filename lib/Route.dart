@@ -1,3 +1,23 @@
+// =============================================================================
+// DEPRECATED: This file is no longer used.
+// =============================================================================
+//
+// The application has migrated from Navigator 1.0 to go_router for improved
+// navigation performance and URL handling.
+//
+// New routing implementation:
+// - lib/router/app_router.dart - Main GoRouter configuration
+// - lib/router/route_paths.dart - Route path constants
+// - lib/router/route_extras.dart - Route extra data models
+// - lib/widgets/navigation/navigation_shell.dart - Persistent navigation shell
+// - lib/utils/navigation_helper.dart - Navigation helper methods
+//
+// Migration completed as part of the navigation-performance-optimization spec.
+// This file is kept for reference only and will be removed in a future release.
+//
+// Requirements: 1.1 - Migrate to go_router package
+// =============================================================================
+
 import 'package:custom_ware_clothes/Web/Screens/admin/admin_page.dart';
 import 'package:custom_ware_clothes/Web/Screens/about/about_page.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/ForgotPassword.dart';
@@ -22,10 +42,38 @@ import 'package:custom_ware_clothes/Web/Screens/Landing/LandingPageWeb.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
 import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 
+/// @Deprecated('Use AppRouter from lib/router/app_router.dart instead')
+///
+/// This class provided Navigator 1.0 routing using onGenerateRoute.
+/// It has been replaced by go_router with ShellRoute for better performance.
+///
+/// Migration guide:
+/// - Replace `Navigator.pushNamed(context, '/route')` with `context.go('/route')`
+/// - Replace `Navigator.pushReplacementNamed` with `context.go` or `context.pushReplacement`
+/// - Use `NavigationHelper` from lib/utils/navigation_helper.dart for convenience methods
+/// - Route paths are defined in `RoutePaths` from lib/router/route_paths.dart
+///
+/// See lib/router/app_router.dart for the new routing implementation.
+@Deprecated(
+  'Use AppRouter from lib/router/app_router.dart instead. '
+  'This class will be removed in a future release.',
+)
 class Routes {
   /// Mobile breakpoint width - screens narrower than this use MobileShell
+  @Deprecated('Use responsive layout detection in NavigationShell instead')
   static const double mobileBreakpoint = 600.0;
 
+  /// @Deprecated('Use AppRouter.createRouter() from lib/router/app_router.dart instead')
+  ///
+  /// This method generated routes using Navigator 1.0 pattern.
+  /// The new go_router implementation provides:
+  /// - Declarative routing with ShellRoute for persistent navigation
+  /// - Better URL handling and deep linking
+  /// - Improved performance by not rebuilding the navigation shell
+  @Deprecated(
+    'Use AppRouter.createRouter() from lib/router/app_router.dart instead. '
+    'This method will be removed in a future release.',
+  )
   static Route<dynamic> generateRoute(RouteSettings settings) {
     // Wrap each page with CartDrawerWrapper to provide the cart drawer
     Widget wrapWithDrawer(Widget page) {

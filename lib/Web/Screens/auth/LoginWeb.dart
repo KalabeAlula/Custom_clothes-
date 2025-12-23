@@ -1,5 +1,6 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/widgets/auth/google_auth_button.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         if (user != null && user.emailConfirmedAt != null) {
           // User is already logged in and verified
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
+            NavigationHelper.goToHome(context);
           });
           return _buildLoadingScreen();
         }
@@ -57,7 +58,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back, color: Colors.black),
                   onPressed: () {
-                    Navigator.of(context).pushReplacementNamed('/');
+                    NavigationHelper.goToHome(context);
                   },
                   tooltip: 'Back to Home',
                 ),
@@ -144,9 +145,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             alignment: Alignment.centerRight,
                             child: TextButton(
                               onPressed: () {
-                                Navigator.of(
-                                  context,
-                                ).pushNamed('/forgot-password');
+                                NavigationHelper.goToForgotPassword(context);
                               },
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
@@ -226,9 +225,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             label: 'Sign in with Google',
                             onSuccess: () {
                               if (mounted) {
-                                Navigator.of(
-                                  context,
-                                ).popUntil((route) => route.isFirst);
+                                NavigationHelper.goToHome(context);
                               }
                             },
                           ),
@@ -250,7 +247,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 onPressed: () {
-                                  Navigator.of(context).pushNamed('/register');
+                                  NavigationHelper.goToRegister(context);
                                 },
                                 child: Text(
                                   "Don't have an account? ",
@@ -337,7 +334,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (_formKey.currentState!.validate()) {
       final success = await ref.read(loginFormProvider.notifier).login();
       if (success && mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        NavigationHelper.goToHome(context);
       }
     }
   }

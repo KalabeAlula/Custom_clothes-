@@ -3,9 +3,9 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
 import 'package:custom_ware_clothes/Web/Screens/profile/change_password_widget.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/shared/app_drawer.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,7 +17,8 @@ class ProfilePage extends ConsumerStatefulWidget {
   _ProfilePageState createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends ConsumerState<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage>
+    with AutomaticKeepAliveClientMixin {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -27,6 +28,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   // Define a breakpoint for switching between mobile and desktop layouts.
   static const double mobileBreakpoint = 768.0;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -48,6 +52,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Required call for AutomaticKeepAliveClientMixin to work properly
+    super.build(context);
+
     final userProfileAsync = ref.watch(currentUserProvider);
     final cartItems = ref.watch(cartProvider);
 
@@ -61,7 +68,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       endDrawer: const CartDrawer(),
       body: Column(
         children: [
-          const LandingNavBar(),
+          // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
           Expanded(
             child: userProfileAsync.when(
               data: (userProfile) {
@@ -250,9 +257,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               width: double.infinity,
                               child: ElevatedButton.icon(
                                 onPressed:
-                                    () => Navigator.pushNamed(
+                                    () => NavigationHelper.goToPaymentHistory(
                                       context,
-                                      '/payment-history',
                                     ),
                                 icon: const Icon(Icons.receipt_long),
                                 label: const Text('View Payment History'),
@@ -375,9 +381,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               child: ElevatedButton(
                                 onPressed:
                                     cartItems.isNotEmpty
-                                        ? () => Navigator.pushNamed(
+                                        ? () => NavigationHelper.goToCheckout(
                                           context,
-                                          '/checkout',
                                         )
                                         : null,
                                 style: ElevatedButton.styleFrom(
@@ -400,7 +405,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ElevatedButton.icon(
                       onPressed: () {
                         ref.read(logoutProvider)();
-                        Navigator.of(context).pushReplacementNamed('/');
+                        NavigationHelper.goToHome(context);
                       },
                       icon: const Icon(Icons.logout),
                       label: const Text('Logout'),

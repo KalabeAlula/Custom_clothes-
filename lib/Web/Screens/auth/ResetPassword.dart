@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/utils/password_reset_utils.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 class ResetPasswordPage extends ConsumerStatefulWidget {
   const ResetPasswordPage({super.key});
@@ -266,7 +267,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                           ),
                         ),
                         onPressed: () {
-                          Navigator.of(context).pushReplacementNamed('/login');
+                          NavigationHelper.goToLogin(context);
                         },
                         child: Text(
                           'Go to Login',
@@ -284,7 +285,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                       padding: const EdgeInsets.only(top: 16.0),
                       child: TextButton(
                         onPressed: () {
-                          Navigator.of(context).pushReplacementNamed('/login');
+                          NavigationHelper.goToLogin(context);
                         },
                         child: Text(
                           'Back to Login',

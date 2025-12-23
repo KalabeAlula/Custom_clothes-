@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/widgets/auth/google_auth_button.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 class RegistrationPage extends ConsumerStatefulWidget {
   const RegistrationPage({super.key});
@@ -61,7 +62,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                Navigator.of(context).pushReplacementNamed('/login');
+                NavigationHelper.replaceTo(context, '/login');
               },
               child: Text(
                 'OK',
@@ -86,7 +87,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
       data: (user) {
         if (user != null && user.emailConfirmedAt != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
+            NavigationHelper.goToHome(context);
           });
           return _buildLoadingScreen();
         }
@@ -105,7 +106,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back, color: Colors.black),
                   onPressed: () {
-                    Navigator.of(context).pushReplacementNamed('/');
+                    NavigationHelper.goToHome(context);
                   },
                   tooltip: 'Back to Home',
                 ),
@@ -178,9 +179,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
                             label: 'Sign up with Google',
                             onSuccess: () {
                               if (mounted) {
-                                Navigator.of(
-                                  context,
-                                ).popUntil((route) => route.isFirst);
+                                NavigationHelper.goToHome(context);
                               }
                             },
                           ),
@@ -417,7 +416,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
           style: GoogleFonts.roboto(color: Colors.grey[400]),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pushNamed('/login'),
+          onPressed: () => NavigationHelper.goToLogin(context),
           child: Text(
             'Login',
             style: GoogleFonts.roboto(

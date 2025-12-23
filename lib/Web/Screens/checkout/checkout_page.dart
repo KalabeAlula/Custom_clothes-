@@ -18,6 +18,7 @@ import 'package:custom_ware_clothes/widgets/utils/currency_formatter.dart';
 import 'package:custom_ware_clothes/widgets/cart/large_order_disclaimer.dart';
 import 'package:custom_ware_clothes/widgets/cart/order_summary_card.dart';
 import 'package:custom_ware_clothes/widgets/cart/checkout_form.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:math';
 
@@ -309,15 +310,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
         // Navigate to success page or show success message
         if (mounted) {
-          Navigator.of(context).pushReplacementNamed(
-            '/checkout/success',
-            arguments: {
-              'txRef': txRef,
-              'items': cartItems,
-              'total': totalAmount,
-              'orderId': createdOrder.id,
-              'paymentMethod': _selectedPaymentMethod,
-            },
+          NavigationHelper.goToCheckoutSuccess(
+            context,
+            txRef: txRef,
+            items: cartItems,
+            total: totalAmount,
+            orderId: createdOrder.id,
+            paymentMethod: _selectedPaymentMethod,
           );
         }
       } else {
@@ -338,15 +337,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
               );
 
-              Navigator.of(context).pushReplacementNamed(
-                '/checkout/success',
-                arguments: {
-                  'txRef': txRef,
-                  'items': cartItems,
-                  'total': totalAmount,
-                  'orderId': createdOrder.id,
-                  'paymentMethod': _selectedPaymentMethod,
-                },
+              NavigationHelper.goToCheckoutSuccess(
+                context,
+                txRef: txRef,
+                items: cartItems,
+                total: totalAmount,
+                orderId: createdOrder.id,
+                paymentMethod: _selectedPaymentMethod,
               );
             }
           });

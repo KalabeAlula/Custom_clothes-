@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/Core/image_optimization_service.dart';
 
 class ProductTab extends ConsumerStatefulWidget {
@@ -407,7 +408,17 @@ class _ProductTabState extends ConsumerState<ProductTab> {
               _imageUrl != null
                   ? ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.network(_imageUrl!, fit: BoxFit.cover),
+                    child: CachedNetworkImage(
+                      imageUrl: _imageUrl!,
+                      fit: BoxFit.cover,
+                      placeholder:
+                          (context, url) => const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                      errorWidget:
+                          (context, url, error) =>
+                              const Icon(Icons.image_not_supported, size: 48),
+                    ),
                   )
                   : _imageBytes != null
                   ? ClipRRect(

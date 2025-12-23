@@ -1,9 +1,9 @@
-import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 
 class CartDrawer extends StatelessWidget {
@@ -119,17 +119,35 @@ class CartDrawer extends StatelessWidget {
                             child: Row(
                               children: [
                                 // Product image
-                                Container(
-                                  width: 60,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    image: DecorationImage(
-                                      image: NetworkImage(
-                                        item.product.imageUrl,
-                                      ),
-                                      fit: BoxFit.cover,
-                                    ),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: CachedNetworkImage(
+                                    imageUrl: item.product.imageUrl,
+                                    width: 60,
+                                    height: 60,
+                                    fit: BoxFit.cover,
+                                    placeholder:
+                                        (context, url) => Container(
+                                          width: 60,
+                                          height: 60,
+                                          color: Colors.grey[700],
+                                          child: const Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white54,
+                                            ),
+                                          ),
+                                        ),
+                                    errorWidget:
+                                        (context, url, error) => Container(
+                                          width: 60,
+                                          height: 60,
+                                          color: Colors.grey[700],
+                                          child: const Icon(
+                                            Icons.image_not_supported,
+                                            color: Colors.white54,
+                                          ),
+                                        ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),

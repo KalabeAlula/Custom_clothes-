@@ -5,6 +5,7 @@ import 'package:custom_ware_clothes/model/cartItem.dart';
 import 'package:custom_ware_clothes/model/customLogo.dart';
 import 'package:custom_ware_clothes/model/payment_verification_result.dart';
 import 'package:custom_ware_clothes/services/payment_verification_service.dart';
+import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -528,7 +529,7 @@ class _CheckoutSuccessPageState extends ConsumerState<CheckoutSuccessPage> {
                       child: CustomButton(
                         text: 'Continue Shopping',
                         onTap: () {
-                          Navigator.of(context).pushReplacementNamed('/');
+                          NavigationHelper.goToHome(context);
                         },
                       ),
                     ),

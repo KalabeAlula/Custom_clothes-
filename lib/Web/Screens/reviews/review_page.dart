@@ -5,7 +5,6 @@ import 'package:custom_ware_clothes/model/review.dart';
 import 'package:custom_ware_clothes/View/ReviewView.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:custom_ware_clothes/widgets/landing/landing_nav_bar.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
 import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'dart:async';
@@ -194,8 +193,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
             ),
           ),
 
-          // LandingNavBar at the top of the body
-          const LandingNavBar(),
+          // LandingNavBar removed - NavigationShell provides the top nav bar for desktop
 
           // Rest of the content wrapped in Expanded and SingleChildScrollView
           Expanded(

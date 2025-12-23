@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/model/paid_order_with_logo.dart';
 import 'package:custom_ware_clothes/model/orderItem.dart';
 
@@ -330,33 +331,25 @@ class PaidOrderCard extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(7),
-              child: Image.network(
-                logo.publicUrl,
+              child: CachedNetworkImage(
+                imageUrl: logo.publicUrl,
                 fit: BoxFit.cover,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Center(
-                    child: CircularProgressIndicator(
-                      value:
-                          loadingProgress.expectedTotalBytes != null
-                              ? loadingProgress.cumulativeBytesLoaded /
-                                  loadingProgress.expectedTotalBytes!
-                              : null,
-                      strokeWidth: 2,
-                      color: Colors.red[300],
+                placeholder:
+                    (context, url) => Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.red[300],
+                      ),
                     ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey[200],
-                    child: Icon(
-                      Icons.broken_image,
-                      color: Colors.grey[500],
-                      size: 32,
+                errorWidget:
+                    (context, url, error) => Container(
+                      color: Colors.grey[200],
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.grey[500],
+                        size: 32,
+                      ),
                     ),
-                  );
-                },
               ),
             ),
           ),
