@@ -249,7 +249,7 @@ class LandingNavBar extends ConsumerWidget {
                         icon: Icon(Icons.person, color: Colors.red[200]),
                         onPressed: () {
                           if (context.mounted) {
-                            Navigator.pushNamed(context, '/profile');
+                            context.go('/profile');
                           }
                         },
                         tooltip: 'Profile',
