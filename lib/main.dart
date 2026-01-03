@@ -13,11 +13,17 @@ import 'package:custom_ware_clothes/config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Use path-based URL strategy for clean URLs (no hash #)
+  // This enables URLs like /reset-password instead of /#/reset-password
+  // Required for Supabase auth redirects to work correctly
+  usePathUrlStrategy();
 
   // Determine environment (could be set via environment variables or build configuration)
   // For now, defaulting to development - this should be configurable in production

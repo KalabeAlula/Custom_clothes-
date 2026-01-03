@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/Provider/payment_persistence_provider.dart';
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
@@ -102,12 +103,8 @@ class _PaidTransactionsTabState extends ConsumerState<PaidTransactionsTab> {
       'Navigating to order details for payment ${payment.id}, order ${payment.orderId}',
     );
 
-    // Navigate to order details page with order ID
-    Navigator.pushNamed(
-      context,
-      '/order-details',
-      arguments: {'orderId': payment.orderId},
-    );
+    // Navigate to order details page with order ID using go_router
+    context.go('/order-details', extra: {'orderId': payment.orderId});
   }
 
   @override
@@ -469,7 +466,7 @@ class _PaidTransactionsTabState extends ConsumerState<PaidTransactionsTab> {
           ),
           const SizedBox(height: 24),
           ElevatedButton(
-            onPressed: () => Navigator.pushNamed(context, '/Products'),
+            onPressed: () => context.go('/Products'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red[200],
               foregroundColor: Colors.white,

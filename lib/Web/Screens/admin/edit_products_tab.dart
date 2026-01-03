@@ -454,10 +454,13 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
   }
 
   void _showDeleteConfirmation(custom.Product product) {
+    // Capture ScaffoldMessenger before showing dialog to avoid deactivated widget issues
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
     showDialog(
       context: context,
       builder:
-          (context) => AlertDialog(
+          (dialogContext) => AlertDialog(
             title: Text(
               'Confirm Delete',
               style: GoogleFonts.roboto(
@@ -471,7 +474,7 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(dialogContext),
                 child: Text(
                   'Cancel',
                   style: GoogleFonts.roboto(color: Colors.grey[700]),
@@ -485,31 +488,28 @@ class _EditProductsTabState extends ConsumerState<EditProductsTab> {
                   ),
                 ),
                 onPressed: () async {
-                  Navigator.pop(context);
+                  Navigator.pop(dialogContext);
                   setState(() => _isDeleting = true);
 
                   try {
-                    // Using updateProduct to delete the product by setting a flag or updating its status
+                    // Actually delete the product from the database
                     await ref
                         .read(viewModel.productViewModelProvider)
-                        .updateProduct(
-                          product.copyWith(
-                            // Mark as deleted or inactive
-                            stockQuantity: 0,
-                          ),
-                        );
-                    ScaffoldMessenger.of(context).showSnackBar(
+                        .deleteProduct(product.id, imageUrl: product.imageUrl);
+                    scaffoldMessenger.showSnackBar(
                       SnackBar(
                         content: Text('${product.name} has been deleted'),
                       ),
                     );
                     ref.refresh(productListProvider);
                   } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    scaffoldMessenger.showSnackBar(
                       SnackBar(content: Text('Error deleting product: $e')),
                     );
                   } finally {
-                    setState(() => _isDeleting = false);
+                    if (mounted) {
+                      setState(() => _isDeleting = false);
+                    }
                   }
                 },
                 child: Text(

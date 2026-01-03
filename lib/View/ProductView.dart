@@ -27,10 +27,13 @@ class ProductViewModel {
 
   Future<List<custom.Product>> getAllProducts() async {
     try {
-      final response = await _supabase.from('products').select('''
+      final response = await _supabase
+          .from('products')
+          .select('''
         *,
         categories!category_id(name)
-      ''');
+      ''')
+          .eq('is_active', true);
       return (response as List<dynamic>).map((p) {
         final productJson = p as Map<String, dynamic>;
         productJson['category'] = productJson['categories']?['name'] as String?;
@@ -50,7 +53,8 @@ class ProductViewModel {
         *,
         categories!category_id(name)
       ''')
-          .eq('category_id', categoryId);
+          .eq('category_id', categoryId)
+          .eq('is_active', true);
       return (response as List<dynamic>).map((p) {
         final productJson = p as Map<String, dynamic>;
         productJson['category'] = productJson['categories']?['name'] as String?;
@@ -173,6 +177,21 @@ class ProductViewModel {
       print('Deleted old image: $fileName');
     } catch (e) {
       print('Error deleting old image: $e');
+    }
+  }
+
+  Future<void> deleteProduct(int productId, {String? imageUrl}) async {
+    try {
+      // Soft delete - mark product as inactive instead of hard delete
+      // This preserves order history while hiding the product from the catalog
+      await _supabase
+          .from('products')
+          .update({'is_active': false})
+          .eq('id', productId);
+      print('Soft deleted product: $productId');
+    } catch (e) {
+      print('Error deleting product: $e');
+      rethrow;
     }
   }
 }

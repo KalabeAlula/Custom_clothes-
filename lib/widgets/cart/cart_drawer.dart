@@ -2,6 +2,7 @@ import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/Provider/color_mappings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
@@ -348,7 +349,10 @@ class CartDrawer extends StatelessWidget {
                         child: CustomButton(
                           text: 'Checkout',
                           onTap: () {
-                            Navigator.of(context).pushNamed('/checkout');
+                            Navigator.of(
+                              context,
+                            ).pop(); // Close the drawer first
+                            context.go('/checkout');
                           },
                           padding: const EdgeInsets.symmetric(
                             vertical: 12,

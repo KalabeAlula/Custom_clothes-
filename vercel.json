@@ -2,5 +2,8 @@
   "version": 2,
   "buildCommand": "flutter build web",
   "outputDirectory": "build/web",
-  "public": true
+  "public": true,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 } 

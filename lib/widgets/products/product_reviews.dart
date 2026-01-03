@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:custom_ware_clothes/model/review.dart';
 import 'package:custom_ware_clothes/View/ReviewView.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -71,10 +72,9 @@ class ProductReviews extends ConsumerWidget {
                     }
 
                     // Navigate to reviews page with this product pre-selected
-                    Navigator.pushNamed(
-                      context,
+                    context.go(
                       '/reviews',
-                      arguments: {'preselectedProductId': productId},
+                      extra: {'preselectedProductId': productId},
                     );
                   },
                   icon: const Icon(Icons.rate_review),
@@ -87,10 +87,9 @@ class ProductReviews extends ConsumerWidget {
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(
-                      context,
+                    context.go(
                       '/reviews',
-                      arguments: {'preselectedProductId': productId},
+                      extra: {'preselectedProductId': productId},
                     );
                   },
                   child: Text(
@@ -200,7 +199,7 @@ class ProductReviews extends ConsumerWidget {
                     child: Center(
                       child: TextButton.icon(
                         onPressed: () {
-                          Navigator.pushNamed(context, '/reviews');
+                          context.go('/reviews');
                         },
                         icon: Icon(Icons.more_horiz, color: Colors.red[200]),
                         label: Text(

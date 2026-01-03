@@ -1,5 +1,6 @@
 import 'package:custom_ware_clothes/widgets/painter/wave_painter.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class PromoSection extends StatelessWidget {
   const PromoSection({Key? key}) : super(key: key);
@@ -50,7 +51,7 @@ class PromoSection extends StatelessWidget {
                   const SizedBox(height: 32),
                   ElevatedButton(
                     onPressed: () {
-                      Navigator.pushNamed(context, '/contacts');
+                      context.go('/contacts');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFF28C82),

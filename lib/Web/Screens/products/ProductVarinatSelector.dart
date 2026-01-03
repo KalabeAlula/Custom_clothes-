@@ -6,6 +6,7 @@ import 'package:custom_ware_clothes/widgets/utils/custom_button.dart';
 import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class ProductVariantSelector extends ConsumerStatefulWidget {
   final Product product;
@@ -170,7 +171,7 @@ class _ProductVariantSelectorState
                           onPressed: () {
                             Navigator.pop(context);
                             // Redirect to contact page
-                            Navigator.pushNamed(context, '/contact');
+                            context.go('/contacts');
                           },
                           child: const Text('Contact Us'),
                           style: TextButton.styleFrom(

@@ -1,8 +1,6 @@
 import 'package:custom_ware_clothes/Provider/User_Provider.dart';
 import 'package:custom_ware_clothes/Provider/cart_providers.dart';
 import 'package:custom_ware_clothes/widgets/cart/cart_drawer.dart';
-import 'package:custom_ware_clothes/Web/Screens/auth/LoginWeb.dart';
-import 'package:custom_ware_clothes/Web/Screens/auth/Signup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -249,7 +247,7 @@ class LandingNavBar extends ConsumerWidget {
                         icon: Icon(Icons.person, color: Colors.red[200]),
                         onPressed: () {
                           if (context.mounted) {
-                            Navigator.pushNamed(context, '/profile');
+                            context.go('/profile');
                           }
                         },
                         tooltip: 'Profile',
@@ -283,15 +281,7 @@ class LandingNavBar extends ConsumerWidget {
               if (isDesktop)
                 TextButton(
                   onPressed: () {
-                    print(
-                      "Direct login button pressed from landing_nav_bar.dart",
-                    );
-                    // Directly navigate to login page with MaterialPageRoute to bypass any nested navigators
-                    Navigator.of(context, rootNavigator: true).push(
-                      MaterialPageRoute(
-                        builder: (context) => const LoginPage(),
-                      ),
-                    );
+                    context.go('/login');
                   },
                   child: Text(
                     "Login",
@@ -305,15 +295,7 @@ class LandingNavBar extends ConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () {
-                  print(
-                    "Direct sign up button pressed from landing_nav_bar.dart",
-                  );
-                  // Directly navigate to registration page with MaterialPageRoute to bypass any nested navigators
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (context) => const RegistrationPage(),
-                    ),
-                  );
+                  context.go('/register');
                 },
                 icon: const Icon(Icons.login, size: 16),
                 label: Text(isDesktop ? 'Sign Up' : ''),

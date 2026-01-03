@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class ServicesAboutSection extends StatelessWidget {
   const ServicesAboutSection({Key? key}) : super(key: key);
@@ -24,55 +25,55 @@ class ServicesAboutSection extends StatelessWidget {
             builder: (context, constraints) {
               // Check if we're on a mobile screen (width less than 600)
               final isMobile = MediaQuery.of(context).size.width < 600;
-              
+
               // For mobile, use a Column layout
               if (isMobile) {
                 return Column(
                   children: [
-                _buildServiceCard(
-                   context: context,
-                  icon: Icons.print,
-                  title: "Custom T-Shirt Printing",
-                  description:
-                      "High-quality digital and screen printing for your custom designs",
-                  onTap: () {
-                    print("Tapped Custom T-Shirt Printing");
-                  },
-                ),
-                const SizedBox(height: 16),
-                _buildServiceCard(
-                   context: context,
-                  icon: Icons.support_agent,
-                  title: "Customer Services",
-                  description:
-                      "Dedicated support to ensure your complete satisfaction",
-                  onTap: () {
-                    print("Tapped Customer Services");
-                  },
-                ),
-                const SizedBox(width: 16),
-                _buildServiceCard(
-                   context: context,
-                  icon: Icons.inventory,
-                  title: "Bulk Orders",
-                  description:
-                      "Special rates for bulk orders and business merchandise",
-                  onTap: () {
-                    print("Tapped Bulk Orders");
-                  },
-                ),
-                const SizedBox(width: 16),
-                _buildServiceCard(
-                   context: context,
-                  icon: Icons.table_chart,
-                  title: "Online Comfort",
-                  description:
-                      "All the work is done online, so you can order from anywhere",
-                  onTap: () {
-                    print("Tapped Online Comfort Table");
-                  },
-                ),
-              ],
+                    _buildServiceCard(
+                      context: context,
+                      icon: Icons.print,
+                      title: "Custom T-Shirt Printing",
+                      description:
+                          "High-quality digital and screen printing for your custom designs",
+                      onTap: () {
+                        print("Tapped Custom T-Shirt Printing");
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _buildServiceCard(
+                      context: context,
+                      icon: Icons.support_agent,
+                      title: "Customer Services",
+                      description:
+                          "Dedicated support to ensure your complete satisfaction",
+                      onTap: () {
+                        print("Tapped Customer Services");
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    _buildServiceCard(
+                      context: context,
+                      icon: Icons.inventory,
+                      title: "Bulk Orders",
+                      description:
+                          "Special rates for bulk orders and business merchandise",
+                      onTap: () {
+                        print("Tapped Bulk Orders");
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    _buildServiceCard(
+                      context: context,
+                      icon: Icons.table_chart,
+                      title: "Online Comfort",
+                      description:
+                          "All the work is done online, so you can order from anywhere",
+                      onTap: () {
+                        print("Tapped Online Comfort Table");
+                      },
+                    ),
+                  ],
                 );
               } else {
                 // For larger screens, keep the horizontal scrolling layout
@@ -82,7 +83,7 @@ class ServicesAboutSection extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       _buildServiceCard(
-                         context: context,
+                        context: context,
                         icon: Icons.print,
                         title: "Custom T-Shirt Printing",
                         description:
@@ -93,7 +94,7 @@ class ServicesAboutSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       _buildServiceCard(
-                         context: context,
+                        context: context,
                         icon: Icons.support_agent,
                         title: "Customer Services",
                         description:
@@ -104,7 +105,7 @@ class ServicesAboutSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       _buildServiceCard(
-                         context: context,
+                        context: context,
                         icon: Icons.inventory,
                         title: "Bulk Orders",
                         description:
@@ -115,7 +116,7 @@ class ServicesAboutSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       _buildServiceCard(
-                         context: context,
+                        context: context,
                         icon: Icons.table_chart,
                         title: "Online Comfort",
                         description:
@@ -173,7 +174,7 @@ class ServicesAboutSection extends StatelessWidget {
                   children: [
                     ElevatedButton.icon(
                       onPressed: () {
-                        Navigator.pushNamed(context, '/contacts');
+                        context.go('/contacts');
                       },
                       icon: Icon(Icons.phone, color: Colors.red[200]),
                       label: Text(
@@ -193,7 +194,7 @@ class ServicesAboutSection extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       onPressed: () {
-                        Navigator.pushNamed(context, '/about');
+                        context.go('/about');
                       },
                       icon: Icon(Icons.email, color: Colors.red[200]),
                       label: Text(
@@ -222,7 +223,7 @@ class ServicesAboutSection extends StatelessWidget {
   }
 
   Widget _buildServiceCard({
-      required BuildContext context,
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String description,

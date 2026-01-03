@@ -1,4 +1,5 @@
 import 'package:custom_ware_clothes/Provider/auth_provider.dart';
+import 'package:custom_ware_clothes/Web/Screens/admin/category_management_tab.dart';
 import 'package:custom_ware_clothes/Web/Screens/admin/edit_products_tab.dart';
 import 'package:custom_ware_clothes/Web/Screens/admin/product_tab.dart';
 import 'package:custom_ware_clothes/Web/Screens/admin/stock_management_tab.dart';
@@ -62,7 +63,7 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 6, vsync: this);
+    _tabController = TabController(length: 7, vsync: this);
   }
 
   @override
@@ -74,7 +75,7 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
@@ -102,11 +103,13 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
             labelColor: Colors.red[200],
             unselectedLabelColor: Colors.grey,
             indicatorColor: Colors.red[200],
+            isScrollable: true,
             tabs: const [
               Tab(text: 'Products'),
               Tab(text: 'Edit Products'),
               Tab(text: 'Stock Management'),
               Tab(text: 'Transactions'),
+              Tab(text: 'Categories'),
               Tab(text: 'Color Management'),
               Tab(text: 'Paid Orders'),
             ],
@@ -119,6 +122,7 @@ class _AdminPageState extends ConsumerState<_AdminPageContent>
             const EditProductsTab(),
             const StockManagementTab(),
             const TransactionsTab(),
+            const CategoryManagementTab(),
             const ColorManagementTab(),
             const PaidOrdersTab(),
           ],

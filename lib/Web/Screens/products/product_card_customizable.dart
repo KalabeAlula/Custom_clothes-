@@ -39,7 +39,7 @@ class ProductCardCustomizable extends StatefulWidget {
     required this.onColorSelected,
     required this.onSizeSelected,
     required this.onQuantityChanged,
-     required this.logoScale,
+    required this.logoScale,
     required this.logoOffsetX,
     required this.logoOffsetY,
     required this.isPreview,
@@ -115,7 +115,7 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
 
     // Image optimization service
     final imageOptimizationService = ImageOptimizationService();
-    
+
     // Check screen width for responsive layout
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 800; // Threshold for mobile layout
@@ -155,18 +155,24 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
       shadowColor: Colors.grey.shade300,
       child: Padding(
         padding: EdgeInsets.all(isMobile ? 12 : 16),
-        child: isMobile 
-            ? _buildMobileLayout(context, fullImageUrl, imageOptimizationService, productSizes)
-            : _buildDesktopLayout(
-          context,
-          fullImageUrl,
-          imageOptimizationService,
-          productSizes,
-        ),
+        child:
+            isMobile
+                ? _buildMobileLayout(
+                  context,
+                  fullImageUrl,
+                  imageOptimizationService,
+                  productSizes,
+                )
+                : _buildDesktopLayout(
+                  context,
+                  fullImageUrl,
+                  imageOptimizationService,
+                  productSizes,
+                ),
       ),
     );
   }
-  
+
   // Mobile layout - stacked vertically
   Widget _buildMobileLayout(
     BuildContext context,
@@ -214,16 +220,17 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
                   if (widget.imageBytes != null)
                     Positioned.fill(
                       child: FractionallySizedBox(
-                        widthFactor: widget.logoScale,
-                        heightFactor: widget.logoScale,
-                        alignment: Alignment(widget.logoOffsetX, widget.logoOffsetY),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            image: DecorationImage(
-                              image: MemoryImage(widget.imageBytes!),
-                              fit: BoxFit.contain,
-                            ),
-                          ),
+                        widthFactor: widget.imageWidth / 100,
+                        heightFactor: widget.imageHeight / 100,
+                        alignment: Alignment(
+                          (widget.imageLeft / 50) -
+                              1, // Convert to Alignment range (-1 to 1)
+                          (widget.imageTop / 50) -
+                              1, // Convert to Alignment range (-1 to 1)
+                        ),
+                        child: Image.memory(
+                          widget.imageBytes!,
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ),
@@ -233,7 +240,10 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
                       top: 8,
                       right: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.red.withOpacity(0.8),
                           borderRadius: BorderRadius.circular(12),
@@ -278,248 +288,257 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
         // Color selection with larger touch targets
         Text(
           'Select Colors',
-          style: GoogleFonts.oswald(
-            fontSize: 18,
-            color: Colors.black,
-          ),
+          style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12, // More spacing for mobile
           runSpacing: 12,
-          children: widget.product.availableColors.map((color) {
-            return Tooltip(
-              message: color.colorName,
-              child: GestureDetector(
-                onTap: () {
-                  widget.onColorSelected(
-                    color,
-                    !widget.selectedColors.contains(color),
-                  );
-                },
-                child: Container(
-                  margin: const EdgeInsets.all(4),
-                  width: 40, // Larger for mobile
-                  height: 40, // Larger for mobile
-                  child: Stack(
-                    children: [
-                      // Black border/background
-                      Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.black,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      // Color with smaller size to show black border
-                      Padding(
-                        padding: const EdgeInsets.all(1),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
+          children:
+              widget.product.availableColors.map((color) {
+                return Tooltip(
+                  message: color.colorName,
+                  child: GestureDetector(
+                    onTap: () {
+                      widget.onColorSelected(
+                        color,
+                        !widget.selectedColors.contains(color),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.all(4),
+                      width: 40, // Larger for mobile
+                      height: 40, // Larger for mobile
+                      child: Stack(
+                        children: [
+                          // Black border/background
+                          Container(
+                            decoration: const BoxDecoration(
+                              color: Colors.black,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                      ),
-                      // Selection highlight
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.transparent,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: widget.selectedColors.contains(color)
-                                ? Colors.black
-                                : Colors.transparent,
-                            width: widget.selectedColors.contains(color) ? 3 : 0,
+                          // Color with smaller size to show black border
+                          Padding(
+                            padding: const EdgeInsets.all(1),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                           ),
-                        ),
+                          // Selection highlight
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color:
+                                    widget.selectedColors.contains(color)
+                                        ? Colors.black
+                                        : Colors.transparent,
+                                width:
+                                    widget.selectedColors.contains(color)
+                                        ? 3
+                                        : 0,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
-          }).toList(),
+                );
+              }).toList(),
         ),
         const SizedBox(height: 20),
         // Size selection with larger touch targets
         Text(
           'Select Sizes',
-          style: GoogleFonts.oswald(
-            fontSize: 18,
-            color: Colors.black,
-          ),
+          style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
         ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 10,
           runSpacing: 10,
-          children: productSizes.map((size) {
-            return FilterChip(
-              label: Text(
-                size,
-                style: TextStyle(fontSize: 16), // Larger text for mobile
-              ),
-              selected: widget.selectedSizes.contains(size),
-              onSelected: (isSelected) {
-                widget.onSizeSelected(size, isSelected);
-              },
-              selectedColor: Colors.red[200],
-              backgroundColor: Colors.white,
-              labelStyle: TextStyle(
-                color: widget.selectedSizes.contains(size)
-                    ? Colors.white
-                    : Colors.black,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(color: Colors.red[200]!),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8), // More padding for mobile
-            );
-          }).toList(),
+          children:
+              productSizes.map((size) {
+                return FilterChip(
+                  label: Text(
+                    size,
+                    style: TextStyle(fontSize: 16), // Larger text for mobile
+                  ),
+                  selected: widget.selectedSizes.contains(size),
+                  onSelected: (isSelected) {
+                    widget.onSizeSelected(size, isSelected);
+                  },
+                  selectedColor: Colors.red[200],
+                  backgroundColor: Colors.white,
+                  labelStyle: TextStyle(
+                    color:
+                        widget.selectedSizes.contains(size)
+                            ? Colors.white
+                            : Colors.black,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: Colors.red[200]!),
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ), // More padding for mobile
+                );
+              }).toList(),
         ),
         const SizedBox(height: 20),
         // Quantity selection with larger controls
         Text(
           'Set Quantity',
-          style: GoogleFonts.oswald(
-            fontSize: 18,
-            color: Colors.black,
-          ),
+          style: GoogleFonts.oswald(fontSize: 18, color: Colors.black),
         ),
         const SizedBox(height: 12),
         // Quantity selectors with better spacing for mobile
         Wrap(
           spacing: 12,
           runSpacing: 12,
-          children: widget.selectedColors.expand((color) {
-            return widget.selectedSizes.map((size) {
-              // Convert color to hex and create variant key using hex code
-              final colorHex = '#${color.value.toRadixString(16).substring(2)}';
-              final variantKey = '$colorHex-$size';
-              final quantity = widget.quantities[variantKey] ?? 0;
-              return Container(
-                width: MediaQuery.of(context).size.width > 400 ? 170 : MediaQuery.of(context).size.width * 0.8,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.red[200]!),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                            width: 16, // Larger for mobile
-                            height: 16, // Larger for mobile
-                          ),
-                          Text(
-                            "${color.colorName} - $size",
-                            style: TextStyle(
-                              fontSize: 14, // Larger for mobile
-                              color: Colors.black,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
-                        ],
-                      ),
+          children:
+              widget.selectedColors.expand((color) {
+                return widget.selectedSizes.map((size) {
+                  // Convert color to hex and create variant key using hex code
+                  final colorHex =
+                      '#${color.value.toRadixString(16).substring(2)}';
+                  final variantKey = '$colorHex-$size';
+                  final quantity = widget.quantities[variantKey] ?? 0;
+                  return Container(
+                    width:
+                        MediaQuery.of(context).size.width > 400
+                            ? 170
+                            : MediaQuery.of(context).size.width * 0.8,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.red[200]!),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.remove,
-                            size: 18, // Larger for mobile
-                            color: Colors.black,
-                          ),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 30, // Larger for mobile
-                            minHeight: 30, // Larger for mobile
-                          ),
-                          onPressed: quantity > 0
-                              ? () {
-                                  widget.onQuantityChanged(
-                                    variantKey,
-                                    quantity - 1,
-                                  );
-                                  _updateControllerText(
-                                    variantKey,
-                                    quantity - 1,
-                                  );
-                                }
-                              : null,
-                        ),
-                        Container(
-                          width: 30, // Larger for mobile
-                          height: 30, // Larger for mobile
-                          alignment: Alignment.center,
-                          margin: const EdgeInsets.only(bottom: 3),
-                          child: TextField(
-                            controller: _getControllerForVariant(variantKey),
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16, // Larger for mobile
-                              color: Colors.black,
-                              height: 1.0,
-                            ),
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                              isDense: true,
-                            ),
-                            onChanged: (value) =>
-                                _handleTextQuantityChange(variantKey, value),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                ),
+                                width: 16, // Larger for mobile
+                                height: 16, // Larger for mobile
+                              ),
+                              Text(
+                                "${color.colorName} - $size",
+                                style: TextStyle(
+                                  fontSize: 14, // Larger for mobile
+                                  color: Colors.black,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            ],
                           ),
                         ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.add,
-                            size: 18, // Larger for mobile
-                            color: Colors.black,
-                          ),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 30, // Larger for mobile
-                            minHeight: 30, // Larger for mobile
-                          ),
-                          onPressed: () {
-                            widget.onQuantityChanged(
-                              variantKey,
-                              quantity + 1,
-                            );
-                            _updateControllerText(
-                              variantKey,
-                              quantity + 1,
-                            );
-                          },
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                Icons.remove,
+                                size: 18, // Larger for mobile
+                                color: Colors.black,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 30, // Larger for mobile
+                                minHeight: 30, // Larger for mobile
+                              ),
+                              onPressed:
+                                  quantity > 0
+                                      ? () {
+                                        widget.onQuantityChanged(
+                                          variantKey,
+                                          quantity - 1,
+                                        );
+                                        _updateControllerText(
+                                          variantKey,
+                                          quantity - 1,
+                                        );
+                                      }
+                                      : null,
+                            ),
+                            Container(
+                              width: 30, // Larger for mobile
+                              height: 30, // Larger for mobile
+                              alignment: Alignment.center,
+                              margin: const EdgeInsets.only(bottom: 3),
+                              child: TextField(
+                                controller: _getControllerForVariant(
+                                  variantKey,
+                                ),
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16, // Larger for mobile
+                                  color: Colors.black,
+                                  height: 1.0,
+                                ),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  isDense: true,
+                                ),
+                                onChanged:
+                                    (value) => _handleTextQuantityChange(
+                                      variantKey,
+                                      value,
+                                    ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.add,
+                                size: 18, // Larger for mobile
+                                color: Colors.black,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 30, // Larger for mobile
+                                minHeight: 30, // Larger for mobile
+                              ),
+                              onPressed: () {
+                                widget.onQuantityChanged(
+                                  variantKey,
+                                  quantity + 1,
+                                );
+                                _updateControllerText(variantKey, quantity + 1);
+                              },
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            }).toList();
-          }).toList(),
+                  );
+                }).toList();
+              }).toList(),
         ),
       ],
     );
   }
-  
+
   // Desktop layout - side by side
   Widget _buildDesktopLayout(
     BuildContext context,
@@ -574,8 +593,10 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
                               widthFactor: widget.imageWidth / 100,
                               heightFactor: widget.imageHeight / 100,
                               alignment: Alignment(
-                                (widget.imageLeft / 50) - 1, // Convert to Alignment range (-1 to 1)
-                                (widget.imageTop / 50) - 1, // Convert to Alignment range (-1 to 1)
+                                (widget.imageLeft / 50) -
+                                    1, // Convert to Alignment range (-1 to 1)
+                                (widget.imageTop / 50) -
+                                    1, // Convert to Alignment range (-1 to 1)
                               ),
                               child: Image.memory(
                                 widget.imageBytes!,
@@ -605,238 +626,243 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
             children: [
               Text(
                 'Select Colors',
-                style: GoogleFonts.oswald(
-                  fontSize: 16,
-                  color: Colors.black,
-                ),
+                style: GoogleFonts.oswald(fontSize: 16, color: Colors.black),
               ),
               Wrap(
                 spacing: 8,
-                children: widget.product.availableColors.map((color) {
-                  return Tooltip(
-                    message: color.colorName,
-                    child: GestureDetector(
-                      onTap: () {
-                        widget.onColorSelected(
-                          color,
-                          !widget.selectedColors.contains(color),
-                        );
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.all(4),
-                        width: 30,
-                        height: 30,
-                        child: Stack(
-                          children: [
-                            // Black border/background
-                            Container(
-                              decoration: const BoxDecoration(
-                                color: Colors.black,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            // Color with smaller size to show black border
-                            Padding(
-                              padding: const EdgeInsets.all(1),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  shape: BoxShape.circle,
+                children:
+                    widget.product.availableColors.map((color) {
+                      return Tooltip(
+                        message: color.colorName,
+                        child: GestureDetector(
+                          onTap: () {
+                            widget.onColorSelected(
+                              color,
+                              !widget.selectedColors.contains(color),
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.all(4),
+                            width: 30,
+                            height: 30,
+                            child: Stack(
+                              children: [
+                                // Black border/background
+                                Container(
+                                  decoration: const BoxDecoration(
+                                    color: Colors.black,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            // Selection highlight
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.transparent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: widget.selectedColors.contains(color)
-                                      ? Colors.black
-                                      : Colors.transparent,
-                                  width: widget.selectedColors.contains(color) ? 3 : 0,
+                                // Color with smaller size to show black border
+                                Padding(
+                                  padding: const EdgeInsets.all(1),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                // Selection highlight
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.transparent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color:
+                                          widget.selectedColors.contains(color)
+                                              ? Colors.black
+                                              : Colors.transparent,
+                                      width:
+                                          widget.selectedColors.contains(color)
+                                              ? 3
+                                              : 0,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                      );
+                    }).toList(),
               ),
               const SizedBox(height: 16),
               Text(
                 'Select Sizes',
-                style: GoogleFonts.oswald(
-                  fontSize: 16,
-                  color: Colors.black,
-                ),
+                style: GoogleFonts.oswald(fontSize: 16, color: Colors.black),
               ),
               Wrap(
                 spacing: 8,
-                children: productSizes.map((size) {
-                  return FilterChip(
-                    label: Text(size),
-                    selected: widget.selectedSizes.contains(size),
-                    onSelected: (isSelected) {
-                      widget.onSizeSelected(size, isSelected);
-                    },
-                    selectedColor: Colors.red[200],
-                    backgroundColor: Colors.white,
-                    labelStyle: TextStyle(
-                      color: widget.selectedSizes.contains(size)
-                          ? Colors.white
-                          : Colors.black,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(color: Colors.red[200]!),
-                    ),
-                  );
-                }).toList(),
+                children:
+                    productSizes.map((size) {
+                      return FilterChip(
+                        label: Text(size),
+                        selected: widget.selectedSizes.contains(size),
+                        onSelected: (isSelected) {
+                          widget.onSizeSelected(size, isSelected);
+                        },
+                        selectedColor: Colors.red[200],
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color:
+                              widget.selectedSizes.contains(size)
+                                  ? Colors.white
+                                  : Colors.black,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.red[200]!),
+                        ),
+                      );
+                    }).toList(),
               ),
               const SizedBox(height: 16),
               Text(
                 'Set Quantity',
-                style: GoogleFonts.oswald(
-                  fontSize: 16,
-                  color: Colors.black,
-                ),
+                style: GoogleFonts.oswald(fontSize: 16, color: Colors.black),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: widget.selectedColors.expand((color) {
-                  return widget.selectedSizes.map((size) {
-                    // Convert color to hex and create variant key using hex code
-                    final colorHex = '#${color.value.toRadixString(16).substring(2)}';
-                    final variantKey = '$colorHex-$size';
-                    final quantity = widget.quantities[variantKey] ?? 0;
-                    return Container(
-                      width: 140,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.red[200]!),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  width: 12,
-                                  height: 12,
-                                ),
-                                Text(
-                                  "${color.colorName} - $size",
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: Colors.black,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ],
-                            ),
+                children:
+                    widget.selectedColors.expand((color) {
+                      return widget.selectedSizes.map((size) {
+                        // Convert color to hex and create variant key using hex code
+                        final colorHex =
+                            '#${color.value.toRadixString(16).substring(2)}';
+                        final variantKey = '$colorHex-$size';
+                        final quantity = widget.quantities[variantKey] ?? 0;
+                        return Container(
+                          width: 140,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.red[200]!),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              IconButton(
-                                icon: Icon(
-                                  Icons.remove,
-                                  size: 14,
-                                  color: Colors.black,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 20,
-                                  minHeight: 20,
-                                ),
-                                onPressed: quantity > 0
-                                    ? () {
-                                        widget.onQuantityChanged(
-                                          variantKey,
-                                          quantity - 1,
-                                        );
-                                        _updateControllerText(
-                                          variantKey,
-                                          quantity - 1,
-                                        );
-                                      }
-                                    : null,
-                              ),
-                              Container(
-                                width: 24,
-                                height: 20,
-                                alignment: Alignment.center,
-                                margin: const EdgeInsets.only(bottom: 3),
-                                child: TextField(
-                                  controller: _getControllerForVariant(variantKey),
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black,
-                                    height: 1.0,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                    isDense: true,
-                                  ),
-                                  onChanged: (value) => _handleTextQuantityChange(variantKey, value),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: color,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      width: 12,
+                                      height: 12,
+                                    ),
+                                    Text(
+                                      "${color.colorName} - $size",
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        color: Colors.black,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 1,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              IconButton(
-                                icon: Icon(
-                                  Icons.add,
-                                  size: 14,
-                                  color: Colors.black,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 20,
-                                  minHeight: 20,
-                                ),
-                                onPressed: () {
-                                  widget.onQuantityChanged(
-                                    variantKey,
-                                    quantity + 1,
-                                  );
-                                  _updateControllerText(
-                                    variantKey,
-                                    quantity + 1,
-                                  );
-                                },
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.remove,
+                                      size: 14,
+                                      color: Colors.black,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 20,
+                                      minHeight: 20,
+                                    ),
+                                    onPressed:
+                                        quantity > 0
+                                            ? () {
+                                              widget.onQuantityChanged(
+                                                variantKey,
+                                                quantity - 1,
+                                              );
+                                              _updateControllerText(
+                                                variantKey,
+                                                quantity - 1,
+                                              );
+                                            }
+                                            : null,
+                                  ),
+                                  Container(
+                                    width: 24,
+                                    height: 20,
+                                    alignment: Alignment.center,
+                                    margin: const EdgeInsets.only(bottom: 3),
+                                    child: TextField(
+                                      controller: _getControllerForVariant(
+                                        variantKey,
+                                      ),
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.black,
+                                        height: 1.0,
+                                      ),
+                                      decoration: const InputDecoration(
+                                        border: InputBorder.none,
+                                        contentPadding: EdgeInsets.zero,
+                                        isDense: true,
+                                      ),
+                                      onChanged:
+                                          (value) => _handleTextQuantityChange(
+                                            variantKey,
+                                            value,
+                                          ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.add,
+                                      size: 14,
+                                      color: Colors.black,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 20,
+                                      minHeight: 20,
+                                    ),
+                                    onPressed: () {
+                                      widget.onQuantityChanged(
+                                        variantKey,
+                                        quantity + 1,
+                                      );
+                                      _updateControllerText(
+                                        variantKey,
+                                        quantity + 1,
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    );
-                  }).toList();
-                }).toList(),
+                        );
+                      }).toList();
+                    }).toList(),
               ),
             ],
           ),
         ),
       ],
     );
-      
-    
   }
 }
