@@ -1,9 +1,33 @@
 import 'package:custom_ware_clothes/widgets/painter/wave_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-class PromoSection extends StatelessWidget {
+class PromoSection extends StatefulWidget {
   const PromoSection({Key? key}) : super(key: key);
+
+  @override
+  State<PromoSection> createState() => _PromoSectionState();
+}
+
+class _PromoSectionState extends State<PromoSection>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +39,7 @@ class PromoSection extends StatelessWidget {
           Container(
             child: CustomPaint(
               size: const Size(double.infinity, double.infinity),
-              painter: WavePainter(),
+              painter: WavePainter(animation: _controller),
             ),
           ),
           Center(
@@ -31,21 +55,20 @@ class PromoSection extends StatelessWidget {
                   Text(
                     'Cheap. Fast. Better.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: GoogleFonts.poppins(
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
-                      fontFamily: 'Mona Sans',
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     "Let's build something great together.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 24,
                       color: Colors.black,
-                      fontFamily: 'Mona Sans',
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -60,12 +83,12 @@ class PromoSection extends StatelessWidget {
                         vertical: 16,
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Contact Us',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontSize: 18,
                         color: Colors.black,
-                        fontFamily: 'Mona Sans',
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

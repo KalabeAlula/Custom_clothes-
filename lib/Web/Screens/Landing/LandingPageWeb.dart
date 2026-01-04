@@ -43,6 +43,26 @@ final List<ExampleData> _exampleData = [
     description: 'Design custom sweaters for your home.',
     imagePath: 'assets/sweater.jpg',
   ),
+  ExampleData(
+    title: 'Custom Cap',
+    description: 'Top off your look with a personalized cap.',
+    imagePath: 'assets/cap.jpg',
+  ),
+  ExampleData(
+    title: 'Tote Bag',
+    description: 'Carry your essentials in a custom-designed tote bag.',
+    imagePath: 'assets/tote.jpg',
+  ),
+  ExampleData(
+    title: 'Custom Apron',
+    description: 'Cook in style with a personalized apron.',
+    imagePath: 'assets/apron.jpg',
+  ),
+  ExampleData(
+    title: 'Funky Socks',
+    description: 'Step up your sock game with custom designs.',
+    imagePath: 'assets/socks.jpg',
+  ),
 ];
 
 final List<String> _animatedWords = [
@@ -74,9 +94,10 @@ class _TabsWebState extends State<TabsWeb> {
       child: AnimatedDefaultTextStyle(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        style: GoogleFonts.roboto(
+        style: GoogleFonts.inter(
           fontSize: 16,
-          color: _isHovered ? Colors.red[200] : Colors.red[200],
+          fontWeight: FontWeight.w500,
+          color: _isHovered ? Colors.red[200] : Colors.grey[800],
           decoration:
               _isHovered ? TextDecoration.underline : TextDecoration.none,
           decorationColor: Colors.red[200],
@@ -211,13 +232,13 @@ class _LandingPageWebState extends State<LandingPageWeb>
                               height: 60,
                             ),
                             const SizedBox(height: 10),
-                            const Text(
+                            Text(
                               'Custom Ware Clothes',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
                           ],
                         ),
@@ -292,10 +313,10 @@ class _LandingPageWebState extends State<LandingPageWeb>
                     const SizedBox(width: 8),
                     Text(
                       'CWC',
-                      style: GoogleFonts.roboto(
+                      style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         color: Colors.red[200],
-                        fontSize: 18,
+                        fontSize: 20,
                       ),
                     ),
                   ],
@@ -323,8 +344,8 @@ class _LandingPageWebState extends State<LandingPageWeb>
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.black.withValues(alpha: 0.5),
-                            Colors.black.withValues(alpha: 0.2),
+                            Colors.black.withOpacity(0.5),
+                            Colors.black.withOpacity(0.2),
                             Colors.transparent,
                           ],
                           stops: const [0.1, 0.5, 0.9],
@@ -339,37 +360,49 @@ class _LandingPageWebState extends State<LandingPageWeb>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
-                              'Design Your Style',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 10.0,
-                                    color: Colors.black,
-                                    offset: Offset(2.0, 2.0),
-                                  ),
-                                ],
+                                'Design Your Style',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  // We'll use GoogleFonts inside the build method usually, but here TextStyle is fine if we want custom shadow
+                                  fontFamily: 'Poppins', 
+                                  fontSize: 48,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 20.0,
+                                      color: Colors.black54,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                  height: 1.1,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Custom apparel for your unique personality',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 8.0,
-                                    color: Colors.black,
-                                    offset: Offset(2.0, 2.0),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.3),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.white.withOpacity(0.2)),
+                                ),
+                                child: Text(
+                                  'Custom apparel for your unique personality',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 18,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w500,
+                                    shadows: [
+                                      const Shadow(
+                                        blurRadius: 4.0,
+                                        color: Colors.black45,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
                             const SizedBox(height: 30),
                             ElevatedButton(
                               onPressed: () {
@@ -396,24 +429,27 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                   }
                                 }
                               },
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: Colors.red[200],
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 30,
-                                  vertical: 15,
+                               style: ElevatedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.red[200],
+                                  elevation: 8,
+                                  shadowColor: Colors.red[200]!.withOpacity(0.5),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 40,
+                                    vertical: 20,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(50),
+                                  ),
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
+                                child: Text(
+                                  'Explore Products',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.5,
+                                  ),
                                 ),
-                              ),
-                              child: const Text(
-                                'Explore Products',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -445,21 +481,23 @@ class _LandingPageWebState extends State<LandingPageWeb>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      'Discover Our Custom Collections',
-                      style: GoogleFonts.roboto(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                        'Discover Our Custom Collections',
+                        style: GoogleFonts.poppins(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                          letterSpacing: -0.5,
+                        ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Browse through our innovative designs and customizable products',
-                      style: GoogleFonts.roboto(
-                        fontSize: 16,
-                        color: Colors.black54,
-                      ),
+                        'Browse through our innovative designs and customizable products',
+                        style: GoogleFonts.inter(
+                          fontSize: 18,
+                          color: Colors.black54,
+                          height: 1.5,
+                        ),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -487,7 +525,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                   children: [
                                     Text(
                                       'Wear Your',
-                                      style: GoogleFonts.roboto(
+                                      style: GoogleFonts.poppins(
                                         fontSize: fontSize,
                                         fontWeight: FontWeight.w400,
                                         color: Colors.red[200],
@@ -495,9 +533,9 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                     ),
                                     AnimatedTextWidget(
                                       words: _animatedWords,
-                                      textStyle: GoogleFonts.roboto(
+                                      textStyle: GoogleFonts.poppins(
                                         fontSize: fontSize,
-                                        fontWeight: FontWeight.w500,
+                                        fontWeight: FontWeight.w600,
                                         color: Colors.black,
                                       ),
                                     ),
@@ -508,7 +546,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                   children: [
                                     Text(
                                       'Wear Your',
-                                      style: GoogleFonts.roboto(
+                                      style: GoogleFonts.poppins(
                                         fontSize: fontSize,
                                         fontWeight: FontWeight.w400,
                                         color: Colors.red[200],
@@ -516,11 +554,11 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                     ),
                                     const SizedBox(width: 10),
                                     Flexible(
-                                      child: AnimatedTextWidget(
+                                       child: AnimatedTextWidget(
                                         words: _animatedWords,
-                                        textStyle: GoogleFonts.roboto(
+                                        textStyle: GoogleFonts.poppins(
                                           fontSize: fontSize,
-                                          fontWeight: FontWeight.w500,
+                                          fontWeight: FontWeight.w600,
                                           color: Colors.black,
                                         ),
                                       ),

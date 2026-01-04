@@ -545,6 +545,11 @@ class _CustomizableProductPageState
                   final colorHex = parts[0];
                   final size = parts[1];
 
+                  // Debug logging
+                  print(
+                    'Processing variant: key=$variantKey, colorHex=$colorHex, size=$size, quantity=$quantity',
+                  );
+
                   // Fetch the product variants to find the one that matches our color and size
                   try {
                     // Get the product variant view model
@@ -559,16 +564,27 @@ class _CustomizableProductPageState
                     // Find the variant that matches our color and size
                     final matchingVariant = productVariants.firstWhere(
                       (variant) {
+                        // Pad to 8 chars to ensure consistent format (AARRGGBB)
+                        // Use toUnsigned(32) and toLowerCase for consistent comparison
                         final variantColorHex =
-                            '#${variant.color.value.toRadixString(16).substring(2)}';
-                        return variantColorHex == colorHex &&
+                            '#${variant.color.value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
+                        final matches =
+                            variantColorHex == colorHex.toLowerCase() &&
                             variant.size == size;
+                        print(
+                          'Comparing: variantColorHex=$variantColorHex vs colorHex=${colorHex.toLowerCase()}, variantSize=${variant.size} vs size=$size, matches=$matches',
+                        );
+                        return matches;
                       },
                       orElse:
                           () =>
                               throw Exception(
                                 'Variant not found for color $colorHex and size $size',
                               ),
+                    );
+
+                    print(
+                      'Found matching variant: id=${matchingVariant.id}, color=${matchingVariant.color}, size=${matchingVariant.size}',
                     );
 
                     final variantId = matchingVariant.id;
@@ -629,6 +645,8 @@ class _CustomizableProductPageState
               if (mounted) {
                 // Force UI update by invalidating provider
                 ref.invalidate(cartProvider);
+                // Refresh stock data to reflect potential changes
+                refreshStockProviders(ref);
                 // Fetch updated cart state
                 ref.read(cartProvider.notifier).fetchCart();
               }

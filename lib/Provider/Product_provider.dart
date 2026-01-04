@@ -45,3 +45,11 @@ final productProvider = FutureProvider.family<custom.Product?, int>((
   final productViewModel = ref.read(productViewModelProvider);
   return await productViewModel.getProductById(productId);
 });
+
+// Helper to refresh providers after stock updates
+void refreshStockProviders(WidgetRef ref) {
+  ref.invalidate(allProductVariantsProvider);
+  ref.invalidate(productVariantsProvider);
+  ref.invalidate(productListProvider);
+  ref.invalidate(allProductsProvider);
+}

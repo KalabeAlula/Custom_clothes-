@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ServicesAboutSection extends StatelessWidget {
   const ServicesAboutSection({Key? key}) : super(key: key);
@@ -13,11 +14,10 @@ class ServicesAboutSection extends StatelessWidget {
         children: [
           Text(
             "Our Services",
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 32,
               fontWeight: FontWeight.bold,
               color: const Color.fromARGB(255, 0, 0, 0),
-              fontFamily: 'Mona Sans',
             ),
           ),
           const SizedBox(height: 24),
@@ -148,21 +148,19 @@ class ServicesAboutSection extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   "About Us",
-                  style: TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: const Color.fromARGB(255, 0, 0, 0),
-                    fontFamily: 'Mona Sans',
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   "With over a decade of experience in the printing industry, we specialize in delivering high-quality custom printed apparel. Our state-of-the-art printing facility ensures that your designs are reproduced with precision and vibrancy on every garment.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     color: const Color.fromARGB(255, 0, 0, 0),
-                    fontFamily: 'Mona Sans',
                     height: 1.5,
                   ),
                 ),
@@ -231,33 +229,50 @@ class ServicesAboutSection extends StatelessWidget {
   }) {
     return Container(
       width: MediaQuery.of(context).size.width < 600 ? double.infinity : 300,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            Icon(icon, size: 48, color: Colors.red[200]),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-                fontFamily: 'Mona Sans',
-              ),
+      child: Card(
+        elevation: 4,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        color: Colors.white,
+        surfaceTintColor: Colors.white,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red[50], // Very light red background
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 40, color: Colors.red[200]),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    color: Colors.black54,
+                    height: 1.5,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black,
-                fontFamily: 'Mona Sans',
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

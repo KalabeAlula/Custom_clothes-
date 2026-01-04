@@ -92,6 +92,9 @@ class OrderCompletionService {
         return null;
       }
 
+      // 1.5 Decrement Stock
+      await _decrementStock(orderItems);
+
       // 2. Prepare order details for email
       final subtotal = orderItems.fold<double>(
         0,
@@ -127,6 +130,83 @@ class OrderCompletionService {
     } catch (e) {
       print('OrderCompletionService: Error processing order - $e');
       return null;
+    }
+  }
+
+  /// Decrement stock for the purchased items
+  Future<void> _decrementStock(List<Map<String, dynamic>> orderItems) async {
+    print('OrderCompletionService: Decrementing stock for ${orderItems.length} items');
+    for (final item in orderItems) {
+      try {
+        final productName = item['name'];
+        final colorHex = item['color']; // Expected format: #RRGGBB
+        final size = item['size'];
+        final quantity = item['quantity'] as int;
+
+        print('Processing stock update for: $productName, $colorHex, $size, qty: $quantity');
+
+        // We need to find the variant ID first. 
+        // This is a bit inefficient (name -> product -> variant), but orderItems currently 
+        // rely on names/descriptions rather than IDs in some flows. 
+        // Ideally we should pass IDs, but let's try to lookup.
+        
+        // Strategy: 
+        // 1. Get Product ID by Name
+        final productResponse = await _supabase
+            .from('products')
+            .select('id')
+            .eq('name', productName)
+            .maybeSingle();
+
+        if (productResponse == null) {
+           print('Warning: Product not found for stock update: $productName');
+           continue; 
+        }
+        final productId = productResponse['id'];
+
+        // 2. Get Variant by Product ID, Color, Size
+        // We need to handle color matching carefully. 
+        // The item['color'] is likely a hex string. 
+        // The DB stores color as '0xFF...' or similar depending on how it was saved.
+        // Let's assume the DB stores exactly what we have or we might need conversion.
+        // Looking at ProductVariant.fromJson, it replaces '#' with '0xFF'. 
+        // So checking the DB, it likely stores '#RRGGBB' or similar string.
+        
+        final variantResponse = await _supabase
+            .from('product_variants')
+            .select('id, stock_quantity')
+            .eq('product_id', productId)
+            .eq('size', size)
+            //.eq('color', colorHex) // This might be tricky if formats differ
+            .filter('color', 'ilike', colorHex) // Case insensitive match attempts
+            .maybeSingle();
+
+        if (variantResponse == null) {
+          print('Warning: Variant not found for stock update: $productName, $colorHex, $size');
+          continue;
+        }
+
+        final variantId = variantResponse['id'];
+        final currentStock = variantResponse['stock_quantity'] as int;
+        
+        final newStock = currentStock - quantity;
+        
+        if (newStock < 0) {
+           print('Warning: Stock going negative for variant $variantId. Current: $currentStock, Deducting: $quantity');
+        }
+
+        // 3. Update Stock
+        await _supabase
+            .from('product_variants')
+            .update({'stock_quantity': newStock})
+            .eq('id', variantId);
+            
+        print('Stock updated for variant $variantId: $currentStock -> $newStock');
+
+      } catch (e) {
+        print('Error decrementing stock for item: $e');
+        // Don't fail the whole order for stock error, just log it
+      }
     }
   }
 

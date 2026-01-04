@@ -1,5 +1,6 @@
 import 'package:custom_ware_clothes/model/example_data.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ExampleCard extends StatelessWidget {
   final ExampleData item;
@@ -31,20 +32,19 @@ class ExampleCard extends StatelessWidget {
               children: [
                 Text(
                   item.title,
-                  style: const TextStyle(
+                  style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Color.fromARGB(255, 0, 0, 0),
-                    fontFamily: 'Mona Sans',
+                    color: const Color.fromARGB(255, 0, 0, 0),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   item.description,
-                  style: TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
-                    color: Color.fromARGB(255, 0, 0, 0),
-                    fontFamily: 'Mona Sans',
+                    color: const Color.fromARGB(255, 0, 0, 0),
+                    height: 1.5,
                   ),
                 ),
                 const SizedBox(height: 12),

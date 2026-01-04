@@ -124,4 +124,18 @@ class Productvarinat {
       return [];
     }
   }
+
+  Stream<List<custom.ProductVariant>> getAllProductVariantsStream() {
+    try {
+      return _supabase
+          .from('product_variants')
+          .stream(primaryKey: ['id'])
+          .map((data) => data
+                  .map((v) => custom.ProductVariant.fromJson(v))
+                  .toList());
+    } catch (e) {
+      print('Error creating product variants stream: $e');
+      return Stream.value([]);
+    }
+  }
 }

@@ -324,7 +324,7 @@ class OrderNotificationService {
 
   /// Helper to convert Color to hex string
   static String _colorToHexString(Color color) {
-    return '#${color.value.toRadixString(16).substring(2)}';
+    return '#${color.value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
   }
 
   /// Helper to extract city from address string

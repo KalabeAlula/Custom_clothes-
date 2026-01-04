@@ -2,14 +2,16 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 extension ColorExtensions on Color {
-  // Fixed: Corrected syntax by removing extra parenthesis and closing substring properly
-  String toHex() => '#${value.toRadixString(16).padLeft(8, '0').substring(2)}';
+  // Fixed: Use toUnsigned(32) to ensure consistent hex output across platforms
+  // and toLowerCase() for consistent comparison
+  String toHex() =>
+      '#${value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
 
   String toHexWithoutAlpha() =>
-      '#${value.toRadixString(16).padLeft(6, '0').substring(2)}';
+      '#${value.toUnsigned(32).toRadixString(16).padLeft(6, '0').substring(2).toLowerCase()}';
 
   String toHexWithAlpha() =>
-      '#${value.toRadixString(16).padLeft(8, '0').substring(2)}';
+      '#${value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
 
   // Static method to convert hex string to Color
   Color hexToColor(String hex) {
@@ -23,7 +25,7 @@ extension ColorExtensions on Color {
 
   // Instance method to convert this Color to hex (similar to toHex)
   String colorToHex(Color color) {
-    return '#${color.value.toRadixString(16).padLeft(8, '0').substring(2)}';
+    return '#${color.value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
   }
 
   // Get a human-readable name for the color

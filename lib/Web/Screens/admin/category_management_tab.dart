@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/model/Category.dart' as custom;
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart';
+import 'package:custom_ware_clothes/Provider/category_providers.dart';
 
 // Provider for category list with refresh capability
 final categoryManagementProvider =
@@ -21,19 +22,24 @@ class CategoryManagementNotifier extends AsyncNotifier<List<custom.Category>> {
     final categoryViewModel = ref.read(categoryViewModelProvider);
     final newCategory = custom.Category(id: 0, name: name);
     await categoryViewModel.createCategory(newCategory);
-    ref.invalidateSelf();
+    _invalidateAllCategoryProviders();
   }
 
   Future<void> updateCategory(custom.Category category) async {
     final categoryViewModel = ref.read(categoryViewModelProvider);
     await categoryViewModel.updateCategory(category);
-    ref.invalidateSelf();
+    _invalidateAllCategoryProviders();
   }
 
   Future<void> deleteCategory(int categoryId) async {
     final categoryViewModel = ref.read(categoryViewModelProvider);
     await categoryViewModel.deleteCategory(categoryId);
+    _invalidateAllCategoryProviders();
+  }
+
+  void _invalidateAllCategoryProviders() {
     ref.invalidateSelf();
+    ref.invalidate(categoryListProvider);
   }
 }
 

@@ -57,25 +57,28 @@ class _HorizontalWheelScrollState extends State<HorizontalWheelScroll> {
           physics: const FixedExtentScrollPhysics(),
           itemExtent: widget.itemExtent,
           diameterRatio: 9,
-          childDelegate: ListWheelChildBuilderDelegate(
-            builder: (context, index) {
-              if (!mounted) {
-                print("ListWheelChildBuilder skipped - not mounted");
-                return null;
-              }
-              if (index < 0 || index >= widget.items.length) return null;
-              final item = widget.items[index];
-              return RotatedBox(
-                quarterTurns: -1,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  width: widget.itemExtent,
-                  child: ExampleCard(item: item),
-                ),
-              );
-            },
-            childCount: widget.items.length,
-          ),
+            childDelegate: ListWheelChildBuilderDelegate(
+              builder: (context, index) {
+                if (!mounted) {
+                  print("ListWheelChildBuilder skipped - not mounted");
+                  return null;
+                }
+                
+                // Infinite loop logic
+                final effectiveIndex = index % widget.items.length;
+                final item = widget.items[effectiveIndex];
+                
+                return RotatedBox(
+                  quarterTurns: -1,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    width: widget.itemExtent,
+                    child: ExampleCard(item: item),
+                  ),
+                );
+              },
+              // No childCount to allow infinite scrolling
+            ),
         ),
       ),
     );

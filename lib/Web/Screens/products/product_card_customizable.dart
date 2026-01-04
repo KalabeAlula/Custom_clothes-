@@ -407,9 +407,13 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
               widget.selectedColors.expand((color) {
                 return widget.selectedSizes.map((size) {
                   // Convert color to hex and create variant key using hex code
+                  // Pad to 8 chars to ensure consistent format (AARRGGBB)
+                  // Use toUnsigned(32) and toLowerCase() for consistent comparison
                   final colorHex =
-                      '#${color.value.toRadixString(16).substring(2)}';
+                      '#${color.value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
                   final variantKey = '$colorHex-$size';
+                  // Debug: print variant key generation
+                  // print('Generated variantKey: $variantKey for color: ${color.value.toRadixString(16)} size: $size');
                   final quantity = widget.quantities[variantKey] ?? 0;
                   return Container(
                     width:
@@ -731,8 +735,10 @@ class _ProductCardCustomizableState extends State<ProductCardCustomizable> {
                     widget.selectedColors.expand((color) {
                       return widget.selectedSizes.map((size) {
                         // Convert color to hex and create variant key using hex code
+                        // Pad to 8 chars to ensure consistent format (AARRGGBB)
+                        // Use toUnsigned(32) and toLowerCase() for consistent comparison
                         final colorHex =
-                            '#${color.value.toRadixString(16).substring(2)}';
+                            '#${color.value.toUnsigned(32).toRadixString(16).padLeft(8, '0').substring(2).toLowerCase()}';
                         final variantKey = '$colorHex-$size';
                         final quantity = widget.quantities[variantKey] ?? 0;
                         return Container(
