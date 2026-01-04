@@ -159,6 +159,9 @@ class _MyAppState extends ConsumerState<MyApp>
         case RouteType.oauthCallback:
           AppLogger.d('OAuth callback detected via parameters');
           return RoutePaths.home;
+        case RouteType.emailVerification:
+          AppLogger.d('Email verification callback detected via parameters');
+          return RoutePaths.home;
         case RouteType.normal:
           AppLogger.d('Normal routing - defaulting to home');
           return RoutePaths.home;
@@ -200,23 +203,24 @@ class _MyAppState extends ConsumerState<MyApp>
 
     AppLogger.d('OAuth callback processing started...');
 
-    // EARLY URL CLEANUP: Clean URL immediately after OAuth detection, before processing
-    // This minimizes the time sensitive tokens are visible in the browser URL bar
-    // Requirements: 2.1, 2.2, 2.3
-    if (kIsWeb) {
-      try {
-        UrlCleaner.replaceUrl('/');
-        AppLogger.d('OAuth tokens cleaned from URL (early cleanup)');
-      } catch (e) {
-        // Requirement 2.4: URL cleanup failure should not block authentication
-        // Log the error and continue with OAuth processing
-        AppLogger.e('URL cleanup failed, continuing with authentication: $e');
-      }
-    }
-
+    // IMPORTANT: Process OAuth callback FIRST before cleaning URL
+    // The tokens are in the URL fragment and must be read before cleanup
+    bool success = false;
     try {
-      final success = await OAuthCallbackProcessor.processCallback();
+      success = await OAuthCallbackProcessor.processCallback();
       AppLogger.d('OAuth callback processed: $success');
+
+      // Clean URL AFTER successful processing to remove sensitive tokens
+      if (kIsWeb) {
+        try {
+          UrlCleaner.replaceUrl('/');
+          AppLogger.d(
+            'OAuth tokens cleaned from URL (post-processing cleanup)',
+          );
+        } catch (e) {
+          AppLogger.e('URL cleanup failed: $e');
+        }
+      }
 
       // Requirement 1.5: Handle OAuth processing failure
       if (!success && mounted) {
@@ -228,6 +232,14 @@ class _MyAppState extends ConsumerState<MyApp>
       }
     } catch (e) {
       AppLogger.e('OAuth callback processing error: $e');
+
+      // Clean URL even on error to remove sensitive tokens
+      if (kIsWeb) {
+        try {
+          UrlCleaner.replaceUrl('/');
+        } catch (_) {}
+      }
+
       // Requirement 1.5: Display error message instead of black screen
       if (mounted) {
         setState(() {

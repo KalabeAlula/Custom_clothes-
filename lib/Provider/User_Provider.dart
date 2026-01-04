@@ -176,20 +176,36 @@ class LoginFormNotifier extends StateNotifier<LoginFormState> {
         var userProfile = await userViewModel.getUser(userId);
 
         if (userProfile == null) {
-          final errorMessage = 'User profile not found. Please register again.';
-          state = state.copyWith(isLoading: false, error: errorMessage);
-
-          // Log missing profile error
-          _handleAuthStateError(
-            'user_profile_not_found',
-            'Profile missing for authenticated user',
-            additionalContext: {'email': state.email, 'user_id': userId},
+          // Profile doesn't exist yet - create it from auth metadata
+          // This can happen when user verifies email and logs in for the first time
+          userProfile = custom.User(
+            id: userId,
+            email: authResponse.user!.email ?? state.email,
+            fullName:
+                authResponse.user!.userMetadata?['full_name']?.toString() ??
+                authResponse.user!.userMetadata?['name']?.toString() ??
+                'User',
+            phone: authResponse.user!.userMetadata?['phone']?.toString() ?? '',
+            address:
+                authResponse.user!.userMetadata?['address']?.toString() ?? '',
+            createdAt: DateTime.now(),
+            role: 'customer',
+            lastLogin: DateTime.now(),
           );
-          return false;
-        }
 
-        final updatedUser = userProfile.copyWith(lastLogin: DateTime.now());
-        await userViewModel.updateUser(updatedUser);
+          try {
+            await userViewModel.createUser(userProfile);
+            AppLogger.d('Created user profile during login for user: $userId');
+          } catch (e) {
+            // Log but don't fail login if profile creation fails
+            // The authStateProvider will retry on next auth state change
+            AppLogger.e('Failed to create user profile during login: $e');
+          }
+        } else {
+          // Update last login for existing users
+          final updatedUser = userProfile.copyWith(lastLogin: DateTime.now());
+          await userViewModel.updateUser(updatedUser);
+        }
         state = state.copyWith(isLoading: false);
         return true;
       } else {

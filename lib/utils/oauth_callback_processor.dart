@@ -85,8 +85,15 @@ class OAuthCallbackProcessor {
           return false;
         }
       } else if (params.containsKey('access_token')) {
-        // Implicit flow (access token in fragment)
-        AppLogger.d('Access token detected, processing session from URL...');
+        // Implicit flow (access token in fragment) or email verification callback
+        final callbackType = params['type'];
+        if (callbackType == 'signup') {
+          AppLogger.d(
+            'Email verification callback detected, processing session from URL...',
+          );
+        } else {
+          AppLogger.d('Access token detected, processing session from URL...');
+        }
         await supabase.auth.getSessionFromUrl(uri);
         AppLogger.d('Session from URL processed successfully');
       } else {
@@ -115,7 +122,7 @@ class OAuthCallbackProcessor {
     }
   }
 
-  /// Check if the current URL is an OAuth callback
+  /// Check if the current URL is an OAuth callback or email verification callback
   static bool _isOAuthCallback(Uri uri) {
     // Check for common OAuth parameters
     final fragment = uri.fragment;
@@ -129,6 +136,12 @@ class OAuthCallbackProcessor {
           fragmentParams.containsKey('error')) {
         return true;
       }
+      // Check for email verification callback (type=signup with access_token)
+      if (fragmentParams['type'] == 'signup' &&
+          fragmentParams.containsKey('access_token')) {
+        AppLogger.d('Email verification callback detected (type=signup)');
+        return true;
+      }
     }
 
     // Check query parameters
@@ -137,6 +150,12 @@ class OAuthCallbackProcessor {
       if (queryParams.containsKey('access_token') ||
           queryParams.containsKey('code') ||
           queryParams.containsKey('error')) {
+        return true;
+      }
+      // Check for email verification callback (type=signup with access_token)
+      if (queryParams['type'] == 'signup' &&
+          queryParams.containsKey('access_token')) {
+        AppLogger.d('Email verification callback detected (type=signup)');
         return true;
       }
     }

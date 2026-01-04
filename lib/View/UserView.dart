@@ -7,10 +7,23 @@ class Userview {
   final SupabaseClient _supabase = Supabase.instance.client;
 
   Future<custom.User?> createUser(custom.User user) async {
-    // Updated to 1 parameter
     try {
+      // First check if user already exists by ID to avoid race conditions
+      final existing =
+          await _supabase
+              .from('users')
+              .select()
+              .eq('id', user.id)
+              .maybeSingle();
+
+      if (existing != null) {
+        // User already exists, just return it (another process created it)
+        return custom.User.fromJson(existing);
+      }
+
+      // Try to insert new user
       final response =
-          await _supabase // Use internal _supabase
+          await _supabase
               .from('users')
               .insert({
                 'id': user.id,
@@ -20,10 +33,29 @@ class Userview {
                 'address': user.address,
                 'role': user.role,
                 'last_login': user.lastLogin?.toIso8601String(),
+                'created_at':
+                    user.createdAt?.toIso8601String() ??
+                    DateTime.now().toIso8601String(),
               })
               .select()
               .single();
       return custom.User.fromJson(response);
+    } on PostgrestException catch (e) {
+      // Handle duplicate key errors gracefully (race condition)
+      if (e.code == '23505') {
+        // Duplicate key - user was created by another process, fetch and return
+        final existing =
+            await _supabase
+                .from('users')
+                .select()
+                .eq('id', user.id)
+                .maybeSingle();
+        if (existing != null) {
+          return custom.User.fromJson(existing);
+        }
+      }
+      print('Error creating user: $e');
+      return null;
     } catch (e) {
       print('Error creating user: $e');
       return null;

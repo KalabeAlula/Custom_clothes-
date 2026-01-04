@@ -39,7 +39,13 @@ class URLParameterAnalyzer {
         return RouteType.passwordReset;
       }
 
-      // Priority 2: OAuth callback (has OAuth params but no type=recovery)
+      // Priority 2: Email verification flow (type=signup with access_token)
+      if (isEmailVerificationFlow(params)) {
+        AppLogger.d('Email verification flow detected (type=signup)');
+        return RouteType.emailVerification;
+      }
+
+      // Priority 3: OAuth callback (has OAuth params but no type=recovery or type=signup)
       if (isDefinitiveOAuthCallback(params)) {
         AppLogger.d(
           'Definitive OAuth callback detected (OAuth params without type=recovery)',
@@ -76,6 +82,21 @@ class URLParameterAnalyzer {
     return isPasswordReset;
   }
 
+  /// Determines if the URL parameters indicate an email verification flow
+  /// Email verification callbacks have type=signup with access_token
+  static bool isEmailVerificationFlow([URLParameters? params]) {
+    params ??= URLParameters.fromUri(Uri.base);
+
+    final isEmailVerification =
+        params.type == 'signup' && params.accessToken != null;
+    if (isEmailVerification) {
+      AppLogger.d(
+        'Email verification flow detected: type=signup with access_token',
+      );
+    }
+    return isEmailVerification;
+  }
+
   /// Determines if the URL parameters definitively indicate an OAuth callback
   /// OAuth callbacks have access_token or code but MUST NOT have type=recovery
   static bool isDefinitiveOAuthCallback([URLParameters? params]) {
@@ -107,7 +128,7 @@ class URLParameterAnalyzer {
   }
 
   /// Resolves conflicts between OAuth and password reset parameters using priority rules
-  /// Priority order: 1) type=recovery (password reset), 2) OAuth parameters, 3) normal routing
+  /// Priority order: 1) type=recovery (password reset), 2) type=signup (email verification), 3) OAuth parameters, 4) normal routing
   static RouteType resolveParameterConflicts(URLParameters params) {
     AppLogger.d('Resolving parameter conflicts with priority-based analysis');
 
@@ -119,7 +140,15 @@ class URLParameterAnalyzer {
       return RouteType.passwordReset;
     }
 
-    // Medium priority: OAuth parameters (if no type=recovery)
+    // Second priority: type=signup (email verification)
+    if (params.type == 'signup' && params.accessToken != null) {
+      AppLogger.d(
+        'Conflict resolution: type=signup with access_token -> email verification',
+      );
+      return RouteType.emailVerification;
+    }
+
+    // Medium priority: OAuth parameters (if no type=recovery or type=signup)
     if (params.hasOAuthParameters()) {
       AppLogger.d(
         'Conflict resolution: OAuth parameters detected without type=recovery -> OAuth callback',
@@ -352,6 +381,11 @@ class URLParameterAnalyzer {
             'Initial route determined: $landingRoute (OAuth callback)',
           );
           return landingRoute;
+        case RouteType.emailVerification:
+          AppLogger.d(
+            'Initial route determined: $landingRoute (email verification)',
+          );
+          return landingRoute;
         case RouteType.normal:
           AppLogger.d('Initial route determined: $landingRoute (normal)');
           return landingRoute;
@@ -469,7 +503,7 @@ class URLParameterAnalyzer {
 }
 
 /// Enum representing different types of routes
-enum RouteType { passwordReset, oauthCallback, normal }
+enum RouteType { passwordReset, oauthCallback, emailVerification, normal }
 
 /// Data class representing parsed URL parameters
 class URLParameters {
