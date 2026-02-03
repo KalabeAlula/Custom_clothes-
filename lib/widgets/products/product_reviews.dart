@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:custom_ware_clothes/model/review.dart';
 import 'package:custom_ware_clothes/View/ReviewView.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 final productReviewsProvider = FutureProvider.family<List<Review>, int>((
   ref,
@@ -39,68 +38,21 @@ class ProductReviews extends ConsumerWidget {
                 color: Colors.red[200],
               ),
             ),
-            Row(
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    final user = Supabase.instance.client.auth.currentUser;
-                    if (user == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please log in to write a review'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                      return;
-                    }
-
-                    // Check if the user has purchased this product
-                    final reviewView = Reviewview();
-                    final hasPurchased = await reviewView
-                        .hasUserPurchasedProduct(user.id, productId);
-
-                    if (!hasPurchased) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'You can only review products you have purchased',
-                          ),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                      return;
-                    }
-
-                    // Navigate to reviews page with this product pre-selected
-                    context.go(
-                      '/reviews',
-                      extra: {'preselectedProductId': productId},
-                    );
-                  },
-                  icon: const Icon(Icons.rate_review),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red[200],
-                    foregroundColor: Colors.white,
-                  ),
-                  label: const Text('Write Review'),
+            TextButton.icon(
+              onPressed: () {
+                context.go(
+                  '/reviews',
+                  extra: {'preselectedProductId': productId},
+                );
+              },
+              icon: Icon(Icons.arrow_forward, color: Colors.red[200], size: 18),
+              label: Text(
+                'View All Reviews',
+                style: TextStyle(
+                  color: Colors.red[200],
+                  fontWeight: FontWeight.w500,
                 ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () {
-                    context.go(
-                      '/reviews',
-                      extra: {'preselectedProductId': productId},
-                    );
-                  },
-                  child: Text(
-                    'View All',
-                    style: TextStyle(
-                      color: Colors.red[200],
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),

@@ -221,15 +221,36 @@ app.post('/send-email', contactFormLimiter, async (req, res) => {
       to: toEmail || process.env.ADMIN_EMAIL,
       subject: `Contact Form: ${subject}`,
       html: `
-        <h2>New Contact Form Submission</h2>
-        <p><strong>From:</strong> ${name} (${email})</p>
-        <p><strong>Subject:</strong> ${subject}</p>
-        <p><strong>Message:</strong></p>
-        <div style="padding: 15px; border-left: 4px solid #ccc; margin: 10px 0;">
-          ${message.replace(/\n/g, '<br>')}
-        </div>
-        <p>This email was sent from the Custom Ware Clothes contact form.</p>
-        <p><small>Sent from IP: ${clientIp}</small></p>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #e91e63; color: white; padding: 20px; border-radius: 5px 5px 0 0; }
+            .content { background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 0 0 5px 5px; }
+            .message-box { background-color: white; padding: 15px; border-left: 4px solid #e91e63; margin: 15px 0; white-space: pre-wrap; word-wrap: break-word; }
+            .footer { text-align: center; margin-top: 20px; font-size: 12px; color: #999; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h2 style="margin: 0;">New Contact Form Submission</h2>
+            </div>
+            <div class="content">
+              <p><strong>From:</strong> ${name}</p>
+              <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
+              <p><strong>Subject:</strong> ${subject}</p>
+              <p><strong>Message:</strong></p>
+              <div class="message-box">${message}</div>
+              <div class="footer">
+                <p>This email was sent from the Custom Ware Clothes contact form.</p>
+                <p><small>Sent from IP: ${clientIp}</small></p>
+              </div>
+            </div>
+          </div>
+        </body>
+        </html>
       `,
       replyTo: email,
     };

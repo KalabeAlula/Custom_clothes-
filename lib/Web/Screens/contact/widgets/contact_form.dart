@@ -1,30 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:custom_ware_clothes/model/contact_message.dart';
 import 'package:custom_ware_clothes/View/ContactMessageView.dart';
+import 'package:custom_ware_clothes/Provider/User_Provider.dart';
+import 'package:custom_ware_clothes/services/email_service.dart';
 
-class ContactForm extends StatefulWidget {
-  const ContactForm({Key? key}) : super(key: key);
+class ContactForm extends ConsumerStatefulWidget {
+  const ContactForm({super.key});
 
   @override
-  State<ContactForm> createState() => _ContactFormState();
+  ConsumerState<ContactForm> createState() => _ContactFormState();
 }
 
-class _ContactFormState extends State<ContactForm> {
+class _ContactFormState extends ConsumerState<ContactForm> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _messageController = TextEditingController();
   bool _isSubmitting = false;
-  final ContactMessageView _contactView = ContactMessageView();
-  bool _isLoggedIn = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _isLoggedIn = false;
-  }
 
   @override
   void dispose() {
@@ -36,7 +31,10 @@ class _ContactFormState extends State<ContactForm> {
   }
 
   void _submitForm() async {
-    if (!_isLoggedIn) {
+    final authState = ref.read(authStateProvider);
+    final isLoggedIn = authState.value != null;
+
+    if (!isLoggedIn) {
       _showLoginRequiredDialog();
       return;
     }
@@ -47,25 +45,23 @@ class _ContactFormState extends State<ContactForm> {
       });
 
       try {
-        final contactMessage = ContactMessage(
+        final result = await EmailService.sendEmail(
           name: _nameController.text,
           email: _emailController.text,
           subject: _subjectController.text,
           message: _messageController.text,
         );
 
-        final result = await _contactView.createContactMessage(contactMessage);
-
         if (mounted) {
           setState(() {
             _isSubmitting = false;
           });
 
-          if (result != null) {
+          if (result['success'] == true) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text(
-                  'Message saved successfully! An email notification has been requested.',
+                  'Message sent successfully! We\'ll get back to you soon.',
                 ),
                 backgroundColor: Colors.green,
               ),
@@ -77,10 +73,10 @@ class _ContactFormState extends State<ContactForm> {
             _messageController.clear();
           } else {
             final errorMsg =
-                _contactView.lastErrorMessage ??
+                result['message'] ??
                 'There was a problem sending your message. Please try again.';
 
-            final bool isRateLimited = _contactView.isRateLimited;
+            final bool isRateLimited = result['rateLimited'] ?? false;
 
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -169,6 +165,10 @@ class _ContactFormState extends State<ContactForm> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 768;
 
+    // Watch auth state to determine if user is logged in
+    final authState = ref.watch(authStateProvider);
+    final isLoggedIn = authState.value != null;
+
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
@@ -188,7 +188,7 @@ class _ContactFormState extends State<ContactForm> {
                 color: Colors.white,
               ),
             ),
-            if (!_isLoggedIn)
+            if (!isLoggedIn)
               Padding(
                 padding: const EdgeInsets.only(top: 8.0),
                 child: Text(
@@ -361,9 +361,7 @@ class _ContactFormState extends State<ContactForm> {
                           ),
                         )
                         : Text(
-                          _isLoggedIn
-                              ? 'Send Message'
-                              : 'Login to Send Message',
+                          isLoggedIn ? 'Send Message' : 'Login to Send Message',
                           style: GoogleFonts.roboto(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

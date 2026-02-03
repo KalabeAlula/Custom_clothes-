@@ -5,34 +5,54 @@ class Reviewview {
   final SupabaseClient _supabase = Supabase.instance.client;
 
   // Add a function to check if user has purchased the product
+  // Now accepts orders where either status OR payment_status is 'completed'
   Future<bool> hasUserPurchasedProduct(String userId, int productId) async {
     try {
-      // First get all orders for this user
+      // Get all orders for this user where either status OR payment_status is completed
+      // This allows users to review products they've paid for, even if delivery is pending
       final userOrders = await _supabase
           .from('orders')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('status', 'completed');
+          .select('id, status, payment_status')
+          .eq('user_id', userId);
 
       if (userOrders.isEmpty) {
         return false;
       }
 
-      // Get order IDs
+      // Filter orders where either status or payment_status is 'completed'
+      final completedOrders =
+          (userOrders as List<dynamic>).where((order) {
+            final status = (order['status'] as String?)?.toLowerCase() ?? '';
+            final paymentStatus =
+                (order['payment_status'] as String?)?.toLowerCase() ?? '';
+            return status == 'completed' || paymentStatus == 'completed';
+          }).toList();
+
+      if (completedOrders.isEmpty) {
+        return false;
+      }
+
+      // Get order IDs from completed orders
       final orderIds =
-          (userOrders as List<dynamic>)
-              .map((order) => order['id'] as int)
-              .toList();
+          completedOrders.map((order) => order['id'] as int).toList();
 
       // Check if any order_items contain the product
       final orderItems = await _supabase
           .from('order_items')
-          .select()
-          .eq('product_id', productId)
+          .select('product_id')
           .inFilter('order_id', orderIds);
 
-      // If we found any order items, the user has purchased this product
-      return orderItems.isNotEmpty;
+      // Check if any order item matches the product ID
+      // Handle both String and int types for product_id
+      final hasProduct = (orderItems as List<dynamic>).any((item) {
+        final itemProductId = item['product_id'];
+        if (itemProductId is String) {
+          return int.parse(itemProductId) == productId;
+        }
+        return (itemProductId as int) == productId;
+      });
+
+      return hasProduct;
     } catch (e) {
       print('Error checking purchase history: $e');
       return false;
@@ -41,10 +61,10 @@ class Reviewview {
 
   Future<List<custom.Review>> getTopReviews({int limit = 10}) async {
     try {
-      // Get reviews with rating of 4 or 5, ordered by rating and helpful votes
+      // Get reviews with user information joined
       final response = await _supabase
           .from('reviews')
-          .select()
+          .select('*, users(full_name, email)')
           .gte('rating', 4) // Only get reviews with rating 4 or 5
           .order('rating', ascending: false)
           .order('helpful_votes', ascending: false)
@@ -99,8 +119,9 @@ class Reviewview {
                 'product_id': review.productId,
                 'rating': review.rating,
                 'review': review.review,
+                'created_at': review.createdAt.toIso8601String(),
                 'is_verified_purchase': review.isVerifiedPurchase,
-                'helpful_votes': review.helpfulVotes,
+                'helpful_votes': review.helpfulVotes ?? 0,
               })
               .select()
               .single();
@@ -108,6 +129,23 @@ class Reviewview {
     } catch (e) {
       print('Error submitting review: $e');
       return null;
+    }
+  }
+
+  /// Get all products for review (no purchase requirement)
+  Future<List<Map<String, dynamic>>> getAllProductsForReview() async {
+    try {
+      final products = await _supabase
+          .from('products')
+          .select('id, name, image_url')
+          .order('name');
+
+      return (products as List<dynamic>)
+          .map((p) => p as Map<String, dynamic>)
+          .toList();
+    } catch (e) {
+      print('Error fetching products for review: $e');
+      return [];
     }
   }
 
@@ -134,6 +172,133 @@ class Reviewview {
     } catch (e) {
       print('Error deleting review: $e');
       rethrow;
+    }
+  }
+
+  /// Get all products that a user has purchased (with completed orders or completed payment)
+  /// Now accepts orders where either status OR payment_status is 'completed'
+  Future<List<Map<String, dynamic>>> getUserPurchasedProducts(
+    String userId,
+  ) async {
+    try {
+      // Get all orders for this user
+      final userOrders = await _supabase
+          .from('orders')
+          .select('id, status, payment_status')
+          .eq('user_id', userId);
+
+      if (userOrders.isEmpty) {
+        return [];
+      }
+
+      // Filter orders where either status or payment_status is 'completed'
+      final completedOrders =
+          (userOrders as List<dynamic>).where((order) {
+            final status = (order['status'] as String?)?.toLowerCase() ?? '';
+            final paymentStatus =
+                (order['payment_status'] as String?)?.toLowerCase() ?? '';
+            return status == 'completed' || paymentStatus == 'completed';
+          }).toList();
+
+      if (completedOrders.isEmpty) {
+        return [];
+      }
+
+      // Get order IDs from completed orders
+      final orderIds =
+          completedOrders.map((order) => order['id'] as int).toList();
+
+      // Get all order_items for these orders
+      final orderItems = await _supabase
+          .from('order_items')
+          .select('product_id')
+          .inFilter('order_id', orderIds);
+
+      if (orderItems.isEmpty) {
+        return [];
+      }
+
+      // Get unique product IDs
+      final productIds =
+          (orderItems as List<dynamic>)
+              .map((item) {
+                final productId = item['product_id'];
+                // Handle both String and int types
+                if (productId is String) {
+                  return int.parse(productId);
+                }
+                return productId as int;
+              })
+              .toSet()
+              .toList();
+
+      // Get product details
+      final products = await _supabase
+          .from('products')
+          .select('id, name, image_url')
+          .inFilter('id', productIds);
+
+      return (products as List<dynamic>)
+          .map((p) => p as Map<String, dynamic>)
+          .toList();
+    } catch (e) {
+      print('Error fetching user purchased products: $e');
+      return [];
+    }
+  }
+
+  /// Get products that user has purchased but hasn't reviewed yet
+  Future<List<Map<String, dynamic>>> getReviewableProducts(
+    String userId,
+  ) async {
+    try {
+      // Get all purchased products
+      final purchasedProducts = await getUserPurchasedProducts(userId);
+
+      if (purchasedProducts.isEmpty) {
+        return [];
+      }
+
+      // Get product IDs that user has already reviewed
+      final existingReviews = await _supabase
+          .from('reviews')
+          .select('product_id')
+          .eq('user_id', userId);
+
+      final reviewedProductIds =
+          (existingReviews as List<dynamic>).map((r) {
+            final productId = r['product_id'];
+            // Handle both String and int types
+            if (productId is String) {
+              return int.parse(productId);
+            }
+            return productId as int;
+          }).toSet();
+
+      // Filter out already reviewed products
+      return purchasedProducts
+          .where((p) => !reviewedProductIds.contains(p['id'] as int))
+          .toList();
+    } catch (e) {
+      print('Error fetching reviewable products: $e');
+      return [];
+    }
+  }
+
+  /// Check if user has already reviewed a product
+  Future<bool> hasUserReviewedProduct(String userId, int productId) async {
+    try {
+      final response = await _supabase
+          .from('reviews')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('product_id', productId)
+          .limit(1);
+
+      return (response as List<dynamic>).isNotEmpty;
+    } catch (e) {
+      print('Error checking if user reviewed product: $e');
+      return false;
     }
   }
 }

@@ -1,11 +1,14 @@
 import 'package:custom_ware_clothes/Provider/view_model_provider.dart'
     show userViewModelProvider;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:custom_ware_clothes/model/user.dart' as custom;
 import 'package:custom_ware_clothes/utils/error_recovery_manager.dart';
 import 'package:custom_ware_clothes/utils/logger.dart';
+import 'package:custom_ware_clothes/config.dart';
 
 // Current User Provider
 final currentUserProvider = FutureProvider<custom.User?>((ref) async {
@@ -511,42 +514,207 @@ class GoogleAuthNotifier extends StateNotifier<GoogleAuthState> {
     try {
       final supabase = Supabase.instance.client;
 
-      // Get the current origin for redirect URL
-      final currentOrigin = Uri.base.origin;
-
-      // Use origin directly - Supabase will handle the callback
-      // Make sure this URL is added to Supabase Auth > URL Configuration > Redirect URLs
-      final redirectUrl = currentOrigin;
-
-      AppLogger.d('Google OAuth redirect URL: $redirectUrl');
-
-      // Initiate Google OAuth flow
-      // Using scopes to request user profile info
-      final response = await supabase.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: redirectUrl,
-        authScreenLaunchMode: LaunchMode.platformDefault,
-        scopes: 'email profile',
-        queryParams: {
-          // Request access_type offline for refresh tokens
-          'access_type': 'offline',
-          // Force consent screen to ensure we get refresh token
-          'prompt': 'consent',
-        },
-      );
-
-      if (!response) {
-        return await _handleOAuthInitiationFailure(redirectUrl, isRetry);
+      // Use different approaches for web vs mobile
+      if (kIsWeb) {
+        // Web: Use OAuth redirect flow
+        return await _signInWithGoogleWeb(supabase, isRetry);
+      } else {
+        // Mobile: Use native Google Sign-In package
+        return await _signInWithGoogleMobile(supabase, isRetry);
       }
-
-      // OAuth flow initiated successfully
-      // The actual authentication happens in the browser
-      // authStateProvider will detect the change when user returns
-      state = state.copyWith(isLoading: false, isRetrying: false);
-      return true;
     } on AuthException catch (e) {
       return await _handleAuthException(e, isRetry);
     } catch (e, stackTrace) {
+      return await _handleGenericError(e, stackTrace, isRetry);
+    }
+  }
+
+  /// Web-specific Google Sign-In using OAuth redirect
+  Future<bool> _signInWithGoogleWeb(
+    SupabaseClient supabase,
+    bool isRetry,
+  ) async {
+    // Get the current origin for redirect URL (web-only API)
+    final currentOrigin = Uri.base.origin;
+    final redirectUrl = currentOrigin;
+
+    AppLogger.d('Google OAuth redirect URL: $redirectUrl');
+
+    // Initiate Google OAuth flow for web
+    final response = await supabase.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectUrl,
+      authScreenLaunchMode: LaunchMode.platformDefault,
+      scopes: 'email profile',
+      queryParams: {'access_type': 'offline', 'prompt': 'consent'},
+    );
+
+    if (!response) {
+      return await _handleOAuthInitiationFailure(redirectUrl, isRetry);
+    }
+
+    state = state.copyWith(isLoading: false, isRetrying: false);
+    return true;
+  }
+
+  /// Mobile-specific Google Sign-In using native google_sign_in package (v6.x API)
+  Future<bool> _signInWithGoogleMobile(
+    SupabaseClient supabase,
+    bool isRetry,
+  ) async {
+    try {
+      // NOTE: You need to configure your Google Cloud Console project with:
+      // - Android: Add your SHA-1 fingerprint and package name to Firebase/Google Cloud
+      // - iOS: Add your iOS bundle ID and configure Info.plist
+      // The serverClientId should be your OAuth 2.0 Web Client ID from Google Cloud Console
+      // This is needed to get the idToken for Supabase signInWithIdToken
+
+      // Get Web Client ID from config
+      const serverClientId = GoogleAuthConfig.webClientId;
+
+      // Create GoogleSignIn instance with v6.x API
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+        // serverClientId is required to get the idToken
+        serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+      );
+
+      // Trigger the Google Sign-In flow
+      final googleUser = await googleSignIn.signIn();
+
+      if (googleUser == null) {
+        // User cancelled the sign-in
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Sign-in cancelled. Please try again when ready.',
+          lastErrorTime: DateTime.now(),
+        );
+        return false;
+      }
+
+      // Get authentication tokens
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+
+      if (idToken == null) {
+        AppLogger.e('Google Sign-In: No ID token received');
+
+        // Log error for debugging
+        ErrorRecoveryManager.logAuthenticationError(
+          'google_mobile_no_id_token',
+          'Google Sign-In succeeded but no ID token was returned. '
+              'Make sure serverClientId (Web Client ID) is configured correctly.',
+          additionalContext: {
+            'has_access_token': accessToken != null,
+            'user_email': googleUser.email,
+            'server_client_id_set': serverClientId.isNotEmpty,
+          },
+        );
+
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Google authentication incomplete. Please try again.',
+          lastErrorTime: DateTime.now(),
+        );
+        return false;
+      }
+
+      AppLogger.d('Google Sign-In: Got ID token, signing in with Supabase');
+
+      // Sign in to Supabase with the Google ID token
+      final response = await supabase.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+
+      if (response.user != null) {
+        // Successfully signed in - create/update user profile
+        await _createOrUpdateGoogleUser(response.user!);
+
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          clearError: true,
+          retryCount: 0,
+        );
+
+        AppLogger.d(
+          'Google Sign-In: Successfully signed in user ${response.user!.id}',
+        );
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Failed to complete sign-in. Please try again.',
+          lastErrorTime: DateTime.now(),
+        );
+
+        ErrorRecoveryManager.logAuthenticationError(
+          'google_mobile_supabase_no_user',
+          'Supabase signInWithIdToken succeeded but no user returned',
+          additionalContext: {'user_email': googleUser.email},
+        );
+        return false;
+      }
+    } on AuthException catch (e) {
+      return await _handleAuthException(e, isRetry);
+    } catch (e, stackTrace) {
+      // Handle Google Sign-In specific errors
+      final errorString = e.toString().toLowerCase();
+
+      if (errorString.contains('sign_in_canceled') ||
+          errorString.contains('canceled') ||
+          errorString.contains('cancelled')) {
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Sign-in cancelled. Please try again when ready.',
+          lastErrorTime: DateTime.now(),
+        );
+        return false;
+      }
+
+      if (errorString.contains('network') ||
+          errorString.contains('connection')) {
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Network error. Please check your connection and try again.',
+          lastErrorTime: DateTime.now(),
+        );
+        return false;
+      }
+
+      if (errorString.contains('apiexception') ||
+          errorString.contains('api exception') ||
+          errorString.contains('10:')) {
+        // Error code 10 usually means developer error (wrong SHA-1 or package name)
+        AppLogger.e('Google Sign-In API Exception: $e');
+
+        ErrorRecoveryManager.logAuthenticationError(
+          'google_mobile_api_exception',
+          e,
+          additionalContext: {
+            'stack_trace': stackTrace.toString(),
+            'error_type': e.runtimeType.toString(),
+          },
+        );
+
+        state = state.copyWith(
+          isLoading: false,
+          isRetrying: false,
+          error: 'Google Sign-In configuration error. Please contact support.',
+          lastErrorTime: DateTime.now(),
+        );
+        return false;
+      }
+
+      // Fall through to generic error handler
       return await _handleGenericError(e, stackTrace, isRetry);
     }
   }

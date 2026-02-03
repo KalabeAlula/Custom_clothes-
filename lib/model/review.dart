@@ -7,6 +7,8 @@ class Review {
   final DateTime createdAt;
   final bool? isVerifiedPurchase;
   final int? helpfulVotes;
+  final String? userName;
+  final String? userEmail;
 
   Review({
     this.id = '', // Default for new entries; will be overwritten by Supabase
@@ -17,9 +19,20 @@ class Review {
     DateTime? createdAt, // Optional, defaults to now
     this.isVerifiedPurchase,
     this.helpfulVotes,
+    this.userName,
+    this.userEmail,
   }) : createdAt = createdAt ?? DateTime.now();
 
   factory Review.fromJson(Map<String, dynamic> json) {
+    // Extract user info if available from join
+    String? userName;
+    String? userEmail;
+    if (json['users'] != null) {
+      final userInfo = json['users'] as Map<String, dynamic>;
+      userName = userInfo['full_name'] as String?;
+      userEmail = userInfo['email'] as String?;
+    }
+
     return Review(
       id: json['id'].toString(), // Convert to String to handle UUID
       userId: json['user_id'] as String,
@@ -29,6 +42,8 @@ class Review {
       createdAt: DateTime.parse(json['created_at'] as String),
       isVerifiedPurchase: json['is_verified_purchase'] as bool?,
       helpfulVotes: json['helpful_votes'] as int?,
+      userName: userName,
+      userEmail: userEmail,
     );
   }
 
@@ -54,6 +69,8 @@ class Review {
     DateTime? createdAt,
     bool? isVerifiedPurchase,
     int? helpfulVotes,
+    String? userName,
+    String? userEmail,
   }) {
     return Review(
       id: id ?? this.id,
@@ -64,6 +81,8 @@ class Review {
       createdAt: createdAt ?? this.createdAt,
       isVerifiedPurchase: isVerifiedPurchase ?? this.isVerifiedPurchase,
       helpfulVotes: helpfulVotes ?? this.helpfulVotes,
+      userName: userName ?? this.userName,
+      userEmail: userEmail ?? this.userEmail,
     );
   }
 }

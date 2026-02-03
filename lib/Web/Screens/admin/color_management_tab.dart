@@ -24,8 +24,10 @@ class _ColorManagementTabState extends ConsumerState<ColorManagementTab> {
     super.dispose();
   }
 
-  void _pickColor() {
-    showDialog(
+  void _pickColor() async {
+    Color? pickedColor = _selectedColor;
+
+    await showDialog(
       context: context,
       builder:
           (context) => AlertDialog(
@@ -40,9 +42,7 @@ class _ColorManagementTabState extends ConsumerState<ColorManagementTab> {
             content: SingleChildScrollView(
               child: ColorPicker(
                 onColorChanged: (Color color) {
-                  setState(() {
-                    _selectedColor = color;
-                  });
+                  pickedColor = color;
                 },
                 pickerColor: _selectedColor,
               ),
@@ -50,6 +50,18 @@ class _ColorManagementTabState extends ConsumerState<ColorManagementTab> {
             actions: [
               TextButton(
                 onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.roboto(color: Colors.grey[700]),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedColor = pickedColor!;
+                  });
                   Navigator.of(context).pop();
                 },
                 child: Text(
@@ -176,27 +188,47 @@ class _ColorManagementTabState extends ConsumerState<ColorManagementTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Color preview
-                        GestureDetector(
-                          onTap: _pickColor,
-                          child: Container(
-                            width: 60,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              color: _selectedColor,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: Colors.grey[300]!,
-                                width: 1,
+                        Column(
+                          children: [
+                            GestureDetector(
+                              onTap: _pickColor,
+                              child: Container(
+                                width: 60,
+                                height: 60,
+                                decoration: BoxDecoration(
+                                  color: _selectedColor,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.grey[300]!,
+                                    width: 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.grey.withValues(alpha: 0.3),
+                                      spreadRadius: 1,
+                                      blurRadius: 3,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.colorize,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
+                                ),
                               ),
                             ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.colorize,
-                                color: Colors.white,
-                                size: 24,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Click to pick',
+                              style: GoogleFonts.roboto(
+                                fontSize: 10,
+                                color: Colors.grey[600],
                               ),
                             ),
-                          ),
+                          ],
                         ),
                         const SizedBox(width: 16),
                         // Color name input

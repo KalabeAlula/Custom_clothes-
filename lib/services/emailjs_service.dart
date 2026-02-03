@@ -10,9 +10,14 @@ class EmailJSService {
   // Visit https://dashboard.emailjs.com/admin/account to get your Public Key (USER_ID)
   // Visit https://dashboard.emailjs.com/admin/services to get your SERVICE_ID
   // Visit https://dashboard.emailjs.com/admin/templates to get your TEMPLATE_ID
-  static const String serviceId = 'service_ywye45q';
-  static const String templateId = 'template_0jvt93f';
+  static const String serviceId = 'service_6waqril';
+  static const String templateId = 'template_zm801zn';
   static const String userId = 'wVSsLQSWA9FbscQDN';
+
+  // Template variable names - MUST match your EmailJS template
+  // If your template uses {{ .Name }}, set _useGoTemplateSyntax = true
+  // If your template uses {{ Name }}, set _useGoTemplateSyntax = false
+  static const bool _useGoTemplateSyntax = true;
 
   // Flag to show setup instructions only once per app session
   static bool _hasShownSetupInstructions = false;
@@ -53,6 +58,9 @@ class EmailJSService {
 
     try {
       print('EmailJSService: Preparing to send email for ${message.id}');
+      print(
+        'EmailJSService: Message data - name: "${message.name}", email: "${message.email}", subject: "${message.subject}", message: "${message.message}"',
+      );
 
       // Check if the service is accessible - EmailJS doesn't have a health endpoint
       // We'll do a simple connectivity check instead
@@ -66,26 +74,44 @@ class EmailJSService {
         };
       }
 
+      // Build template params based on template syntax type
+      // Go template syntax uses {{ .Name }} (with dot)
+      // Standard EmailJS uses {{ Name }} (without dot)
+      final templateParams =
+          _useGoTemplateSyntax
+              ? {
+                'Name': message.name,
+                'Email': message.email,
+                'Subject': message.subject,
+                'Message': message.message,
+              }
+              : {
+                'from_name': message.name,
+                'from_email': message.email,
+                'subject': message.subject,
+                'message': message.message,
+                'to_name': 'Admin',
+                'to_email': toEmail ?? EmailConfig.notificationEmail,
+              };
+
       final payload = {
         'service_id': serviceId,
         'template_id': templateId,
         'user_id': userId,
-        'template_params': {
-          'to_name': 'Admin',
-          'from_name': message.name,
-          'from_email': message.email,
-          'subject': message.subject,
-          'message': message.message,
-          'to_email': toEmail ?? EmailConfig.notificationEmail,
-        },
+        'template_params': templateParams,
       };
+
+      print(
+        'EmailJSService: Using ${_useGoTemplateSyntax ? "Go template" : "standard EmailJS"} syntax',
+      );
+      print('EmailJSService: Full payload: ${json.encode(payload)}');
 
       print('EmailJSService: Sending to EmailJS API');
 
-      // Use the correct endpoint URL
+      // Use the correct endpoint URL for EmailJS API
       final response = await http
           .post(
-            Uri.parse('${NodemailerConfig.apiUrl}/email/send'),
+            Uri.parse('https://api.emailjs.com/api/v1.0/email/send'),
             headers: {'Content-Type': 'application/json'},
             body: json.encode(payload),
           )

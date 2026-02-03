@@ -23,8 +23,8 @@ class EmailConfig {
 
 class NodemailerConfig {
   // Use local server for development, production server for deployment
-  static const String _localApiUrl = 'http://localhost:3000/';
-  static const String _prodApiUrl = 'https://customwearbackend.vercel.app/';
+  static const String _localApiUrl = 'http://localhost:3000';
+  static const String _prodApiUrl = 'https://customwearbackend.vercel.app';
 
   // Switch between local and production based on environment
   // Set to false for production deployment, true for local development
@@ -33,15 +33,23 @@ class NodemailerConfig {
   static String get apiUrl => _useLocalServer ? _localApiUrl : _prodApiUrl;
 
   static const String sendEmailEndpoint = 'send-email';
-  static String get sendEmailUrl => '$apiUrl$sendEmailEndpoint';
+  static String get sendEmailUrl => '$apiUrl/$sendEmailEndpoint';
 
   // Chapa proxy endpoints
-  static String get chapaInitializeUrl => '${apiUrl}chapa/initialize';
-  static String get chapaVerifyUrl => '${apiUrl}chapa/verify';
+  static String get chapaInitializeUrl => '$apiUrl/chapa/initialize';
+  static String get chapaVerifyUrl => '$apiUrl/chapa/verify';
 
   // Health check endpoint for connection testing
-  static String get healthCheckUrl => '${apiUrl}health';
-  static String get statusUrl => '${apiUrl}api/status';
+  static String get healthCheckUrl => '$apiUrl/health';
+  static String get statusUrl => '$apiUrl/api/status';
+}
+
+class GoogleAuthConfig {
+  // OAuth 2.0 Web Client ID from Google Cloud Console
+  // This is required for Android/iOS to get the ID token for Supabase authentication
+  // Get this from: Google Cloud Console > APIs & Services > Credentials > OAuth 2.0 Client IDs > Web client
+  static const String webClientId =
+      '1077377125347-ng126mr3e3sio8qrae23buukcf2qgm8e.apps.googleusercontent.com';
 }
 
 class TelebirrConfig {
