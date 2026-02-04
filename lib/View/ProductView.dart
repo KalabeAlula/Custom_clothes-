@@ -6,7 +6,7 @@ import 'package:custom_ware_clothes/widgets/utils/colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../View/CategoryView.dart'; // For CategoryService
+import 'CategoryView.dart'; // For CategoryService
 
 class ProductViewModel {
   final _supabase = Supabase.instance.client;
