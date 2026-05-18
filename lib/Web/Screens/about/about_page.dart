@@ -70,7 +70,7 @@ class AboutPage extends StatelessWidget {
     const content = _SectionContent(
       title: 'Who We Are',
       paragraph1:
-          'Custom Ware Clothes is a premier apparel customization company founded in 2015 with a passion for turning ordinary clothing into unique personal expressions. Based in New York, we\'ve grown from a small local shop to an industry leader serving clients nationwide.',
+          'Custom Ware Clothes is a premier apparel customization company founded in 2025 with a passion for turning ordinary clothing into unique personal expressions. Based in addis ababa, we\'ve grown from a small local shop to an industry leader serving clients nationwide.',
       paragraph2:
           'Our team combines artistic vision with technical expertise to deliver exceptional custom apparel solutions. We pride ourselves on sustainability, using eco-friendly materials and processes whenever possible while maintaining the highest quality standards in the industry.',
       icon: Icons.people_outline,

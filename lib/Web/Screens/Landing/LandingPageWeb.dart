@@ -1,5 +1,4 @@
 import 'package:custom_ware_clothes/model/example_data.dart';
-import 'package:custom_ware_clothes/Provider/mobile_nav_provider.dart';
 
 import 'package:custom_ware_clothes/widgets/landing/promo_section.dart';
 import 'package:custom_ware_clothes/widgets/landing/services_about_section.dart';
@@ -9,7 +8,6 @@ import 'package:custom_ware_clothes/utils/responsive_utils.dart';
 import 'package:custom_ware_clothes/utils/navigation_helper.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 final List<ExampleData> _exampleData = [
@@ -234,11 +232,11 @@ class _LandingPageWebState extends State<LandingPageWeb>
                             const SizedBox(height: 10),
                             Text(
                               'Custom Ware Clothes',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              style: GoogleFonts.poppins(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
@@ -360,96 +358,82 @@ class _LandingPageWebState extends State<LandingPageWeb>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
-                                'Design Your Style',
+                              'Design Your Style',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                // We'll use GoogleFonts inside the build method usually, but here TextStyle is fine if we want custom shadow
+                                fontFamily: 'Poppins',
+                                fontSize: 48,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    blurRadius: 20.0,
+                                    color: Colors.black54,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
+                                height: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.3),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.2),
+                                ),
+                              ),
+                              child: Text(
+                                'Custom apparel for your unique personality',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  // We'll use GoogleFonts inside the build method usually, but here TextStyle is fine if we want custom shadow
-                                  fontFamily: 'Poppins', 
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.w800,
+                                style: GoogleFonts.inter(
+                                  fontSize: 18,
                                   color: Colors.white,
+                                  fontWeight: FontWeight.w500,
                                   shadows: [
-                                    Shadow(
-                                      blurRadius: 20.0,
-                                      color: Colors.black54,
-                                      offset: Offset(0, 4),
+                                    const Shadow(
+                                      blurRadius: 4.0,
+                                      color: Colors.black45,
+                                      offset: Offset(0, 2),
                                     ),
                                   ],
-                                  height: 1.1,
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.3),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.white.withOpacity(0.2)),
-                                ),
-                                child: Text(
-                                  'Custom apparel for your unique personality',
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 18,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w500,
-                                    shadows: [
-                                      const Shadow(
-                                        blurRadius: 4.0,
-                                        color: Colors.black45,
-                                        offset: Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                            ),
                             const SizedBox(height: 30),
                             ElevatedButton(
                               onPressed: () {
                                 if (mounted && context.mounted) {
-                                  // Check if we're in mobile view (MobileShell uses IndexedStack)
-                                  final screenWidth =
-                                      MediaQuery.of(context).size.width;
-                                  if (screenWidth < 600) {
-                                    // On mobile, we need to update the nav index instead of pushing route
-                                    // Products is at index 1 in MobileShell's IndexedStack
-                                    // Import and use the provider if available, otherwise fall back to route
-                                    try {
-                                      final container =
-                                          ProviderScope.containerOf(context);
-                                      container
-                                          .read(mobileNavIndexProvider.notifier)
-                                          .state = 1;
-                                    } catch (e) {
-                                      // Fallback to route navigation if provider not available
-                                      NavigationHelper.goToProducts(context);
-                                    }
-                                  } else {
-                                    NavigationHelper.goToProducts(context);
-                                  }
+                                  NavigationHelper.goToProducts(context);
                                 }
                               },
-                               style: ElevatedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  backgroundColor: Colors.red[200],
-                                  elevation: 8,
-                                  shadowColor: Colors.red[200]!.withOpacity(0.5),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 40,
-                                    vertical: 20,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(50),
-                                  ),
+                              style: ElevatedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.red[200],
+                                elevation: 8,
+                                shadowColor: Colors.red[200]!.withOpacity(0.5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 40,
+                                  vertical: 20,
                                 ),
-                                child: Text(
-                                  'Explore Products',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.5,
-                                  ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(50),
                                 ),
+                              ),
+                              child: Text(
+                                'Explore Products',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -481,23 +465,23 @@ class _LandingPageWebState extends State<LandingPageWeb>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                        'Discover Our Custom Collections',
-                        style: GoogleFonts.poppins(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                          letterSpacing: -0.5,
-                        ),
+                      'Discover Our Custom Collections',
+                      style: GoogleFonts.poppins(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                        letterSpacing: -0.5,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                        'Browse through our innovative designs and customizable products',
-                        style: GoogleFonts.inter(
-                          fontSize: 18,
-                          color: Colors.black54,
-                          height: 1.5,
-                        ),
+                      'Browse through our innovative designs and customizable products',
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        color: Colors.black54,
+                        height: 1.5,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -554,7 +538,7 @@ class _LandingPageWebState extends State<LandingPageWeb>
                                     ),
                                     const SizedBox(width: 10),
                                     Flexible(
-                                       child: AnimatedTextWidget(
+                                      child: AnimatedTextWidget(
                                         words: _animatedWords,
                                         textStyle: GoogleFonts.poppins(
                                           fontSize: fontSize,
