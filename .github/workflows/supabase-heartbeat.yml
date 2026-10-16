@@ -1,39 +1,55 @@
-- name: Ping Supabase REST API (diagnostic + retries)
-  run: |
-    set -euo pipefail
-    HOST="ugalvkgvvczccdgvxbgp.supabase.co"
-    echo "Resolving $HOST..."
-    # show DNS resolution results (nslookup / dig may not be installed on runner but will try)
-    if command -v nslookup >/dev/null 2>&1; then
-      nslookup "$HOST" || true
-    elif command -v dig >/dev/null 2>&1; then
-      dig +short "$HOST" || true
-    else
-      echo "nslookup/dig not available on runner"
-    fi
+name: Supabase Heartbeat
 
-    URL="https://$HOST/rest/v1/products?select=id&limit=1"
-    echo "URL: $URL"
+# This action runs automatically to prevent Supabase from pausing your project
+# due to inactivity. Supabase pauses free projects after 1 week of no API activity.
 
-    # Retry loop with curl verbose output for diagnostics
-    MAX_RETRIES=5
-    for i in $(seq 1 $MAX_RETRIES); do
-      echo "Attempt $i of $MAX_RETRIES..."
-      # --retry and --retry-connrefused help with transient failures; --fail makes curl exit non-zero on HTTP errors
-      curl -S --fail --show-error --max-time 10 \
-        --retry 3 --retry-delay 2 --retry-connrefused \
-        -X GET "$URL" \
-        -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-        -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" && break || {
-          echo "curl attempt $i failed"
-          sleep 2
-        }
-    done
+on:
+  schedule:
+    # Runs daily at 04:17 UTC to prevent Supabase from pausing after 7 days of inactivity
+    - cron: '17 4 * * *'
+  workflow_dispatch: # Allows you to run this manually from the GitHub Actions tab
 
-    # if curl never succeeded, exit non-zero so you see the failure + logs
-    if [ $? -ne 0 ]; then
-      echo "Supabase heartbeat failed after $MAX_RETRIES attempts"
-      exit 1
-    fi
-
-    echo -e "\n\nSupabase heartbeat successful!"
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase - Products Table
+        run: |
+          for i in 1 2 3; do
+            if curl -s --max-time 10 "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/products?select=id&limit=1" \
+              -H "apikey: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+              -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+              -H "Prefer: count=exact"; then
+              echo "✓ Products table queried (attempt $i)"
+              break
+            else
+              echo "⚠ Attempt $i failed, retrying..."
+              sleep 5
+            fi
+            if [ $i -eq 3 ]; then
+              echo "✗ All attempts failed"
+              exit 1
+            fi
+          done
+      
+      - name: Ping Supabase - Orders Table
+        run: |
+          for i in 1 2 3; do
+            if curl -s --max-time 10 "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/orders?select=id&limit=1" \
+              -H "apikey: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+              -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+              -H "Prefer: count=exact"; then
+              echo "✓ Orders table queried (attempt $i)"
+              break
+            else
+              echo "⚠ Attempt $i failed, retrying..."
+              sleep 5
+            fi
+            if [ $i -eq 3 ]; then
+              echo "✗ All attempts failed"
+              exit 1
+            fi
+          done
+      
+      - name: Heartbeat Complete
+        run: echo "✓ Supabase heartbeat successful - database activity registered"
