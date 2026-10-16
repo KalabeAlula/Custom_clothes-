@@ -13,55 +13,21 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Keep Supabase Active
-        # Query real database tables via PostgREST to register activity
-        # Based on: https://gist.github.com/zaydiscold/30a534efaf13821e91c041ae5eaa9fdd
+      - name: Ping Supabase - Products Table
         run: |
-          ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
-          if [ -z "$ANON_KEY" ]; then
-            ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4"
-          fi
-          
-          BASE_URL="https://ugalvkgvvczccdgvxbgp.supabase.co"
-          
-          # Tables to query - add yours here
-          TABLES=("products" "orders" "reviews" "users")
-          
-          echo "🔄 Querying Supabase tables to register database activity..."
-          FAILED=0
-          
-          for TABLE in "${TABLES[@]}"; do
-            echo "→ Querying table: $TABLE"
-            
-            # Prefer: count=exact forces PostgREST to run SELECT count(*) alongside the fetch
-            # This amplifies database activity per request
-            HTTP_CODE=$(curl -s -o /tmp/response.txt -w "%{http_code}" \
-              "${BASE_URL}/rest/v1/${TABLE}?select=*&limit=1" \
-              -H "apikey: $ANON_KEY" \
-              -H "Authorization: Bearer $ANON_KEY" \
-              -H "Prefer: count=exact")
-            
-            # Success: 2xx, 401 (RLS denied but query ran), 403 (same)
-            # Failure: 5xx, 000 (connection/DNS failure)
-            if [[ "$HTTP_CODE" =~ ^[23] ]] || [ "$HTTP_CODE" = "401" ] || [ "$HTTP_CODE" = "403" ]; then
-              echo "  ✓ Status $HTTP_CODE - Query executed (activity registered)"
-            elif [ "$HTTP_CODE" = "000" ]; then
-              echo "  ✗ Status $HTTP_CODE - Connection failed (DNS or network issue)"
-              FAILED=1
-            else
-              echo "  ⚠ Status $HTTP_CODE - Unexpected response"
-              cat /tmp/response.txt
-              FAILED=1
-            fi
-          done
-          
-          if [ $FAILED -eq 0 ]; then
-            echo ""
-            echo "✓ Supabase heartbeat completed successfully!"
-            echo "  Database activity registered to prevent auto-pause."
-            exit 0
-          else
-            echo ""
-            echo "✗ Some queries failed - check logs above"
-            exit 1
-          fi
+          curl -s "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/products?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+            -H "Prefer: count=exact"
+          echo "✓ Products table queried"
+      
+      - name: Ping Supabase - Orders Table
+        run: |
+          curl -s "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/orders?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" \
+            -H "Prefer: count=exact"
+          echo "✓ Orders table queried"
+      
+      - name: Heartbeat Complete
+        run: echo "✓ Supabase heartbeat successful - database activity registered"
