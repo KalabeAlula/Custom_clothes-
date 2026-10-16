@@ -1,0 +1,8 @@
+# Supabase Edge Function Cron Jobs
+# Keeps the project active by running daily queries
+
+jobs:
+  - name: "keep-alive"
+    # Runs daily at 04:00 UTC
+    schedule: "0 4 * * *"
+    function: "keep-alive"

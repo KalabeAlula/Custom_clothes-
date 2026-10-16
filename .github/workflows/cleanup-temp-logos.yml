@@ -1,0 +1,45 @@
+name: Cleanup Temp Logos
+on:
+  schedule:
+    - cron: '0 3 * * *' # Runs daily at 3:00 AM UTC
+  workflow_dispatch: # Allows manual trigger
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Cleanup Script
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node -e "
+            const { createClient } = require('@supabase/supabase-js');
+            const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+            
+            async function cleanup() {
+              const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+              const { data, error } = await supabase.storage.from('temp-logos').list();
+              if (error) throw error;
+
+              const oldFiles = data
+                .filter(file => new Date(file.created_at) < oneDayAgo)
+                .map(file => file.name);
+
+              if (oldFiles.length > 0) {
+                await supabase.storage.from('temp-logos').remove(oldFiles);
+                console.log(\`Deleted \${oldFiles.length} abandoned uploads.\`);
+              } else {
+                console.log('No old files to delete.');
+              }
+            }
+            cleanup();
+          "
