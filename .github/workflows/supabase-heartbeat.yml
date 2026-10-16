@@ -5,8 +5,8 @@ name: Supabase Heartbeat
 
 on:
   schedule:
-    # Runs at 00:00 UTC on Wednesday and Sunday (twice a week)
-    - cron: '0 0 * * 0,3'
+    # Runs daily at 04:17 UTC to prevent Supabase from pausing after 7 days of inactivity
+    - cron: '17 4 * * *'
   workflow_dispatch: # Allows you to run this manually from the GitHub Actions tab
 
 jobs:
@@ -16,5 +16,6 @@ jobs:
       - name: Ping Supabase REST API
         # We query the REST API gateway, which registers as valid project activity
         run: |
-          curl -s -X GET "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/products?select=id&limit=1" -H "apikey: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}" -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnYWx2a2d2dmN6Y2NkZ3Z4YmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0ODE4OTQsImV4cCI6MjA1OTA1Nzg5NH0.0hcJEgHUdf3y3QHUcLfpPzAYwQSQzmDDlhKW2P6RZY4' }}"
-          echo -e "\n\nSupabase heartbeat successful!"
+          curl -sf "https://ugalvkgvvczccdgvxbgp.supabase.co/rest/v1/products?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
